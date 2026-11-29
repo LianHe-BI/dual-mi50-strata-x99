@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6" alt="MIT License"></a>
 </p>
 
-基于上游开源推理引擎 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（锁定稳定版 `v0.2.18` / commit `6e38f588a`），面向**全新安装的 Ubuntu 24.04 LTS 双路 AMD Instinct MI50 16GB（gfx906）** 主机，提供从 BIOS/宿主机初始化、功耗风扇守护、ROCm 7.14 容器、全量 18 提交补丁源码构建、双档位运维切换到 New API 网关、防僵尸透明代理与只读监控面板的完整复现环境与实测阶段基准线。
+基于上游开源推理引擎 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（锁定稳定版 `v0.2.18` / commit `6e38f588a`），面向**全新安装的 Ubuntu 24.04 LTS 双路 AMD Instinct MI50 16GB（gfx906）** 主机，提供从 BIOS/宿主机初始化、功耗风扇守护、ROCm 7.14 容器、全量 19 提交补丁源码构建、双档位运维切换到 New API 网关、防僵尸透明代理与只读监控面板的完整复现环境与实测阶段基准线。
 
 ![双路 AMD MI50 16GB + X99 2500 元整机配置与实测基准](assets/dual-mi50-config-2500rmb.png)
 
@@ -22,7 +22,7 @@
 | 双路显卡 | 2 × AMD Instinct MI50 16GB HBM2（Vega 20 / gfx906 / 60 CU，合计 32GB） | **¥1,350** | 双槽直连 PCIe 3.0 x16；`mi50-guard.timer` 每 60 秒锁 `170W/180W` 与满速风扇 `pwm1=255` |
 | 内存 | 64GB DDR3-1600 四通道（4 × 16GB，可用 62 GiB） | **¥400** | 双并发档位锁页约 `47.3 GiB`，`vm.swappiness=10` |
 | 主板 | 华南 X99-AD3 | **¥250** | BIOS 开启 Above 4G / 16GB BAR，内核关闭 `intel_iommu` 与 `pcie_aspm` |
-| 硬盘 | 238.5GB NVMe SSD（空闲 ≥150 GiB 建议） | **¥200** | 含 `24 GiB` `O_DIRECT` 会话溢写层（`fincore` 实证页缓存 `0 B`） |
+| 硬盘 | 238.5GB NVMe SSD（空闲 ≥150 GiB 建议） | **¥200** | 含 `24 GiB` `O_DIRECT` 会话溢写层（`fincore` 实证页缓存 `0 B`，默认 48h 未更新自动清理） |
 | 电源 | 二手电源（适配实测双卡 350W 墙 / 整机 548W 瞬峰） | **¥150** | 预留 12V 供电余量，避免双卡满载预填充掉电 |
 | CPU | Intel Xeon E5-2698B v3（16C32T，全核 3.4 GHz + `0x49` 微码，PL1 135W） | **¥80** | 无锁鸡血 BIOS + 保留微码安全补丁 |
 | 散热 | CPU 散热器等散热件 | **¥70** | 显卡自带涡轮锁满速，需保证外部进出风道畅通 |
@@ -84,7 +84,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
 sudo usermod -aG docker,video,render "$USER"   # 完成后重新登录一次使组权限生效
 
-# 步骤 1：克隆本仓库（或从 Releases 下载 dual-mi50-strata-repro-v1.0.2.tar.zst 解压）
+# 步骤 1：克隆本仓库（或从 Releases 下载 dual-mi50-strata-repro-v1.0.3.tar.zst 解压）
 git clone https://github.com/LianHe-BI/dual-mi50-strata-x99.git
 cd dual-mi50-strata-x99
 
@@ -132,7 +132,7 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 | --- | --- |
 | `install-fresh-ubuntu.sh` | 分阶段安装器（`--preflight` / `--host` / `--container` / `--build` / `--services` / `--dry-run`） |
 | `host/` | 参数化功耗风扇守护 `mi50-thermal-guard.sh`（按 `unique_id` 配置）、`mi50-guard.timer`、sysctl、journald、GRUB 样例及 `strata-run` 容器初始化脚本 |
-| `strata/` | 基于 `Niko1221/Strata` `v0.2.18`（`6e38f588a`）的 18 提交线性化补丁 `x99-p12-full-v1.0.patch`、196 行 rocBLAS 调优表、`expert-profile.bin`、Python 依赖清单、Route C/D（`tier-c-solo`/`tier-d-par2`）配置与构建/打包/运维/验收脚本 |
+| `strata/` | 基于 `Niko1221/Strata` `v0.2.18`（`6e38f588a`）的 19 提交线性化补丁 `x99-p12-full-v1.1.patch`、196 行 rocBLAS 调优表、`expert-profile.bin`、Python 依赖清单、Route C/D（`tier-c-solo`/`tier-d-par2`）配置与构建/打包/运维/验收脚本 |
 | `services/` | `new-api`（`v1.0.0-rc.51`）模板、加固版 `x99-api-tap`（保活/90s 上传超时/900s 上游头上限/回环 `/abort/<id>`）、只读监控 `x99-monitor` 与 `rapl.py` |
 | `docs/` | 手把手部署手册（含 C/D 路线分流、远程组网与监控说明）与全阶段实测基准线 |
 | `assets/` | 整机配置基准图与脱敏监控面板截图 |
@@ -142,5 +142,5 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 
 ## 上游项目与致谢
 
-- 推理引擎核心基于 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（MIT License，`v0.2.18` / `6e38f588a`），本仓库的 18 笔增量补丁（gfx906 Group B decode、PR `#6622`、单遍 FP16 QSA、Scheme C 双阶段 `O_DIRECT` 溢写、`#6936` 超预算直通落盘与 KFD 零驱逐优化）均以标准 `git format-patch` 形式提供，遵循上游 MIT 协议。
+- 推理引擎核心基于 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（MIT License，`v0.2.18` / `6e38f588a`），本仓库的 19 笔增量补丁（gfx906 Group B decode、PR `#6622`、单遍 FP16 QSA、Scheme C 双阶段 `O_DIRECT` 溢写、`#6936` 超预算直通落盘、NVMe 溢写 TTL 自动清理与 KFD 零驱逐优化）均以标准 `git format-patch` 形式提供，遵循上游 MIT 协议。
 - ROCm gfx906 构建与运行容器使用 `mixa3607/rocm-gfx906:7.14-complete`；网关组件采用 [QuantumNous/new-api](https://github.com/QuantumNous/new-api)；量化模型采用 `ISTA-DASLab` 发布的 `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S`。

@@ -1,7 +1,7 @@
-From ede4c739c00793a289aad86efa9058a677607b2d Mon Sep 17 00:00:00 2001
+From fc48f757dc42ba4cfa46823dd948d508433681b3 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 21:32:33 +0800
-Subject: [PATCH 01/18] gfx906: enable rocBLAS tuning gate and port P6.2c
+Subject: [PATCH 01/19] gfx906: enable rocBLAS tuning gate and port P6.2c
  qsa_dot2 kernel to v0.2.18
 
 - Enable STRATA_ROCBLAS_AVAILABLE under STRATA_HIP_GFX906 in hip.cmake & strata_gpu_engine.cmake
@@ -359,11 +359,11 @@ index 0a7b8b097..1de333807 100644
 2.43.0
 
 
-From ca352a31f1e34f12aaca1d37f7b93f652d28b99b Mon Sep 17 00:00:00 2001
+From d64d1070b171237866ab4bbb7b794ff71de96bb6 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 02/18] [Engine] HIP: a constant-mask __shfl_xor_sync is a DPP
- or ds_swizzle step, not ds_bpermute
+Subject: [PATCH 02/19] HIP: a constant-mask __shfl_xor_sync is a DPP or
+ ds_swizzle step, not ds_bpermute
 
 Ported from v0.2.11-gfx906 commit 0591b26ab5 onto v0.2.18 (engine/ tree layout).
 Replaces 32-bit compile-time constant-mask __shfl_xor_sync (< width, < 32) with
@@ -439,11 +439,11 @@ index 720cec67d..ecfe780e7 100644
 2.43.0
 
 
-From 2c9c14190c421c82836e6c60c27a3c262b1ba42c Mon Sep 17 00:00:00 2001
+From ded2d0e5ad47c99afd8bbd5d1285c3bd8b5872e0 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 03/18] [Engine] Sampler and verify: eight logit loads in
- flight per thread
+Subject: [PATCH 03/19] Sampler and verify: eight logit loads in flight per
+ thread
 
 Ported from v0.2.11-gfx906 commit 920d452123 onto v0.2.18 (engine/ tree layout).
 Prefetches 8 logits per loop round in sampler_greedy_kernel and row_top_prob_kernel
@@ -512,11 +512,11 @@ index 1af3a81a8..99ea9146d 100644
 2.43.0
 
 
-From d038d9f6f465c8526a4f605630669ac8fa7519ee Mon Sep 17 00:00:00 2001
+From aade77e031053a7e8811fbf8ffa5c5b96260ff07 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 04/18] [Engine] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one
- token, two rows a block
+Subject: [PATCH 04/19] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one token, two
+ rows a block
 
 Ported from v0.2.11-gfx906 commit 25e7966d20 onto v0.2.18 (engine/ tree layout).
 Avoids gfx906's 509..512x256 dispatch stall on the 512-row router GEMV when opt-in
@@ -594,11 +594,11 @@ index 14fbaf648..10fba0cea 100644
 2.43.0
 
 
-From acbf4357d6af02b612ddf07cf56014dcd0f020f9 Mon Sep 17 00:00:00 2001
+From 66ba33f7fc541afbb9727e5342183651719e2e0f Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 05/18] [Engine] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS
- and four lanes in one (opt-in)
+Subject: [PATCH 05/19] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS and four
+ lanes in one (opt-in)
 
 Ported from v0.2.11-gfx906 commit 64f8a33fc7 onto v0.2.18 (engine/ tree layout).
 Uses exact __mul24 in HIP Q4_K/Q6_K dot helpers and adds opt-in LDS activation
@@ -830,11 +830,11 @@ index d58dba65a..bdc14d928 100644
 2.43.0
 
 
-From 7dd2ab08a523ab26f420b614dd89dee4db08433b Mon Sep 17 00:00:00 2001
+From e92184d4fdd812a2bc2b9f83c8d29daea9f3a937 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 06/18] [Engine] gfx906 IQ GEMV and grouped experts: fewer
- address-unit cycles, fuller waves
+Subject: [PATCH 06/19] gfx906 IQ GEMV and grouped experts: fewer address-unit
+ cycles, fuller waves
 
 Ported from v0.2.11-gfx906 commit cb2d2a0a1f onto v0.2.18 (engine/ tree layout;
 preserved v0.2.18 STRATA_SHARED_ALIGN16 macro and i8_expert / gu_calls updates).
@@ -1506,11 +1506,11 @@ index fbf6c4d03..2a375a3ee 100644
 2.43.0
 
 
-From b08bc5a882d80abf4597b762099957089cb7577a Mon Sep 17 00:00:00 2001
+From eb543ef6413b0ef1ba020f312e3866b97eb08b96 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 07/18] [Engine] HIP pipeline: reserve the MTP prefill, do not
- unpin under a window in flight
+Subject: [PATCH 07/19] HIP pipeline: reserve the MTP prefill, do not unpin
+ under a window in flight
 
 Ported from v0.2.11-gfx906 commit de4ea69148 onto v0.2.18 (engine/ tree layout).
 - pl_prepare: reserve_prefill(o.spec, e) up front for --pipeline-windows 2
@@ -1564,11 +1564,11 @@ index 40aa44885..84d9a32c2 100644
 2.43.0
 
 
-From 306b0a49744b22839f65709cd6f0efd2c0d93429 Mon Sep 17 00:00:00 2001
+From 518713b4f0b562b476d8bfc1e6675c353174fb70 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 08/18] [Engine] gfx906 hyper-connection read: down prefetch
- kernel, up occupancy, GR_SPLIT fixes
+Subject: [PATCH 08/19] gfx906 hyper-connection read: down prefetch kernel, up
+ occupancy, GR_SPLIT fixes
 
 Ported from v0.2.11-gfx906 commit 5cd2908e7b onto v0.2.18 (engine/ tree layout;
 preserved v0.2.18 generalized TM/LR support in gr_up_fast_kernel while keeping the
@@ -2105,10 +2105,10 @@ index 23b063720..bd16d2f4a 100644
 2.43.0
 
 
-From 9c04cb83f32473727ed5cf78002404014d050434 Mon Sep 17 00:00:00 2001
+From d603b51c055c5198b9440ecc747547eebd5da1ef Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 09/18] conversation_file: add v2 multi-stage format and
+Subject: [PATCH 09/19] conversation_file: add v2 multi-stage format and
  enforce spill min_free_bytes
 
 ---
@@ -2989,10 +2989,10 @@ index 8c67dfe87..9410cb711 100644
 2.43.0
 
 
-From e20473adde6a91debb4c011ed16dc2cbadea08c5 Mon Sep 17 00:00:00 2001
+From ce0d9d72109c9149081cfc85021bb4f4af597637 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 10/18] conversation_cache: add dual-tier TTL eviction and
+Subject: [PATCH 10/19] conversation_cache: add dual-tier TTL eviction and
  unlock layer-split NVMe spill
 
 ---
@@ -4108,10 +4108,10 @@ index 84d9a32c2..fabb97eb1 100644
 2.43.0
 
 
-From baa08ecee5a82240808d512d0d29102dac2d47ab Mon Sep 17 00:00:00 2001
+From 4a791a720c237a5c4312b6115b3c54e972fa8658 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:47:30 +0800
-Subject: [PATCH 11/18] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
+Subject: [PATCH 11/19] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
  repacked GEMM stack to v0.2.18
 
 Port the 13 core engine commits from Niko1221/Strata PR #6622 (v0.2.14.1..4a75a2aa,
@@ -9280,10 +9280,10 @@ index 000000000..d06e4b0be
 2.43.0
 
 
-From fecea5331e789108b150d112d86d20607dbb5bf5 Mon Sep 17 00:00:00 2001
+From 5c40236336dd7578eae99a27544a4f9863ed6c4c Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 12/18] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
+Subject: [PATCH 12/19] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
  STRATA_COPY_HIP_PRIO, STRATA_HIP_QUEUE_PRIME
 
 All three switches remain strictly default-OFF on STRATA_HIP_GFX906 and leave RDNA/CUDA paths untouched.
@@ -9404,10 +9404,10 @@ index fabb97eb1..f14047a32 100644
 2.43.0
 
 
-From 9025d8c727df737fa2d0a2357d5b110271a97f49 Mon Sep 17 00:00:00 2001
+From d60a6e1392094f2132d887064335a1dd8e34f8bd Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 13/18] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
+Subject: [PATCH 13/19] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
  block_scores_thread_kernel
 
 Default OFF (zero change when unset or 0). When STRATA_SELECT_THREAD=1 (and STRATA_SCORES_THREAD!=0),
@@ -9459,10 +9459,10 @@ index 3e6d0b788..7a63bb010 100644
 2.43.0
 
 
-From 68b722bc7d396f44f907025da38b6326dca52237 Mon Sep 17 00:00:00 2001
+From 30d5cd790144aabb58048db1f4ebe050776d307c Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:56:44 +0800
-Subject: [PATCH 14/18] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
+Subject: [PATCH 14/19] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
  single-pass FP16 dot2 prompt attention
 
 Default OFF (STRATA_QSA_DOT2=1 without STRATA_QSA_DOT2_FAST keeps hi+lo split v_dot2_f32_f16
@@ -9656,10 +9656,10 @@ index 2c2057a7e..db3552fc4 100644
 2.43.0
 
 
-From 8cbe43e468f8693d45c8bd511648dcb0f889c95f Mon Sep 17 00:00:00 2001
+From c528403668a130e4e0561715e67deaafc07f51b0 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:58:14 +0800
-Subject: [PATCH 15/18] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
+Subject: [PATCH 15/19] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
  MiB pinned host allocations
 
 Default OFF (zero change when unset or 0). On Linux gfx906 builds with STRATA_HOST_MLOCK=1:
@@ -9819,10 +9819,10 @@ index 800cb7439..92d0d32d3 100644
 2.43.0
 
 
-From e138896469069325d546813afaf437f3a0de11c7 Mon Sep 17 00:00:00 2001
+From 70fd4c51364c817643a8e9d567d9059cb3d37cd2 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 06:59:53 +0800
-Subject: [PATCH 16/18] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
+Subject: [PATCH 16/19] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
  release GGUF file page cache after load
 
 Default OFF (zero behavior change when unset or 0). On Linux with
@@ -9969,10 +9969,10 @@ index f14047a32..bbb592c0c 100644
 2.43.0
 
 
-From 1a197214665f8b01d193afd212a3970a8cb4febc Mon Sep 17 00:00:00 2001
+From 64436215871a49a8e681a94b04880f89080008d2 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:30:08 +0800
-Subject: [PATCH 17/18] conversation_cache(#6936): spill oversize long
+Subject: [PATCH 17/19] conversation_cache(#6936): spill oversize long
  snapshots directly to NVMe SSD
 
 When ConversationCache::make_room() refuses an incoming snapshot because
@@ -10195,10 +10195,10 @@ index bbb592c0c..c1eadb7cc 100644
 2.43.0
 
 
-From 86d87f5f5cd6cddd0ed9cffb49b571b7df7c882b Mon Sep 17 00:00:00 2001
+From 788ee1e880475fe4fccf83bb6157a9b393cdbfa1 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:36:51 +0800
-Subject: [PATCH 18/18] x99-pack: add reproducible build, package, dual-profile
+Subject: [PATCH 18/19] x99-pack: add reproducible build, package, dual-profile
  ops and verify scripts
 
 Bundles the full x99 P12 production stack (tier-d-par2 & tier-c-solo
@@ -11199,6 +11199,538 @@ index 000000000..65007cc8a
 +
 +print("\n=== ALL REQUESTED VERIFY GATES PASSED ===", flush=True)
 +PY
+-- 
+2.43.0
+
+
+From 12a6fd7958bd2fb187a2053e06411fcf6612e1f7 Mon Sep 17 00:00:00 2001
+From: x99-p12 <x99-p12@local>
+Date: Sun, 29 Nov 2026 23:17:13 +0800
+Subject: [PATCH 19/19] conversation_spill: add --conversation-spill-ttl-s with
+ idle sweep and 2-day x99 default
+
+- Track steady_clock written_at on ConversationSpill::Entry and add set_ttl_s() / prune_expired().
+- Auto-prune expired NVMe spill entries before put() reservation/FIFO eviction and before best() lookup; skip expired entries inside best().
+- Extend BackgroundWriter with an optional periodic on_idle callback (60s interval) to unlink untouched NVMe spill files even while the server is idle.
+- Add --conversation-spill-ttl-s CLI flag in generate.cpp, log ttl at startup/INFO, and cover TTL boundary, put() auto-prune, and BackgroundWriter idle sweep in conversation_spill_test.cpp (ASan+UBSan clean).
+- Enable CONV_SPILL_TTL_S=172800 (2 days) in x99-pack tier-c-solo and tier-d-par2 profiles and bump default package version to x99-p12-v1.1.
+---
+ .../strata/core/conversation_spill.hpp        |  66 ++++++++++-
+ engine/src/core/conversation_spill_test.cpp   | 107 ++++++++++++++++++
+ engine/src/program/generate.cpp               |  49 +++++++-
+ x99-pack/profiles/tier-c-solo.env             |   1 +
+ x99-pack/profiles/tier-d-par2.env             |   1 +
+ x99-pack/scripts/package-x99-p12.sh           |   3 +-
+ x99-pack/scripts/strata-env.sh                |  10 +-
+ x99-pack/scripts/verify-x99-p12.sh            |   4 -
+ 8 files changed, 226 insertions(+), 15 deletions(-)
+
+diff --git a/engine/include/strata/core/conversation_spill.hpp b/engine/include/strata/core/conversation_spill.hpp
+index 12107a173..27cdf9fbe 100644
+--- a/engine/include/strata/core/conversation_spill.hpp
++++ b/engine/include/strata/core/conversation_spill.hpp
+@@ -16,6 +16,7 @@
+ #include "strata/core/conversation_cache.hpp"
+ #include "strata/core/conversation_file.hpp"
+ 
++#include <chrono>
+ #include <condition_variable>
+ #include <cstdint>
+ #include <deque>
+@@ -239,6 +240,7 @@ public:
+         size_t stage_count = 0;                            // number of later stages in stage_images (0 = single-stage)
+         ConversationCheckpoint live;                     // ids and images only
+         std::vector<ConversationCheckpoint> checkpoints;   // ids and images only
++        std::chrono::steady_clock::time_point written_at{};
+     };
+ 
+     bool open(const std::filesystem::path& root, uint64_t cap, std::string& error, size_t* cleaned = nullptr,
+@@ -247,13 +249,24 @@ public:
+         entries_.clear();
+         budget_ = SpillBudget{cap, 0, 0};
+         min_free_bytes_ = min_free_bytes;
++        expired_count_ = 0;
+         return ns_.open(root, error, cleaned);
+     }
++    void set_ttl_s(int64_t s) { std::lock_guard<std::mutex> lk(mu_); ttl_s_ = s > 0 ? s : 0; }
++    int64_t ttl_s() const { std::lock_guard<std::mutex> lk(mu_); return ttl_s_; }
++    uint64_t expired() const { std::lock_guard<std::mutex> lk(mu_); return expired_count_; }
+     bool enabled() const { std::lock_guard<std::mutex> lk(mu_); return enabled_locked(); }
+     size_t size() const { std::lock_guard<std::mutex> lk(mu_); return entries_.size(); }
+     uint64_t bytes() const { std::lock_guard<std::mutex> lk(mu_); return budget_.used; }
+     uint64_t min_free_bytes() const { std::lock_guard<std::mutex> lk(mu_); return min_free_bytes_; }
+     SpillBudget budget() const { std::lock_guard<std::mutex> lk(mu_); return budget_; }
++
++    /// Drops entries untouched for at least `ttl_s_` seconds as of `now` (0 = off).  Returns how many went.
++    size_t prune_expired(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now(),
++                         uint64_t* bytes_freed_out = nullptr) {
++        std::lock_guard<std::mutex> lk(mu_);
++        return prune_expired_locked(now, bytes_freed_out);
++    }
+     Entry entry(size_t i) const { std::lock_guard<std::mutex> lk(mu_); return entries_.at(i); }
+     /// the entry `serial` (a copy), if it is still listed
+     std::optional<Entry> find(uint64_t serial) const {
+@@ -274,6 +287,7 @@ public:
+         {
+             std::lock_guard<std::mutex> lk(mu_);
+             if (!enabled_locked()) { error = "the SSD tier is off"; return false; }
++            prune_expired_locked(std::chrono::steady_clock::now());
+             if (need > budget_.cap) { error = "larger than the whole SSD tier"; return false; }
+             while (!budget_.reserve(need)) {
+                 if (entries_.empty()) { error = "no room in the SSD tier"; return false; }
+@@ -298,6 +312,7 @@ public:
+             e.stage_count = image.stage_images.size();
+             e.live = stub(image.live);
+             for (const auto& c : image.checkpoints) e.checkpoints.push_back(stub(c));
++            e.written_at = std::chrono::steady_clock::now();
+         }
+         std::lock_guard<std::mutex> lk(mu_);
+         budget_.finish(need, ok ? written : 0);
+@@ -318,9 +333,12 @@ public:
+     template <class Token>
+     ConversationCache::Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, bool cvec) const {
+         std::lock_guard<std::mutex> lk(mu_);
++        const auto now = ttl_s_ > 0 ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
++        const auto ttl = std::chrono::seconds(ttl_s_);
+         ConversationCache::Match m;
+         for (size_t i = entries_.size(); i-- > 0;) {
+             const Entry& e = entries_[i];
++            if (ttl_s_ > 0 && now >= e.written_at && (now - e.written_at) >= ttl) continue;
+             if (e.cvec != cvec) continue;
+             auto consider = [&](const ConversationCheckpoint& c, bool live) {
+                 const int64_t n = conversation_prefix(c, prompt, images);
+@@ -398,6 +416,23 @@ private:
+         budget_.drop(entries_[i].bytes);
+         entries_.erase(entries_.begin() + (std::ptrdiff_t) i);
+     }
++    size_t prune_expired_locked(std::chrono::steady_clock::time_point now, uint64_t* bytes_freed_out = nullptr) {
++        if (bytes_freed_out) *bytes_freed_out = 0;
++        if (ttl_s_ <= 0 || entries_.empty()) return 0;
++        const auto ttl = std::chrono::seconds(ttl_s_);
++        size_t dropped = 0;
++        uint64_t freed = 0;
++        for (size_t i = entries_.size(); i-- > 0;) {
++            if (now >= entries_[i].written_at && (now - entries_[i].written_at) >= ttl) {
++                freed += entries_[i].bytes;
++                drop_locked(i);
++                ++dropped;
++            }
++        }
++        expired_count_ += dropped;
++        if (bytes_freed_out) *bytes_freed_out = freed;
++        return dropped;
++    }
+     static ConversationCheckpoint stub(const ConversationCheckpoint& c) {
+         ConversationCheckpoint s;
+         s.ids = c.ids;
+@@ -408,6 +443,8 @@ private:
+     SpillNamespace ns_;
+     SpillBudget budget_;
+     uint64_t min_free_bytes_ = 0;
++    int64_t ttl_s_ = 0;
++    uint64_t expired_count_ = 0;
+     std::vector<Entry> entries_;
+     uint64_t next_serial_ = 1;
+ };
+@@ -441,8 +478,14 @@ public:
+         uint64_t serial = 0;   // its SSD entry; 0: the write failed (the image is all there is)
+     };
+     /// `on_start`: runs first on the writer thread (the serve loop lowers its priority there: spill_detail::lower_thread_priority)
+-    explicit BackgroundWriter(std::function<uint64_t(const Item&)> write, std::function<void()> on_start = {})
+-        : write_(std::move(write)), on_start_(std::move(on_start)), th_([this] { if (on_start_) on_start_(); run(); }) {}
++    /// `on_idle`: optional periodic housekeeping callback invoked every `idle_interval` while idle (e.g. SSD TTL sweep)
++    explicit BackgroundWriter(std::function<uint64_t(const Item&)> write,
++                              std::function<void()> on_start = {},
++                              std::function<void()> on_idle = {},
++                              std::chrono::milliseconds idle_interval = std::chrono::seconds(60))
++        : write_(std::move(write)), on_start_(std::move(on_start)),
++          on_idle_(std::move(on_idle)), idle_interval_(idle_interval),
++          th_([this] { if (on_start_) on_start_(); run(); }) {}
+     BackgroundWriter(const BackgroundWriter&) = delete;
+     BackgroundWriter& operator=(const BackgroundWriter&) = delete;
+     /// what is queued is not written (the namespace goes with the process); a write in flight finishes first
+@@ -496,9 +539,24 @@ public:
+ private:
+     void run() {
+         std::unique_lock<std::mutex> lk(mu_);
++        auto next_idle = std::chrono::steady_clock::now() + idle_interval_;
+         for (;;) {
+-            cv_.wait(lk, [&] { return stop_ || !queue_.empty(); });
++            if (on_idle_ && idle_interval_.count() > 0) {
++                cv_.wait_until(lk, next_idle, [&] { return stop_ || !queue_.empty(); });
++            } else {
++                cv_.wait(lk, [&] { return stop_ || !queue_.empty(); });
++            }
+             if (stop_) return;
++            if (queue_.empty()) {
++                if (on_idle_ && idle_interval_.count() > 0 && std::chrono::steady_clock::now() >= next_idle) {
++                    lk.unlock();
++                    try { on_idle_(); } catch (...) {}
++                    lk.lock();
++                    if (stop_) return;
++                    next_idle = std::chrono::steady_clock::now() + idle_interval_;
++                }
++                continue;
++            }
+             inflight_.emplace(std::move(queue_.front()));
+             queue_.pop_front();
+             busy_ = true;
+@@ -515,6 +573,8 @@ private:
+     }
+     std::function<uint64_t(const Item&)> write_;
+     std::function<void()> on_start_;
++    std::function<void()> on_idle_;
++    std::chrono::milliseconds idle_interval_{0};
+     mutable std::mutex mu_;
+     std::condition_variable cv_;
+     std::deque<Item> queue_;
+diff --git a/engine/src/core/conversation_spill_test.cpp b/engine/src/core/conversation_spill_test.cpp
+index 7ce31c74d..9c69ab830 100644
+--- a/engine/src/core/conversation_spill_test.cpp
++++ b/engine/src/core/conversation_spill_test.cpp
+@@ -516,6 +516,113 @@ int main() {
+             }
+             sp_over.close();
+         }
++        // SSD spill TTL expiration (--conversation-spill-ttl-s): deterministic boundary, mixed stale/fresh,
++        // put() auto-prune before FIFO eviction, and BackgroundWriter periodic idle sweep.
++        {
++            auto mk_ttl = [](std::vector<int32_t> ids, uint8_t fill) {
++                SavedConversation s;
++                s.live.ids = std::move(ids);
++                s.live.gdn.assign(1 << 20, fill);
++                s.cvec = true;
++                return s;
++            };
++            ConversationSpill sp_ttl;
++            std::string te;
++            // room for two ~1 MiB entries (each needs ~2 MiB reserve)
++            check(sp_ttl.open(root, (uint64_t(7) << 19), te), "ttl: open SSD tier");
++            check(sp_ttl.ttl_s() == 0 && sp_ttl.expired() == 0, "ttl: disabled by default");
++
++            // 1) ttl == 0 never expires regardless of elapsed time
++            uint64_t s0 = 0;
++            check(sp_ttl.put(mk_ttl({701, 702, 703}, 1), id, te, &s0) && sp_ttl.size() == 1, "ttl=0: put entry");
++            const fs::path f0 = sp_ttl.entry(0).file;
++            const auto t_write0 = sp_ttl.entry(0).written_at;
++            uint64_t freed = 999;
++            check(sp_ttl.prune_expired(t_write0 + std::chrono::hours(24 * 10), &freed) == 0 && freed == 0,
++                  "ttl=0: prune_expired is a no-op");
++            check(sp_ttl.size() == 1 && fs::exists(f0), "ttl=0: entry and file kept");
++
++            // 2) 2-day TTL (172800s) exact boundary check
++            constexpr int64_t kTwoDays = 172800;
++            sp_ttl.set_ttl_s(kTwoDays);
++            check(sp_ttl.ttl_s() == kTwoDays, "ttl: set_ttl_s stores 172800s");
++            check(sp_ttl.prune_expired(t_write0 + std::chrono::seconds(kTwoDays - 1), &freed) == 0 && freed == 0,
++                  "ttl=2d: 172799s entry is retained");
++            check(sp_ttl.size() == 1 && fs::exists(f0) && sp_ttl.best(std::vector<int32_t>{701, 702, 703, 704}, {}, true).tokens == 3,
++                  "ttl=2d: retained entry still matches best()");
++            const uint64_t expected_bytes = sp_ttl.bytes();
++            check(sp_ttl.prune_expired(t_write0 + std::chrono::seconds(kTwoDays), &freed) == 1 && freed == expected_bytes,
++                  "ttl=2d: 172800s entry expires and reports freed bytes");
++            check(sp_ttl.size() == 0 && sp_ttl.bytes() == 0 && sp_ttl.budget().used == 0 && sp_ttl.expired() == 1,
++                  "ttl=2d: size, budget.used, and expired counter updated");
++            check(!fs::exists(f0), "ttl=2d: expired session file unlinked from disk");
++            check(sp_ttl.best(std::vector<int32_t>{701, 702, 703, 704}, {}, true).tokens == 0,
++                  "ttl=2d: expired entry no longer matched");
++
++            // 3) Mixed stale + fresh with real wall clock (ttl=1s): best() ignores stale, prune drops only stale
++            sp_ttl.set_ttl_s(1);
++            uint64_t s_old = 0, s_new = 0;
++            check(sp_ttl.put(mk_ttl({801, 802, 803}, 2), id, te, &s_old), "ttl=1s: put stale candidate A");
++            const fs::path f_old = sp_ttl.find(s_old)->file;
++            std::this_thread::sleep_for(std::chrono::milliseconds(1150));
++            check(sp_ttl.put(mk_ttl({901, 902, 903}, 3), id, te, &s_new), "ttl=1s: put fresh entry B (auto-prunes stale A)");
++            check(!fs::exists(f_old) && !sp_ttl.find(s_old).has_value() && sp_ttl.size() == 1 && sp_ttl.find(s_new).has_value(),
++                  "ttl=1s: put() pruned stale A before reserving room for B");
++            const fs::path f_new = sp_ttl.find(s_new)->file;
++            check(fs::exists(f_new) && sp_ttl.best(std::vector<int32_t>{901, 902, 903, 904}, {}, true).tokens == 3,
++                  "ttl=1s: fresh B stays on disk and matches best()");
++
++            // Now let B become stale, verify best() skips stale B even before prune_expired(), then prune_expired() cleans it
++            std::this_thread::sleep_for(std::chrono::milliseconds(1150));
++            check(sp_ttl.best(std::vector<int32_t>{901, 902, 903, 904}, {}, true).tokens == 0,
++                  "ttl=1s: best() refuses expired entry even before prune_expired()");
++            check(sp_ttl.prune_expired(std::chrono::steady_clock::now(), &freed) == 1 && freed > 0 && !fs::exists(f_new) &&
++                  sp_ttl.size() == 0 && sp_ttl.bytes() == 0,
++                  "ttl=1s: prune_expired() cleans stale B and restores budget to 0");
++
++            // 4) put() prunes expired A instead of FIFO-evicting fresh B when cap only fits 2 entries
++            sp_ttl.set_ttl_s(0);
++            uint64_t s_a = 0, s_b = 0, s_c = 0;
++            check(sp_ttl.put(mk_ttl({1001, 1002}, 4), id, te, &s_a), "ttl+fifo: put A");
++            const fs::path f_a = sp_ttl.find(s_a)->file;
++            std::this_thread::sleep_for(std::chrono::milliseconds(1150));
++            check(sp_ttl.put(mk_ttl({1011, 1012}, 5), id, te, &s_b), "ttl+fifo: put fresh B");
++            sp_ttl.set_ttl_s(1);
++            check(sp_ttl.put(mk_ttl({1021, 1022}, 6), id, te, &s_c), "ttl+fifo: put C prunes expired A and keeps fresh B");
++            check(!fs::exists(f_a) && !sp_ttl.find(s_a).has_value() && sp_ttl.find(s_b).has_value() && sp_ttl.find(s_c).has_value() &&
++                  sp_ttl.size() == 2,
++                  "ttl+fifo: expired A dropped, both fresh B and C preserved");
++
++            // 5) BackgroundWriter on_idle periodic sweep removes expired files autonomously with zero requests
++            sp_ttl.clear();
++            sp_ttl.set_ttl_s(1);
++            {
++                std::atomic<size_t> swept{0};
++                BackgroundWriter<SavedConversation> bg(
++                    [&](const SavedConversation& s) -> uint64_t {
++                        uint64_t ser = 0;
++                        std::string e;
++                        return sp_ttl.put(s, id, e, &ser) ? ser : 0;
++                    },
++                    {},
++                    [&]() { swept.fetch_add(sp_ttl.prune_expired()); },
++                    std::chrono::milliseconds(25));
++                bg.push(mk_ttl({1101, 1102, 1103}, 7));
++                bg.wait_idle();
++                auto done = bg.take_done();
++                check(done.size() == 1 && done[0].serial != 0 && sp_ttl.size() == 1,
++                      "ttl-bg: BackgroundWriter wrote entry to SSD");
++                const fs::path f_bg = sp_ttl.find(done[0].serial)->file;
++                check(fs::exists(f_bg), "ttl-bg: written file exists before TTL");
++                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
++                while (sp_ttl.size() > 0 && std::chrono::steady_clock::now() < deadline) {
++                    std::this_thread::sleep_for(std::chrono::milliseconds(30));
++                }
++                check(sp_ttl.size() == 0 && sp_ttl.bytes() == 0 && !fs::exists(f_bg) && swept.load() >= 1,
++                      "ttl-bg: BackgroundWriter idle sweep unlinked expired file autonomously");
++            }
++            sp_ttl.close();
++        }
+         sp.close();
+     }
+     fs::remove_all(root, ec);
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index c1eadb7cc..d18a59603 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -1109,6 +1109,7 @@ struct Options {
+     /// GiB, a quarter of the free disk), never into --session-min-free-mib).  Tester flags; the tier is on by default.
+     std::string conversation_spill_dir;
+     int64_t conversation_spill_mib = -1;
++    int64_t conversation_spill_ttl_s = 0;
+     bool session_save_reclaim = false;
+     /// --serve: also keep a checkpoint every N freshly read prompt tokens (0 = only at the last turn boundary)
+     int64_t prompt_cache_every = 16384;
+@@ -1298,6 +1299,7 @@ void usage() {
+                  "                       conversations; excess drops directly without SSD spill (default 0 = unlimited)\n"
+                  "  --conversation-spill-dir PATH  --serve: NVMe/SSD folder for evicted parked conversations\n"
+                  "  --conversation-spill-mib N  --serve: max MiB for SSD spill tier (0 = off; default: min(32 GiB, 25%% free))\n"
++                 "  --conversation-spill-ttl-s N  --serve: expire untouched SSD spill entries after N seconds (default 0 = off)\n"
+                  "  --conversation-cache-park-gain N  --serve: park only after the conversation advanced N tokens past\n"
+                  "                       the copy it would supersede, so a turn that grew by a few hundred tokens does not\n"
+                  "                       write a whole snapshot that the next turn drops (default 0 = park every turn)\n"
+@@ -4042,6 +4044,7 @@ int main(int argc, char** argv) {
+                  a == "--conversation-cache-long-tokens" || a == "--conversation-cache-short-ttl-s" ||
+                  a == "--conversation-cache-short-slots" ||
+                  a == "--conversation-cache-park-gain" || a == "--conversation-spill-mib" ||
++                 a == "--conversation-spill-ttl-s" ||
+                  a == "--conversation-cache-rewind-keep" ||
+                  a == "--session-min-free-mib" || a == "--memory-limit-mib") {
+             const std::string value = next(a.c_str());
+@@ -4049,7 +4052,7 @@ int main(int argc, char** argv) {
+             const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+             const int64_t limit = (a == "--conversation-cache-slots" || a == "--conversation-cache-min-tokens" ||
+                                    a == "--conversation-cache-long-tokens" || a == "--conversation-cache-short-ttl-s" ||
+-                                   a == "--conversation-cache-short-slots" ||
++                                   a == "--conversation-cache-short-slots" || a == "--conversation-spill-ttl-s" ||
+                                    a == "--conversation-cache-park-gain" || a == "--conversation-cache-rewind-keep")
+                                       ? INT32_MAX : INT64_MAX / (1024 * 1024);
+             if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || number < 0 || number > limit) {
+@@ -4066,6 +4069,7 @@ int main(int argc, char** argv) {
+             else if (a == "--conversation-cache-rewind-keep") o.conversation_cache_rewind_keep = number;
+             else if (a == "--session-min-free-mib") o.session_min_free_mib = number;
+             else if (a == "--conversation-spill-mib") o.conversation_spill_mib = number;
++            else if (a == "--conversation-spill-ttl-s") o.conversation_spill_ttl_s = number;
+             else if (a == "--memory-limit-mib") o.memory_limit_mib = number;
+             else o.conversation_cache_slots = (int) number;
+         }
+@@ -4644,6 +4648,8 @@ int main(int argc, char** argv) {
+         (o.conversation_cache_short_ttl_s > 0 || o.conversation_cache_short_slots > 0))
+         std::fprintf(stderr, "strata serve: warning: --conversation-cache-short-ttl-s / --conversation-cache-short-slots "
+                              "have no effect while --conversation-cache-long-tokens is 0\n");
++    if (o.serve && o.conversation_spill_ttl_s > 0 && o.conversation_spill_mib == 0)
++        std::fprintf(stderr, "strata serve: warning: --conversation-spill-ttl-s has no effect while --conversation-spill-mib is 0\n");
+     // STRATA_PRIMARY_DEVICE: which VISIBLE device the engine's own session runs on.  The Windows HIP runtime
+     // enumerates the cards in a fixed order no HIP_VISIBLE_DEVICES list can change (it only filters), so with a
+     // slower card first a run could only put the model on it (RX 6600 before RX 6800).  0 (unset) is upstream's
+@@ -13582,12 +13588,18 @@ int main(int argc, char** argv) {
+             size_t cleaned = 0;
+             if (cap > 0 && !spill.open(root, cap, why, &cleaned, floor)) cap = 0;
+             if (cap > 0) {
+-                std::fprintf(stderr, "strata serve: conversation cache: SSD tier in %s, up to %llu MiB (min_free %lld MiB, %zu stage%s)%s\n",
++                spill.set_ttl_s(o.conversation_spill_ttl_s);
++                const std::string ttl_note = o.conversation_spill_ttl_s > 0
++                    ? (", ttl " + std::to_string((long long) o.conversation_spill_ttl_s) + "s")
++                    : std::string();
++                const std::string cleaned_note = cleaned
++                    ? (", " + std::to_string(cleaned) + " folder" + (cleaned == 1 ? "" : "s") + " of ended engines removed")
++                    : std::string();
++                std::fprintf(stderr, "strata serve: conversation cache: SSD tier in %s, up to %llu MiB (min_free %lld MiB, %zu stage%s%s)%s\n",
+                              spill.dir().string().c_str(),
+                              (unsigned long long) (cap >> 20), (long long) std::max<int64_t>(o.session_min_free_mib, 0),
+                              stages.size() + 1, stages.empty() ? "" : "s",
+-                             cleaned ? (", " + std::to_string(cleaned) + " folder" + (cleaned == 1 ? "" : "s") +
+-                                        " of ended engines removed").c_str() : "");
++                             ttl_note.c_str(), cleaned_note.c_str());
+             } else {
+                 std::fprintf(stderr, "strata serve: conversation cache: no SSD tier: %s\n", why.c_str());
+             }
+@@ -13674,8 +13686,23 @@ int main(int argc, char** argv) {
+         // evictions wait for the writer, so the memory they free shows up in the reading.
+         std::optional<strata::core::BackgroundWriter<strata::core::SavedConversation>> spill_writer;
+         if (spill.enabled()) {
++            const int64_t spill_ttl_s = o.conversation_spill_ttl_s;
++            std::function<void()> on_idle;
++            if (spill_ttl_s > 0) {
++                on_idle = [&spill, spill_ttl_s]() {
++                    uint64_t exp_bytes = 0;
++                    if (const size_t n_exp = spill.prune_expired(std::chrono::steady_clock::now(), &exp_bytes)) {
++                        std::fprintf(stderr, "strata serve: conversation cache: expired %zu idle SSD conversation%s (ttl=%llds, freed %llu MiB); "
++                                             "on SSD %zu, %llu MiB\n",
++                                     n_exp, n_exp == 1 ? "" : "s", (long long) spill_ttl_s,
++                                     (unsigned long long) (exp_bytes >> 20),
++                                     spill.size(), (unsigned long long) (spill.bytes() >> 20));
++                    }
++                };
++            }
+             spill_writer.emplace([&](const strata::core::SavedConversation& s) { return spill_write(s, "evicted from RAM, written in the background"); },
+-                                 [] { strata::core::spill_detail::lower_thread_priority(); });   // (it gives way to the serve loop)
++                                 [] { strata::core::spill_detail::lower_thread_priority(); },   // (it gives way to the serve loop)
++                                 std::move(on_idle), std::chrono::seconds(60));
+             conversations.set_evict_sink([&](strata::core::SavedConversation&& v) {
+                 if (spill_ready(v, "evicted from RAM")) spill_writer->push(std::move(v));
+             });
+@@ -15698,6 +15725,7 @@ int main(int argc, char** argv) {
+                         "spec_min_p=%.2f conversation_cache_mib=%lld conversation_cache_slots=%d "
+                         "conversation_cache_min_free_mib=%lld conversation_cache_min_tokens=%lld "
+                         "conversation_cache_long_tokens=%lld conversation_cache_short_ttl_s=%lld conversation_cache_short_slots=%d "
++                        "conversation_spill_ttl_s=%lld "
+                         "tail_role_token=%lld vram_elastic=%d "
+                         "prefill_cap=%lld prefill_stages=%d stream_all_min=%lld prefill_pipe=%g%s engine=" STRATA_VERSION "\n",
+                         (long long) o.max_context, o.kv.c_str(),
+@@ -15713,6 +15741,7 @@ int main(int argc, char** argv) {
+                         (long long) o.conversation_cache_min_free_mib, (long long) o.conversation_cache_min_tokens,
+                         (long long) o.conversation_cache_long_tokens, (long long) o.conversation_cache_short_ttl_s,
+                         o.conversation_cache_short_slots,
++                        (long long) o.conversation_spill_ttl_s,
+                         (long long) o.tail_role_token, xcache.segmented() ? 1 : 0,
+                         // the prompt path: its chunk cap (the VRAM command's relend can lower it later), the stages a
+                         // prompt flows through, the chunk size from which a chunk streams every expert, --prefill-pipe
+@@ -18924,6 +18953,16 @@ int main(int argc, char** argv) {
+                 }   // (the other written ones are freed here: they are on the SSD tier)
+             }
+             spill_reclaim();   // what the writer finished meanwhile is on the SSD tier: its RAM goes back before this request parks
++            if (!from_ssd && spill.enabled() && spill.size() > 0) {
++                uint64_t exp_bytes = 0;
++                if (const size_t n_exp = spill.prune_expired(std::chrono::steady_clock::now(), &exp_bytes)) {
++                    std::fprintf(stderr, "strata serve: conversation cache: expired %zu SSD conversation%s (ttl=%llds, freed %llu MiB); "
++                                         "on SSD %zu, %llu MiB\n",
++                                 n_exp, n_exp == 1 ? "" : "s", (long long) o.conversation_spill_ttl_s,
++                                 (unsigned long long) (exp_bytes >> 20),
++                                 spill.size(), (unsigned long long) (spill.bytes() >> 20));
++                }
++            }
+             if (!from_ssd && spill.enabled() && spill.size() > 0) {
+                 const auto sp = spill.best(ids, req_imgs, want_cvec);
+                 const auto sp_entry = sp.tokens > 0 ? spill.find(sp.serial) : std::nullopt;
+diff --git a/x99-pack/profiles/tier-c-solo.env b/x99-pack/profiles/tier-c-solo.env
+index 1e34461cc..b8e4f65db 100644
+--- a/x99-pack/profiles/tier-c-solo.env
++++ b/x99-pack/profiles/tier-c-solo.env
+@@ -36,6 +36,7 @@ CONV_CACHE_SHORT_TTL=1800
+ CONV_CACHE_SHORT_SLOTS=4
+ CONV_SPILL_DIR="/data/conversation-spill"
+ CONV_SPILL_MIB=24576
++CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+ SPEC_MIN_P=0.9
+diff --git a/x99-pack/profiles/tier-d-par2.env b/x99-pack/profiles/tier-d-par2.env
+index ccb57f53a..83fa6486b 100644
+--- a/x99-pack/profiles/tier-d-par2.env
++++ b/x99-pack/profiles/tier-d-par2.env
+@@ -37,6 +37,7 @@ CONV_CACHE_SHORT_TTL=1800
+ CONV_CACHE_SHORT_SLOTS=4
+ CONV_SPILL_DIR="/data/conversation-spill"
+ CONV_SPILL_MIB=24576
++CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+ SPEC_MIN_P=0.9
+diff --git a/x99-pack/scripts/package-x99-p12.sh b/x99-pack/scripts/package-x99-p12.sh
+index dcf4ca9f3..203571f1a 100755
+--- a/x99-pack/scripts/package-x99-p12.sh
++++ b/x99-pack/scripts/package-x99-p12.sh
+@@ -5,7 +5,7 @@ set -euo pipefail
+ 
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+-VERSION="${VERSION:-x99-p12-v1.0}"
++VERSION="${VERSION:-x99-p12-v1.1}"
+ OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
+ DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+ RELEASES_DIR="$DATA_DIR/releases"
+@@ -154,6 +154,7 @@ manifest = {
+         "Scheme C dual-tier RAM/24G O_DIRECT NVMe cache (format v2 2-stage)",
+         "Stretch Prio: STRATA_QSA_DOT2_FAST=1, STRATA_HOST_MLOCK=1, STRATA_POST_LOAD_DROP_CACHE=1, HIP prio streams",
+         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
++        "NVMe spill TTL expiration (--conversation-spill-ttl-s, 172800s / 2-day default in x99 profiles, 60s idle background sweep)",
+         "Phase 1 scheduling defaults in tier-d-par2: STRATA_PIPED_READ_PIECE=16384, STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
+     ],
+     "rocblas_tuning_sha256": tuning_hashes,
+diff --git a/x99-pack/scripts/strata-env.sh b/x99-pack/scripts/strata-env.sh
+index 0dddf5087..e92123e5b 100755
+--- a/x99-pack/scripts/strata-env.sh
++++ b/x99-pack/scripts/strata-env.sh
+@@ -86,6 +86,11 @@ start_engine() {
+     SCHED_ENV="${SCHED_ENV} STRATA_ADMIT_SHORT_FIRST=${ADMIT_SHORT_FIRST}"
+   fi
+ 
++  local SPILL_TTL_LINES=""
++  if [ "${CONV_SPILL_TTL_S:-0}" -gt 0 ]; then
++    SPILL_TTL_LINES='        "--conversation-spill-ttl-s",
++        "'"$CONV_SPILL_TTL_S"'",'
++  fi
+   local PW_LINES=""
+   if [ "$PIPELINE_WINDOWS" -gt 0 ]; then
+     PW_LINES='        "--pipeline-windows",
+@@ -159,7 +164,8 @@ start_engine() {
+         "$CONV_SPILL_DIR",
+         "--conversation-spill-mib",
+         "$CONV_SPILL_MIB",
+-${PW_LINES:+$PW_LINES
++${SPILL_TTL_LINES:+$SPILL_TTL_LINES
++}${PW_LINES:+$PW_LINES
+ }${BATCH_ARGS:+$BATCH_ARGS
+ }        "--vision"
+     ],
+@@ -200,7 +206,7 @@ JSON
+ 
+   local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P12_PAR2_ENV $SCHED_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
+ 
+-  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
++  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
+   for _ in 1 2 3; do
+     docker exec -d "$C" bash -c "$LAUNCH"
+     local raced=""
+diff --git a/x99-pack/scripts/verify-x99-p12.sh b/x99-pack/scripts/verify-x99-p12.sh
+index 65007cc8a..692762add 100755
+--- a/x99-pack/scripts/verify-x99-p12.sh
++++ b/x99-pack/scripts/verify-x99-p12.sh
+@@ -21,10 +21,6 @@ import base64, concurrent.futures, json, pathlib, shutil, struct, subprocess, sy
+ run_byield = sys.argv[1] == "1"
+ run_oversize = sys.argv[2] == "1"
+ data_dir = pathlib.Path(sys.argv[3])
+-data_dir = pathlib.Path(sys.argv[3])
+-data_dir = pathlib.Path(sys.argv[3])
+-data_dir = pathlib.Path(sys.argv[3])
+-data_dir = pathlib.Path(sys.argv[3])
+ opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+ 
+ def post_chat(url, messages, max_tokens=32, temperature=0.0, timeout=600, extra=None):
 -- 
 2.43.0
 

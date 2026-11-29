@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-VERSION="${VERSION:-x99-p12-v1.0}"
+VERSION="${VERSION:-x99-p12-v1.1}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 RELEASES_DIR="$DATA_DIR/releases"
@@ -154,6 +154,7 @@ manifest = {
         "Scheme C dual-tier RAM/24G O_DIRECT NVMe cache (format v2 2-stage)",
         "Stretch Prio: STRATA_QSA_DOT2_FAST=1, STRATA_HOST_MLOCK=1, STRATA_POST_LOAD_DROP_CACHE=1, HIP prio streams",
         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
+        "NVMe spill TTL expiration (--conversation-spill-ttl-s, 172800s / 2-day default in x99 profiles, 60s idle background sweep)",
         "Phase 1 scheduling defaults in tier-d-par2: STRATA_PIPED_READ_PIECE=16384, STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
     ],
     "rocblas_tuning_sha256": tuning_hashes,

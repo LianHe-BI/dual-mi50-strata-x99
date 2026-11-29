@@ -86,6 +86,11 @@ start_engine() {
     SCHED_ENV="${SCHED_ENV} STRATA_ADMIT_SHORT_FIRST=${ADMIT_SHORT_FIRST}"
   fi
 
+  local SPILL_TTL_LINES=""
+  if [ "${CONV_SPILL_TTL_S:-0}" -gt 0 ]; then
+    SPILL_TTL_LINES='        "--conversation-spill-ttl-s",
+        "'"$CONV_SPILL_TTL_S"'",'
+  fi
   local PW_LINES=""
   if [ "$PIPELINE_WINDOWS" -gt 0 ]; then
     PW_LINES='        "--pipeline-windows",
@@ -159,7 +164,8 @@ start_engine() {
         "$CONV_SPILL_DIR",
         "--conversation-spill-mib",
         "$CONV_SPILL_MIB",
-${PW_LINES:+$PW_LINES
+${SPILL_TTL_LINES:+$SPILL_TTL_LINES
+}${PW_LINES:+$PW_LINES
 }${BATCH_ARGS:+$BATCH_ARGS
 }        "--vision"
     ],
@@ -200,7 +206,7 @@ JSON
 
   local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P12_PAR2_ENV $SCHED_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
 
-  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
+  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
   for _ in 1 2 3; do
     docker exec -d "$C" bash -c "$LAUNCH"
     local raced=""

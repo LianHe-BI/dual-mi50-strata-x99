@@ -21,10 +21,6 @@ import base64, concurrent.futures, json, pathlib, shutil, struct, subprocess, sy
 run_byield = sys.argv[1] == "1"
 run_oversize = sys.argv[2] == "1"
 data_dir = pathlib.Path(sys.argv[3])
-data_dir = pathlib.Path(sys.argv[3])
-data_dir = pathlib.Path(sys.argv[3])
-data_dir = pathlib.Path(sys.argv[3])
-data_dir = pathlib.Path(sys.argv[3])
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 def post_chat(url, messages, max_tokens=32, temperature=0.0, timeout=600, extra=None):

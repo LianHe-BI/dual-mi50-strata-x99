@@ -1,6 +1,6 @@
 # 全新 Ubuntu 24.04 双路 MI50 推理服务部署手册
 
-这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.0.2.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
+这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.0.3.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
 
 参考硬件环境为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 / Radeon Pro VII，VBIOS `113-D1640600-104`）和 238GB NVMe SSD。其他双路 gfx906 16GB 平台只要满足显存、内存与磁盘底线，可按同样步骤部署。
 
@@ -259,7 +259,7 @@ curl -fL -C - -o "$DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf" "
 
 ## 6. 从源码复现编译与版本化打包
 
-复现包内已归档完整的 18 个提交补丁 `strata/patches/x99-p12-full-v1.0.patch`，基线锁定 Strata 上游 `v0.2.18`（commit `6e38f588a`，避开后续版本 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）。
+复现包内已归档完整的 19 个提交补丁 `strata/patches/x99-p12-full-v1.1.patch`，基线锁定 Strata 上游 `v0.2.18`（commit `6e38f588a`，避开后续版本 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）。
 
 ### 6.1 拉取基线源码并应用全量补丁
 
@@ -267,8 +267,8 @@ curl -fL -C - -o "$DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf" "
 export REPO_DIR="$HOME/strata-0218"
 git clone https://github.com/Niko1221/Strata.git "$REPO_DIR"
 git -C "$REPO_DIR" checkout -b x99-p12-full 6e38f588a
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$(pwd)/strata/patches/x99-p12-full-v1.0.patch"
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.0 -m "x99 P12 Full v1.0"
+git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$(pwd)/strata/patches/x99-p12-full-v1.1.patch"
+git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.1 -m "x99 P12 Full v1.1"
 ```
 
 > 说明：显式传入 `-c user.name=repro -c user.email=repro@localhost`，确保全新 Ubuntu 在未配置 `~/.gitconfig` 时不会因缺少 committer/tagger 身份而中止；`--keep-cr` 用于保留上游 `native_bf16.cu` 中既有的 1 处 CRLF 行尾，防止 `git am` 默认剥离 `\r` 导致补丁上下文失配。
@@ -279,7 +279,7 @@ git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-
 git -C "$REPO_DIR" log --oneline -n 5
 ```
 
-顶端两笔提交应为 `#6936` 超预算直通 NVMe 溢写补丁和 `x99-pack` 脚本入仓提交。
+顶端三笔提交应为 `#6936` 超预算直通 NVMe 溢写、`x99-pack` 运维脚本入仓以及 `--conversation-spill-ttl-s` NVMe 溢写 48h 自动清理提交。
 
 ### 6.2 准备独立构建工具并编译全套产物
 
@@ -301,7 +301,7 @@ JOBS=8 RUN_ASAN_TESTS=1 CLEAN_BUILD=1 \
 ```
 
 构建脚本会按顺序执行 4 步：
-1. 以 `-std=c++20 -fsanitize=address,undefined` 编译并运行 4 套会话缓存单元测试（参考实测 `13,980 / 13,980` 项检查通过，0 泄漏、0 错误）；
+1. 以 `-std=c++20 -fsanitize=address,undefined` 编译并运行 4 套会话缓存单元测试（参考实测 `14,005 / 14,005` 项检查通过，0 泄漏、0 错误）；
 2. 编译 gfx906 Release 版主引擎 `strata-x99-p12-full` 与位级校验程序 `qsa_prompt_attn_parity`；
 3. 编译 gfx906 Release 版 HIP 视觉塔 `strata-vision-x99-hip`；
 4. 检查 `ldd` 确认均已链接 `libamdhip64` 和 `librocblas`，随后清理 `build-906-full` 等临时编译目录，释放约 4 GiB 磁盘空间。
@@ -310,10 +310,10 @@ JOBS=8 RUN_ASAN_TESTS=1 CLEAN_BUILD=1 \
 
 ```bash
 DATA_DIR="$DATA_DIR" bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
-cd "$DATA_DIR/releases/x99-p12-v1.0" && sha256sum -c SHA256SUMS
+cd "$DATA_DIR/releases/x99-p12-v1.1" && sha256sum -c SHA256SUMS
 ```
 
-该步骤生成 `$DATA_DIR/releases/x99-p12-v1.0/`（含 `bin/`、`serve/`、`profiles/`、`scripts/`、`pylibs-lock.txt`、`manifest.json`、`SHA256SUMS`）、约 11 MiB 的离线归档包 `x99-p12-v1.0-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p12-v1.0`。
+该步骤生成 `$DATA_DIR/releases/x99-p12-v1.1/`（含 `bin/`、`serve/`、`profiles/`、`scripts/`、`pylibs-lock.txt`、`manifest.json`、`SHA256SUMS`）、约 11 MiB 的离线归档包 `x99-p12-v1.1-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p12-v1.1`。
 
 ---
 
@@ -350,7 +350,7 @@ docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 | 排队上限 / 超时 | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` |
 | 长文短请求插队（`BYIELD`） | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | 开启（`PIPED_READ_PIECE=16384` + `ADMIT_SHORT_FIRST=8192`，68K 预填充中短请求 `13.96s` 首字） |
 | RAM 会话缓存 | `10240 MiB` + `--conversation-cache-min-free-mib 1024` | `4096 MiB` + `--conversation-cache-min-free-mib 1024` |
-| NVMe 溢写层 | `24576 MiB`（`O_DIRECT`，>=80K 自动溢写 + `#6936` 超预算直通落盘） | 同左（实测 243K 冷盘续聊 `2.65s`） |
+| NVMe 溢写层 | `24576 MiB`（`O_DIRECT`，>=80K 自动溢写 + `#6936` 超预算直通落盘 + `--conversation-spill-ttl-s 172800` 48h 未更新自动清理） | 同左（实测 243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描清理过期文件） |
 | 预填充环形缓冲 | `STRATA_PREFILL_RING=256` | `STRATA_PREFILL_RING=192` |
 | 实测内存占用 | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` | `Mlocked ~47.3 GiB`，稳态 `MemAvailable ~4.4–7.5 GiB` |
 | 实测解码速度 | 单客中位 **`71.4 tok/s`**（瞬时峰 **`89.3 tok/s`**） | 单客 **`57–68 tok/s`**，双人聚合 **`75.6–81.5 tok/s`**（单人 `45–56 tok/s`） |
@@ -594,7 +594,7 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh"
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 ```
 
-参考机器（`x99-p12-v1.0`，`tier-d-par2`）实测通过标准：
+参考机器（`x99-p12-v1.1`，`tier-d-par2`）实测通过标准：
 
 | 门禁项 | 通过标准 | 参考实测值 |
 | --- | --- | --- |
