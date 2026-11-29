@@ -1,0 +1,10 @@
+# Frozen pylibs manifest for x99-p12-v1.0
+# Source: $DATA_DIR/pylibs
+# Container python: Python 3.12.3
+pillow==13.0.0
+regex==2026.9.29
+package:PIL init_sha256=7361b6ad3878589affe5956e4a4da24d71398b0891fd3a8c15e9362217b4ca01
+package:jinja2 init_sha256=c717a93bd8bb0c7b2a910ae004476e2ed7e8cf6402b93ebf81b2f85d237585b5
+package:markupsafe init_sha256=1f512743b0ba6e96c1d7a9450e425889e9978eb3d2d15e72dd57c8c47f518686
+package:regex init_sha256=039934ae6f0b9fb1cab1f1bef2c11661e85e93ccc22847bab105b94065009925
+module:strata_tokenizer.py sha256=40595124e02c198e464c12cbe5fe6d4fb079daa3238263fc71ea8d2cf279ca12

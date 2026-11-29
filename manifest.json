@@ -1,0 +1,41 @@
+{
+  "bundle_version": "dual-mi50-strata-repro-v1.0.1",
+  "created_at": "2026-11-29T15:29:38+08:00",
+  "target_platform": {
+    "os": "Ubuntu 24.04 LTS",
+    "gpu": "2x AMD Instinct MI50 / Radeon Pro VII 16GB HBM2 (Vega 20, gfx906, PCI ID 1002:66a1)",
+    "recommended_ram_gib": 64,
+    "recommended_free_disk_gib": 150
+  },
+  "upstream_pinned": {
+    "strata_upstream_repo": "https://github.com/Niko1221/Strata",
+    "strata_base_tag": "v0.2.18",
+    "strata_base_commit": "6e38f588a",
+    "strata_patch_commits": 18,
+    "strata_release_tag": "x99-p12-v1.0",
+    "rocm_docker_image": "mixa3607/rocm-gfx906:7.14-complete",
+    "rocm_docker_digest": "mixa3607/rocm-gfx906@sha256:622c025824d465faa0f5e59eea4f723845032011df273c3b11e25031965fc428",
+    "new_api_version": "v1.0.0-rc.51",
+    "new_api_linux_amd64_sha256": "a42f4559790021ffec8a609182cf142b430f822cf420270105422c800c519157"
+  },
+  "external_models_required": [
+    "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf (~52 GiB)",
+    "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf (~27 GiB)",
+    "models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf (~866 MiB)",
+    "mtp/rt/{dense.bin,dense.txt,draft_vocab.bin,experts.bin} (~787 MiB)",
+    "pack-coder/{conversions.json,dense.bin,index.txt,native_experts.txt,tokenizer/} (~1.5 GiB, without experts.bin)"
+  ],
+  "key_artifacts_sha256": {
+    "strata/patches/x99-p12-full-v1.0.patch": "98908f46c11b4229ad768c2b6a60fbb49d4ee50bbba042ca0f5fbe1fd0d4ea4f",
+    "strata/tuning/gfx906-rocblas-5.5.0.cd957402309.txt": "76ba09b19cec4c24de712143a6d3dedf2babcf0ddff0e37b0c89330e2a540b03",
+    "strata/tuning/expert-profile.bin": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
+    "services/x99-api-tap/tap.mjs": "3b8f8c4a77048327f2b597c39bf168ba361bc83d1d8814e3cfbfd689fa2b1799",
+    "services/x99-monitor/server.py": "40887dce63220f2710e164928b554240ca37f0ab17ddf4cc6ef91d97160ecf9d"
+  },
+  "hygiene": {
+    "secrets_included": false,
+    "databases_included": false,
+    "model_weights_included": false,
+    "personal_ips_removed": true
+  }
+}

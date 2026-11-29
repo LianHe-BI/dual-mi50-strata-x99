@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic MI50 thermal guard (amdgpu resets fan/power on engine exit)
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=60
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

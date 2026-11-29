@@ -1,0 +1,24 @@
+[Unit]
+Description=Dual-MI50 Host CPU and DRAM RAPL Power Sampler
+
+[Service]
+Type=simple
+User=root
+Group=__SVC_GROUP__
+ExecStart=/usr/bin/python3 -I /usr/local/lib/x99-monitor/rapl.py
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=x99-monitor-power
+RuntimeDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+PrivateDevices=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

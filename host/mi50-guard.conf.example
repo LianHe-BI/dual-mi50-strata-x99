@@ -1,0 +1,7 @@
+# /etc/mi50-guard.conf
+# Default power cap (Watts) applied to every MI50 card unless overridden by unique_id.
+DEFAULT_CAP_W=180
+
+# Optional per-card override (inspect via: cat /sys/class/drm/card*/device/unique_id).
+# Example for an older card with higher junction temperature:
+# CAP_0123456789abcdef=170

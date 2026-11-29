@@ -1,0 +1,6 @@
+[Unit]
+Description=Re-assert MI50 power cap and full-speed fan settings
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mi50-thermal-guard.sh

@@ -1,0 +1,19 @@
+[Unit]
+Description=New API LLM Gateway (SQLite, Local/LAN)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__SVC_USER__
+Group=__SVC_GROUP__
+WorkingDirectory=__SVC_HOME__/services/new-api
+EnvironmentFile=__SVC_HOME__/services/new-api/new-api.env
+ExecStart=__SVC_HOME__/services/new-api/new-api --port 3001 --log-dir __SVC_HOME__/services/new-api/logs
+Restart=on-failure
+RestartSec=3
+MemoryMax=1G
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

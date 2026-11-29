@@ -1,0 +1,7 @@
+# Optional drop-in: /etc/systemd/system/x99-api-tap.service.d/inference-priority.conf
+# Enables front-door concurrency queue and prioritizes listed client IPs.
+[Service]
+Environment=TAP_PRIORITY_IPS=127.0.0.1
+Environment=TAP_INFERENCE_PARALLEL=2
+Environment=TAP_INFERENCE_MAX_QUEUE=6
+Environment=TAP_INFERENCE_WAIT_S=360

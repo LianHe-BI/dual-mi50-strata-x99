@@ -1,0 +1,1941 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>x99 · 推理状态台</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --radius-tile: 22px;
+    --radius-sm: 12px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Dark Smoked Glass (Default) */
+    --bg-base: #0b0d12;
+    --bg-mesh:
+      radial-gradient(62% 52% at 8% 4%, rgba(56, 130, 246, 0.22) 0%, rgba(56, 130, 246, 0) 70%),
+      radial-gradient(50% 48% at 92% 24%, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 72%),
+      radial-gradient(56% 50% at 48% 96%, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0) 72%);
+    --glass: rgba(22, 26, 36, 0.62);
+    --glass-tall: rgba(20, 24, 34, 0.78);
+    --glass-hover: rgba(28, 33, 46, 0.74);
+    --glass-inner: rgba(255, 255, 255, 0.045);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --glass-border-hi: rgba(255, 255, 255, 0.18);
+    --glass-top: rgba(255, 255, 255, 0.13);
+    --shadow-tile: 0 14px 36px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
+    --shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.26);
+
+    --text-1: #f3f5f8;
+    --text-2: #9ba5b8;
+    --text-3: #647087;
+    --divider: rgba(255, 255, 255, 0.07);
+    --track: rgba(255, 255, 255, 0.08);
+
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.15);
+    --err: #f87171;
+    --err-soft: rgba(248, 113, 113, 0.16);
+    --violet: #a78bfa;
+  }
+
+  [data-theme="light"] {
+    --bg-base: #e8eef6;
+    --bg-mesh:
+      radial-gradient(62% 52% at 8% 4%, rgba(96, 165, 250, 0.30) 0%, rgba(96, 165, 250, 0) 70%),
+      radial-gradient(50% 48% at 92% 24%, rgba(52, 211, 153, 0.22) 0%, rgba(52, 211, 153, 0) 72%),
+      radial-gradient(56% 50% at 48% 96%, rgba(196, 181, 253, 0.26) 0%, rgba(196, 181, 253, 0) 72%);
+    --glass: rgba(255, 255, 255, 0.68);
+    --glass-tall: rgba(255, 255, 255, 0.80);
+    --glass-hover: rgba(255, 255, 255, 0.82);
+    --glass-inner: rgba(15, 23, 42, 0.04);
+    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass-border-hi: rgba(255, 255, 255, 0.94);
+    --glass-top: rgba(255, 255, 255, 0.95);
+    --shadow-tile: 0 14px 34px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --shadow-hover: 0 18px 42px rgba(15, 23, 42, 0.11), 0 4px 10px rgba(15, 23, 42, 0.06);
+
+    --text-1: #0f172a;
+    --text-2: #475569;
+    --text-3: #8291a8;
+    --divider: rgba(15, 23, 42, 0.07);
+    --track: rgba(15, 23, 42, 0.08);
+
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --err: #dc2626;
+    --err-soft: rgba(220, 38, 38, 0.12);
+    --violet: #7c3aed;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--bg-base); min-height: 100%; }
+  body {
+    margin: 0; padding: 0; min-height: 100vh;
+    background: var(--bg-base);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* Single static GPU-cached ambient gradient layer (zero filter:blur, zero animation, compositor-scroll safe) */
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-color: var(--bg-base);
+    background-image: var(--bg-mesh);
+  }
+
+  .stage {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 22px 22px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Glass Surface Base (Chromium-safe: crisp blur on compact tiles, solid-tinted frosted layer on tall drawers) */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-tile), inset 0 1px 0 var(--glass-top);
+    border-radius: var(--radius-tile);
+    isolation: isolate;
+    transition: background 0.24s var(--ease), border-color 0.24s var(--ease), box-shadow 0.24s var(--ease);
+  }
+  .glass-tall {
+    background: var(--glass-tall);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-tile), inset 0 1px 0 var(--glass-top);
+    border-radius: var(--radius-tile);
+    transition: border-color 0.24s var(--ease), box-shadow 0.24s var(--ease);
+  }
+  .tile {
+    padding: 22px 24px;
+    min-width: 0;
+  }
+  .tile:hover {
+    background: var(--glass-hover);
+    border-color: var(--glass-border-hi);
+    box-shadow: var(--shadow-hover), inset 0 1px 0 var(--glass-top);
+  }
+
+  /* Floating Capsule Dock */
+  .dock {
+    position: sticky; top: 14px; z-index: 30;
+    padding: 11px 16px;
+    border-radius: 999px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .dock-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .status-orb {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex-shrink: 0;
+    box-shadow: 0 0 12px var(--ok);
+  }
+  .status-orb.busy { background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: breathe 1.3s ease-in-out infinite; }
+  .status-orb.off { background: var(--err); box-shadow: 0 0 10px var(--err); }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.38); opacity: 0.72; }
+  }
+  .node-title { font-weight: 650; font-size: 14.5px; letter-spacing: -0.01em; }
+  .node-state {
+    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42vw;
+  }
+  .dock-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .svc-dots {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 5px 12px; border-radius: 999px; background: var(--glass-inner);
+    border: 1px solid var(--divider); font-size: 12px; color: var(--text-2);
+  }
+  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+  .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+  .sdot.ok { background: var(--ok); }
+  .sdot.err { background: var(--err); }
+  .sdot.warn { background: var(--warn); }
+
+  .ctrl {
+    appearance: none; -webkit-appearance: none;
+    background: var(--glass-inner); color: var(--text-1);
+    border: 1px solid var(--divider); border-radius: 999px;
+    height: 30px; padding: 0 12px;
+    font-size: 12px; font-family: var(--font-sans); font-weight: 500; line-height: 1;
+    cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  }
+  .ctrl:hover { background: var(--glass-hover); border-color: var(--glass-border-hi); }
+  .ctrl:focus { outline: none; }
+  .ctrl:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  select.ctrl {
+    display: inline-block;
+    text-align: center;
+    text-align-last: center;
+    padding: 0 13px;
+    line-height: normal;
+  }
+  select.ctrl#sel-rate { min-width: 60px; padding: 0 10px; }
+  select.ctrl option { background: var(--bg-base); color: var(--text-1); text-align: center; }
+  .ctrl-icon { width: 30px; padding: 0; font-size: 13.5px; }
+  .ctrl-accent { color: var(--accent); border-color: rgba(96, 165, 250, 0.3); background: var(--accent-soft); }
+  .ctrl svg { display: block; flex-shrink: 0; }
+
+  /* Bento Grids */
+  .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .bento-2 { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 1040px) {
+    .bento-3 { grid-template-columns: 1fr; }
+    .bento-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .stage { padding: 14px 12px 44px; gap: 14px; }
+    .tile { padding: 18px; }
+    .dock { border-radius: 20px; padding: 12px 14px; }
+    .node-state { max-width: 72vw; }
+  }
+
+  /* Tile Typography */
+  .tile-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .tile-label { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
+  .tile-chip {
+    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+    padding: 3px 9px; border-radius: 999px; background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .tile-chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+  .tile-chip.busy { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+  .tile-chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+
+  .hero-num {
+    font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .hero-unit { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 6px; letter-spacing: 0; }
+  .hero-sub { font-size: 12.5px; color: var(--text-2); margin-top: 8px; }
+
+  .stat-row {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider);
+  }
+  .stat-cell .k { font-size: 11.5px; color: var(--text-3); }
+  .stat-cell .v { font-size: 15px; font-weight: 650; font-family: var(--font-mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  /* Live Progress Strip inside Hero Tile */
+  .live-progress {
+    margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--accent-soft); border: 1px solid rgba(96, 165, 250, 0.25);
+    display: none;
+  }
+  .live-progress.show { display: block; }
+  .live-progress-top {
+    display: flex; justify-content: space-between; font-size: 12px; font-family: var(--font-mono); margin-bottom: 6px;
+  }
+
+  /* Bars */
+  .bar-track { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.55s var(--ease); }
+
+  /* Dual GPU Compact Blocks */
+  .gpu-stack { display: flex; flex-direction: column; gap: 14px; }
+  .gpu-box {
+    padding: 13px 15px; border-radius: 15px; background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .gpu-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; gap: 8px; }
+  .gpu-name { font-weight: 650; font-size: 13.5px; }
+  .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
+  .gpu-nums {
+    display: flex; align-items: center; gap: 12px; font-size: 12.5px; font-family: var(--font-mono);
+    margin-top: 9px; color: var(--text-2); flex-wrap: wrap;
+  }
+  .gpu-nums strong { color: var(--text-1); font-weight: 600; }
+
+  /* Memory & Cache Stack */
+  .meter-stack { display: flex; flex-direction: column; gap: 15px; }
+  .meter-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 12.5px; }
+  .meter-hd .lbl { color: var(--text-2); }
+  .meter-hd .val { font-family: var(--font-mono); font-weight: 600; }
+
+  /* Segmented Control */
+  .seg {
+    display: inline-flex; padding: 3px; border-radius: 999px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--text-2); padding: 4px 11px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .seg button.active { background: var(--glass-hover); color: var(--text-1); box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+
+  /* Chart */
+  .tile-flex { display: flex; flex-direction: column; }
+  .tile-flex .chart-wrap { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+  .chart-stage { width: 100%; }
+  .chart-stage svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .sub-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: var(--text-3); margin-bottom: 4px; font-family: var(--font-mono);
+  }
+  .chart-legend {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+    font-size: 11.5px; color: var(--text-2); font-family: var(--font-mono);
+  }
+  .leg-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    cursor: pointer; user-select: none; transition: opacity 0.2s, border-color 0.2s;
+  }
+  .leg-pill:hover { border-color: var(--glass-border-hi); }
+  .leg-pill.off { opacity: 0.36; text-decoration: line-through; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .chart-foot-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    padding-top: 12px; border-top: 1px solid var(--divider);
+  }
+  .chart-foot-grid .k { font-size: 11.5px; color: var(--text-3); }
+  .chart-foot-grid .v { font-size: 14px; font-weight: 650; font-family: var(--font-mono); margin-top: 2px; }
+
+  /* Device Usage Bars */
+  .dev-list { display: flex; flex-direction: column; gap: 12px; }
+  .dev-item {
+    padding: 12px 14px; border-radius: 14px; background: var(--glass-inner); border: 1px solid var(--divider);
+    transition: background 0.2s var(--ease);
+  }
+  .dev-item:hover { background: var(--glass-hover); }
+  .dev-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .dev-name { font-weight: 650; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
+  .dev-ago { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
+  .dev-meta {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 12px; color: var(--text-2); font-family: var(--font-mono); margin-top: 7px;
+  }
+
+  /* Collapsible Floating Sections (<details>) */
+  details.drawer {
+    overflow: hidden;
+  }
+  details.drawer > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    user-select: none;
+  }
+  details.drawer > summary::-webkit-details-marker { display: none; }
+  .drawer-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+  .drawer-title { font-size: 14px; font-weight: 650; }
+  .drawer-summary { font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); }
+  .chev {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: var(--glass-inner); border: 1px solid var(--divider); color: var(--text-2);
+    transition: transform 0.28s var(--ease), background 0.2s, color 0.2s;
+  }
+  .chev svg { width: 14px; height: 14px; display: block; }
+  details.drawer > summary:hover .chev { background: var(--glass-hover); color: var(--text-1); }
+  details.drawer[open] > summary .chev { transform: rotate(180deg); }
+  .drawer-body {
+    padding: 0 24px 22px;
+    border-top: 1px solid var(--divider);
+    animation: fadeSlide 0.25s var(--ease);
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Clean Spacious Table */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 14px 0 12px;
+  }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 10px; font-size: 11.5px; font-weight: 600;
+    color: var(--text-3); border-bottom: 1px solid var(--divider); white-space: nowrap;
+  }
+  td {
+    padding: 11px 10px; border-bottom: 1px solid var(--divider);
+    white-space: nowrap; vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--glass-inner); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .c-ok { color: var(--ok); }
+  .c-accent { color: var(--accent); }
+  .c-warn { color: var(--warn); }
+  .c-err { color: var(--err); }
+  .c-muted { color: var(--text-2); }
+  .c-dim { color: var(--text-3); }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.err { background: var(--err-soft); color: var(--err); }
+  .badge.dim { background: var(--glass-inner); color: var(--text-2); }
+
+  /* Cooling / Fan Strip (Upper UI) */
+  .fan-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    padding: 14px 20px;
+  }
+  @media (max-width: 900px) {
+    .fan-strip { grid-template-columns: 1fr; gap: 12px; }
+  }
+  .fan-cell {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 14px; border-radius: 15px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    min-width: 0;
+  }
+  .fan-icon-wrap {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .fan-svg { width: 30px; height: 30px; display: block; }
+  .fan-blades {
+    transform-origin: 16px 16px;
+    animation: fanSpin var(--spin-dur, 1.2s) linear infinite;
+  }
+  .fan-blades.stopped { animation-play-state: paused; }
+  @keyframes fanSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .fan-info { min-width: 0; flex: 1; }
+  .fan-top {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .fan-label { font-size: 13px; font-weight: 650; }
+  .fan-speed { font-size: 13px; font-weight: 650; font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
+  .fan-temp {
+    margin-top: 3px; font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Live Concurrency Slots & Queue Panel */
+  .lq-tile { padding: 15px 22px; }
+  .lq-hd {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .lq-hd-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lq-hd-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lq-slot-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+  }
+  .lq-list {
+    display: flex; flex-direction: column; gap: 9px;
+    margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--divider);
+  }
+  .lq-row {
+    display: grid;
+    grid-template-columns: 108px minmax(110px, 0.95fr) minmax(210px, 1.8fr) 108px 148px;
+    align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 14px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .lq-row.is-queued { border-color: rgba(251, 191, 36, 0.30); background: var(--warn-soft); }
+  .lq-row.is-running { border-color: rgba(96, 165, 250, 0.22); }
+  @media (max-width: 920px) {
+    .lq-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .lq-ctx-col { grid-column: 1 / -1; }
+  }
+  .lq-lane-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .lq-reqid { font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3); }
+  .lq-user-col { min-width: 0; }
+  .lq-user {
+    font-size: 13.5px; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lq-app {
+    font-size: 11px; font-family: var(--font-mono); color: var(--text-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+  }
+  .lq-ctx-col { min-width: 0; }
+  .lq-phase {
+    font-size: 12.5px; font-weight: 600; color: var(--text-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lq-ctx-meta {
+    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lq-time-col, .lq-spd-col { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lq-big { font-size: 14.5px; font-weight: 680; }
+  .lq-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; white-space: nowrap; }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  /* Peer Cards & Spec Chips */
+  .peers-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 12px; padding-top: 16px;
+  }
+  .peer-card {
+    position: relative;
+    padding: 14px 14px 12px; border-radius: 16px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    min-width: 0;
+  }
+  .peer-status-pin {
+    position: absolute; top: 10px; right: 10px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .peer-os-pin {
+    position: absolute; top: 12px; left: 12px;
+    font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .peer-name-center {
+    margin-top: 20px;
+    width: 100%; max-width: 100%; padding: 0 4px;
+    text-align: center; font-size: 14px; font-weight: 650;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .peer-params {
+    width: 100%; padding: 7px 10px; border-radius: 10px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    text-align: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .specs-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; padding-top: 16px;
+  }
+  @media (max-width: 960px) { .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .specs-grid { grid-template-columns: 1fr; } }
+  .spec-item {
+    padding: 11px 13px; border-radius: 13px; background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .spec-item .k { font-size: 11px; color: var(--text-3); }
+  .spec-item .v { font-size: 13.5px; font-weight: 600; font-family: var(--font-mono); margin-top: 2px; }
+
+  /* Power & Energy Metering Drawer */
+  .power-kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; padding-top: 16px;
+  }
+  .power-kpi-grid.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @media (max-width: 1040px) {
+    .power-kpi-grid, .power-kpi-grid.cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .power-kpi {
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .power-kpi .k { font-size: 11.5px; color: var(--text-3); }
+  .power-kpi .v {
+    font-size: 17px; font-weight: 680; font-family: var(--font-mono);
+    margin-top: 4px; font-variant-numeric: tabular-nums;
+  }
+  .power-kpi .sub {
+    font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 2px;
+  }
+  .power-chart-panel {
+    margin-top: 14px; padding: 14px 16px 12px; border-radius: 16px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+  }
+  .power-chart-hd {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .power-chart-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .power-chart-sub { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
+  .power-stage-wrap { position: relative; width: 100%; }
+  .pw-col { cursor: pointer; }
+  .pw-bar { transition: filter 0.14s var(--ease); }
+  .pw-col:hover .pw-bar { filter: brightness(1.24); }
+  .pw-tip {
+    position: absolute; z-index: 10; pointer-events: none;
+    padding: 6px 10px; border-radius: 10px;
+    background: var(--glass-tall); color: var(--text-1);
+    border: 1px solid var(--glass-border-hi);
+    box-shadow: var(--shadow-hover);
+    font-size: 11.5px; font-family: var(--font-mono); white-space: nowrap;
+    transform: translate(-50%, -115%);
+    opacity: 0; transition: opacity 0.12s var(--ease);
+  }
+  .pw-tip.show { opacity: 1; }
+  .pw-empty {
+    padding: 36px 0; text-align: center; color: var(--text-3); font-size: 12.5px;
+  }
+  .power-note {
+    margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--text-3);
+  }
+
+  .show-more-wrap { display: flex; justify-content: center; padding-top: 12px; }
+  .foot {
+    text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="bg-canvas" aria-hidden="true"></div>
+<div class="stage">
+  <!-- Floating Capsule Dock -->
+  <header class="glass dock">
+    <div class="dock-left">
+      <span class="status-orb" id="dock-orb"></span>
+      <span class="node-title">x99 · Qwen3.8</span>
+      <span class="node-state" id="dock-state">连接中…</span>
+    </div>
+    <div class="dock-right">
+      <div class="svc-dots" id="dock-svcs">
+        <span class="svc-item"><i class="sdot"></i>Strata</span>
+        <span class="svc-item"><i class="sdot"></i>Vision</span>
+        <span class="svc-item"><i class="sdot"></i>New API</span>
+      </div>
+      <button class="ctrl ctrl-accent" id="btn-takeover" style="display:none" title="切回当前窗口刷新并自动暂停旧窗口">接管刷新</button>
+      <select class="ctrl" id="sel-rate" title="自动刷新">
+        <option value="500">0.5s</option>
+        <option value="2500">2.5s</option>
+        <option value="5000" selected>5s</option>
+        <option value="10000">10s</option>
+        <option value="0">暂停</option>
+      </select>
+      <button class="ctrl ctrl-icon" id="btn-theme" title="切换明暗磨砂">☀︎</button>
+      <a class="ctrl ctrl-accent" id="link-newapi" href="#" onclick="this.href=location.protocol+'//'+location.hostname+':3000'" target="_blank" rel="noopener"><span>New API</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11L11 5M6.25 5H11V9.75" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </header>
+
+  <!-- Row 1: 3 Spacious Floating Hero Tiles -->
+  <section class="bento-3">
+    <!-- Tile 1: Inference Speed & Traffic -->
+    <div class="glass tile">
+      <div class="tile-hd">
+        <span class="tile-label">推理吞吐</span>
+        <span class="tile-chip ok" id="hero-chip">就绪</span>
+      </div>
+      <div>
+        <span class="hero-num" id="hero-tps">—</span><span class="hero-unit">tok/s</span>
+      </div>
+      <div class="hero-sub" id="hero-sub">本轮引擎平均生成速度</div>
+
+      <div class="live-progress" id="live-box">
+        <div class="live-progress-top">
+          <span id="live-phase-txt">DECODE</span>
+          <span id="live-prog-txt">—</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="width:0%;background:var(--accent)"></div></div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-cell">
+          <div class="k">24h 请求</div>
+          <div class="v" id="s-reqs">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="k">MTP 接受</div>
+          <div class="v c-accent" id="s-mtp">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="k">Expert 命中</div>
+          <div class="v c-ok" id="s-hit">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tile 2: Dual MI50 GPUs -->
+    <div class="glass tile">
+      <div class="tile-hd">
+        <span class="tile-label">双 MI50 显卡</span>
+        <span class="tile-chip" id="gpu-chip">32 GiB HBM2</span>
+      </div>
+      <div class="gpu-stack" id="gpu-stack"></div>
+    </div>
+
+    <!-- Tile 3: Host Memory & Prefix Cache -->
+    <div class="glass tile">
+      <div class="tile-hd">
+        <span class="tile-label">内存与缓存水位</span>
+        <span class="tile-chip" id="sys-chip">—</span>
+      </div>
+      <div class="meter-stack">
+        <div>
+          <div class="meter-hd">
+            <span class="lbl">宿主机内存</span>
+            <span class="val" id="m-ram-val">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="m-ram-bar" style="width:0%;background:var(--accent)"></div></div>
+        </div>
+        <div>
+          <div class="meter-hd">
+            <span class="lbl" id="m-cc-lbl">会话缓存</span>
+            <span class="val" id="m-cc-val">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="m-cc-bar" style="width:0%;background:var(--ok)"></div></div>
+        </div>
+        <div>
+          <div class="meter-hd">
+            <span class="lbl">系统盘余量</span>
+            <span class="val" id="m-disk-val">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="m-disk-bar" style="width:0%;background:var(--violet)"></div></div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-cell">
+          <div class="k">前缀复用率</div>
+          <div class="v c-ok" id="s-reuse">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="k">均值首字</div>
+          <div class="v" id="s-frt">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="k">CPU 负载</div>
+          <div class="v" id="s-cpu">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Upper Cooling & Fan Strip (CPU + GPU0 + GPU1 animated SVG fans + temp sub-row) -->
+  <section class="glass fan-strip" id="fan-strip" aria-label="风扇与温度监控"></section>
+
+  <!-- Live Concurrency Slots & Queue Panel (Running + Queued + Exact Tap User + Per-Stream Speed) -->
+  <section class="glass tile lq-tile" id="lq-sec" aria-label="实时并发槽位与排队队列">
+    <div class="lq-hd">
+      <div class="lq-hd-left">
+        <span class="tile-label">实时并发与排队</span>
+        <span class="tile-chip" id="lq-run-chip">运行 0/2</span>
+        <span class="tile-chip" id="lq-q-chip">排队 0</span>
+        <span class="lq-slot-pill" id="lq-tap-pill"><i class="sdot"></i>Tap 归属</span>
+      </div>
+      <div class="lq-hd-right" id="lq-idle-slots"></div>
+    </div>
+    <div class="lq-list" id="lq-list" style="display:none"></div>
+  </section>
+
+  <!-- Row 2: Single Unified Trend Chart + Active Devices -->
+  <section class="bento-2">
+    <div class="glass tile tile-flex">
+      <div class="tile-hd">
+        <span class="tile-label" id="chart-title">24 小时 Token 流量</span>
+        <div class="seg" id="seg-chart">
+          <button class="active" data-mode="hourly">24h 流量</button>
+          <button data-mode="live">6m 实时</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-stage" id="chart-main"></div>
+        <div id="chart-extra"></div>
+      </div>
+    </div>
+
+    <div class="glass tile tile-flex">
+      <div class="tile-hd">
+        <span class="tile-label">活跃设备用量</span>
+        <span class="tile-chip" id="dev-chip">—</span>
+      </div>
+      <div class="dev-list" id="dev-list"></div>
+    </div>
+  </section>
+
+  <!-- Collapsible 1: Power & Energy Metering (Cohesive single glass-tall drawer, open by default) -->
+  <details class="glass-tall drawer" id="drw-power" open>
+    <summary>
+      <div class="drawer-left">
+        <span class="drawer-title">整机用电（估算）</span>
+        <span class="drawer-summary" id="power-summary">加载中…</span>
+      </div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75L8 10.25L12.5 5.75" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </summary>
+    <div class="drawer-body">
+      <div class="power-kpi-grid" id="pw-grid"></div>
+      <div class="power-chart-panel">
+        <div class="power-chart-hd">
+          <div class="power-chart-meta">
+            <span class="tile-label" id="power-chart-title">用电量趋势 · 近 1 小时</span>
+            <span class="power-chart-sub" id="power-chart-sub">1 分钟 / 柱</span>
+          </div>
+          <div class="seg" id="seg-power">
+            <button class="active" data-range="1h">1 小时</button>
+            <button data-range="1d">1 天</button>
+            <button data-range="7d">7 天</button>
+            <button data-range="30d">30 天</button>
+          </div>
+        </div>
+        <div class="power-stage-wrap" id="power-chart-wrap">
+          <div class="chart-stage" id="chart-power"></div>
+          <div class="pw-tip" id="pw-tip"></div>
+        </div>
+        <div class="chart-foot-grid" id="power-foot" style="margin-top:10px"></div>
+      </div>
+      <div class="power-note" id="pw-note"></div>
+    </div>
+  </details>
+
+  <!-- Collapsible 2: Recent Correlated Logs (Open by default, compact 8 rows + expand button) -->
+  <details class="glass-tall drawer" id="drw-logs" open>
+    <summary>
+      <div class="drawer-left">
+        <span class="drawer-title">调用流水 · New API ↔ Strata</span>
+        <span class="drawer-summary" id="logs-summary">加载中…</span>
+      </div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75L8 10.25L12.5 5.75" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </summary>
+    <div class="drawer-body">
+      <div class="toolbar">
+        <div class="seg" id="seg-log">
+          <button class="active" data-tab="merged">融合关联</button>
+          <button data-tab="strata">Strata 原始</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select class="ctrl" id="flt-tok"><option value="">全部设备</option></select>
+          <label class="ctrl" style="gap:6px">
+            <input type="checkbox" id="flt-err" style="margin:0" /> 仅看异常
+          </label>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead id="tbl-hd"></thead>
+          <tbody id="tbl-bd"></tbody>
+        </table>
+      </div>
+      <div class="show-more-wrap" id="more-wrap" style="display:none">
+        <button class="ctrl" id="btn-more">展开全部记录</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- Collapsible 2: Tailscale Mesh Peers (Collapsed by default) -->
+  <details class="glass-tall drawer" id="drw-peers">
+    <summary>
+      <div class="drawer-left">
+        <span class="drawer-title">Tailscale 组网设备</span>
+        <span class="drawer-summary" id="peers-summary">—</span>
+      </div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75L8 10.25L12.5 5.75" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </summary>
+    <div class="drawer-body">
+      <div class="peers-grid" id="peers-grid"></div>
+    </div>
+  </details>
+
+  <!-- Collapsible 3: Engine & Hardware Details (Collapsed by default) -->
+  <details class="glass-tall drawer" id="drw-specs">
+    <summary>
+      <div class="drawer-left">
+        <span class="drawer-title">引擎配置与底层细节</span>
+        <span class="drawer-summary" id="specs-summary">—</span>
+      </div>
+      <span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75L8 10.25L12.5 5.75" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </summary>
+    <div class="drawer-body">
+      <div class="specs-grid" id="specs-grid"></div>
+    </div>
+  </details>
+
+  <div class="foot" id="foot-txt">只读采集 · 仅绑定 Tailscale 网口 · 不含密钥与对话原文</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FAST_SAMPLE_MS = 500;
+let snap = null;
+let chartMode = "hourly";
+let logTab = "merged";
+let showAllLogs = false;
+let pollTimer = null;
+let pollInFlight = false;
+let pollAbort = null;
+let pollFailStreak = 0;
+let powerInFlight = false;
+let powerRange = "1h";
+let clientId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+let needClaim = true;
+let superseded = false;
+let powerLoadedOnce = false;
+let pendingPowerData = null;
+let isScrolling = false;
+let scrollEndTimer = null;
+let pendingSnap = null;
+const hiddenSeries = new Set();
+
+// Persist theme & drawer open states
+const savedTheme = localStorage.getItem("x99_theme") || "dark";
+document.documentElement.dataset.theme = savedTheme;
+$("btn-theme").textContent = savedTheme === "dark" ? "☀︎" : "☾";
+
+["drw-power", "drw-logs", "drw-peers", "drw-specs"].forEach((id) => {
+  const el = $(id);
+  const st = localStorage.getItem("x99_" + id);
+  if (st !== null) el.open = st === "1";
+  el.addEventListener("toggle", () => {
+    localStorage.setItem("x99_" + id, el.open ? "1" : "0");
+    if (id === "drw-power" && el.open) loadPower();
+  });
+});
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function fmtNum(n) {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+  n = Number(n);
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + "K";
+  return n.toLocaleString("en-US");
+}
+
+function fmtShortTime(sec) {
+  if (!sec) return "—";
+  const d = new Date(sec * 1000);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function fmtAgo(sec, nowSec) {
+  if (!sec) return "未调用";
+  const diff = Math.max(0, Math.floor((nowSec || Date.now() / 1000) - sec));
+  if (diff < 60) return `${diff}秒前`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+  return `${Math.floor(diff / 86400)}天前`;
+}
+
+function fmtUptime(sec) {
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  return d > 0 ? `${d}天 ${h}小时` : `${h}小时 ${m}分`;
+}
+
+function tempCls(c) {
+  if (c === null || c === undefined) return "";
+  if (c >= 82) return "c-err";
+  if (c >= 68) return "c-warn";
+  return "c-ok";
+}
+
+function renderChart(data) {
+  const box = $("chart-main");
+  const extra = $("chart-extra");
+  if (chartMode === "hourly") {
+    $("chart-title").textContent = "24 小时 Token 流量 (CST)";
+    const buckets = data.newapi?.hourly_24h || [];
+    const W = 680, H = 250, pL = 42, pR = 4, pT = 12, pB = 26;
+    const cw = W - pL - pR, ch = H - pT - pB;
+    let maxV = 100;
+    for (const b of buckets) maxV = Math.max(maxV, (b.prompt_tokens || 0) + (b.completion_tokens || 0));
+    maxV = Math.ceil(maxV * 1.15);
+
+    let svg = `<defs>
+      <linearGradient id="gIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.95"/><stop offset="100%" stop-color="#60a5fa" stop-opacity="0.38"/></linearGradient>
+      <linearGradient id="gOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.98"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.52"/></linearGradient>
+    </defs>`;
+
+    for (let i = 0; i <= 4; i++) {
+      const y = pT + (ch * i) / 4;
+      const v = Math.round(maxV * (1 - i / 4));
+      svg += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--divider)" />`;
+      svg += `<text x="${pL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${fmtNum(v)}</text>`;
+    }
+
+    const step = cw / Math.max(1, buckets.length);
+    const bw = Math.max(8, step * 0.58);
+    buckets.forEach((b, i) => {
+      const x = pL + i * step + (step - bw) / 2;
+      const pH = ((b.prompt_tokens || 0) / maxV) * ch;
+      const cH = ((b.completion_tokens || 0) / maxV) * ch;
+      const base = pT + ch;
+      const tip = `${b.label} · ${b.requests} 次请求 · 输入 ${fmtNum(b.prompt_tokens)} · 输出 ${fmtNum(b.completion_tokens)}${b.errors ? ` · 异常 ${b.errors}` : ""}`;
+      if (pH > 0) svg += `<rect x="${x.toFixed(1)}" y="${(base - pH).toFixed(1)}" width="${bw.toFixed(1)}" height="${pH.toFixed(1)}" rx="3.5" fill="url(#gIn)"><title>${esc(tip)}</title></rect>`;
+      if (cH > 0) svg += `<rect x="${x.toFixed(1)}" y="${(base - pH - cH).toFixed(1)}" width="${bw.toFixed(1)}" height="${cH.toFixed(1)}" rx="3.5" fill="url(#gOut)"><title>${esc(tip)}</title></rect>`;
+      if (b.errors > 0) svg += `<circle cx="${(x + bw / 2).toFixed(1)}" cy="${Math.max(pT + 4, base - pH - cH - 6).toFixed(1)}" r="3" fill="var(--err)"><title>${esc(tip)}</title></circle>`;
+      if (i % 4 === 0 || i === buckets.length - 1) {
+        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${b.label.slice(0, 2)}h</text>`;
+      }
+    });
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+    const s = data.newapi?.summary || {};
+    extra.innerHTML = `
+      <div class="chart-legend" style="margin-top:0">
+        <span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:#60a5fa"></i>输入 ${fmtNum(s.prompt_tokens_24h)}</span>
+        <span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:#34d399"></i>输出 ${fmtNum(s.completion_tokens_24h)}</span>
+        ${s.errors_24h ? `<span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:var(--err)"></i>24h 异常 ${s.errors_24h}</span>` : ""}
+      </div>
+      <div class="chart-foot-grid">
+        <div><div class="k">24h 请求 / 近 1h</div><div class="v">${fmtNum(s.requests_24h)} / ${fmtNum(s.requests_1h)}</div></div>
+        <div><div class="k">24h 均值首字 FRT</div><div class="v">${s.avg_frt_ms_24h ? (s.avg_frt_ms_24h / 1000).toFixed(2) + "s" : "—"}</div></div>
+        <div><div class="k">24h 均值单次耗时</div><div class="v">${s.avg_use_time_s_24h != null ? s.avg_use_time_s_24h + "s" : "—"}</div></div>
+      </div>
+    `;
+  } else {
+    $("chart-title").textContent = "近 6 分钟实时曲线 · 算力占用 / Decode / Prefill";
+    const hist = data.history || [];
+    const last = hist[hist.length - 1] || {};
+    const firstTime = hist[0]?.t ?? 0;
+    const timeSpan = Math.max(0.5, (last.t ?? firstTime) - firstTime);
+    const W = 680, pL = 40, pR = 4, pT = 10, pB = 18;
+    const cw = W - pL - pR;
+
+    const buildLineSvg = (H, yMin, yMax, ticks, unit, lines, areaId, areaColor) => {
+      const ch = H - pT - pB;
+      let svg = `<defs>
+        <linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${areaColor}" stop-opacity="0.26"/><stop offset="100%" stop-color="${areaColor}" stop-opacity="0"/></linearGradient>
+      </defs>`;
+      for (const v of ticks) {
+        const y = pT + ch - ((v - yMin) / Math.max(1, yMax - yMin)) * ch;
+        svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="var(--divider)" />`;
+        svg += `<text x="${pL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10" font-family="var(--font-mono)">${fmtNum(v)}${unit}</text>`;
+      }
+      for (const ln of lines) {
+        if (hiddenSeries.has(ln.key)) continue;
+        const pts = [];
+        for (const point of hist) {
+          const v = ln.get(point);
+          if (v === null || v === undefined) continue;
+          const x = pL + cw * (point.t - firstTime) / timeSpan;
+          const clamped = Math.min(yMax, Math.max(yMin, v));
+          const y = pT + ch - ((clamped - yMin) / Math.max(1, yMax - yMin)) * ch;
+          pts.push([x, y, v]);
+        }
+        if (pts.length < 2) continue;
+        const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        if (ln.area) {
+          const base = (pT + ch).toFixed(1);
+          svg += `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)},${base} L${pts[0][0].toFixed(1)},${base} Z" fill="url(#${areaId})" />`;
+        }
+        svg += `<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="${ln.w || 1.8}" ${ln.dash ? `stroke-dasharray="${ln.dash}"` : ""} stroke-linecap="round" stroke-linejoin="round" />`;
+        if (ln.dots) {
+          for (const p of pts) {
+            if (p[2] > 0) svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="${ln.color}"><title>${ln.key}: ${p[2]} tok/s</title></circle>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+    };
+
+    const topSvg = buildLineSvg(156, 0, 100, [0, 25, 50, 75, 100], "", [
+      { key: "tps", color: "#34d399", w: 2.2, area: true, get: (p) => p.live_tok_s },
+      { key: "g0b", color: "#60a5fa", w: 1.7, get: (p) => p.g0_busy },
+      { key: "g1b", color: "#a78bfa", w: 1.7, get: (p) => p.g1_busy },
+      { key: "cpu", color: "#ec4899", w: 1.8, dash: "4,3", get: (p) => p.cpu_pct },
+    ], "gDecArea", "#34d399");
+
+    const pfVals = hist.map((p) => Number(p.live_prefill_s || 0));
+    const pfPeak = Math.max(0, ...pfVals);
+    const pfMax = Math.max(400, Math.ceil((pfPeak * 1.2) / 200) * 200);
+    const pfTicks = [0, Math.round(pfMax * 0.25), Math.round(pfMax * 0.5), Math.round(pfMax * 0.75), pfMax];
+    const botSvg = buildLineSvg(124, 0, pfMax, pfTicks, "", [
+      { key: "pf", color: "#0ea5e9", w: 2.0, area: true, dots: true, get: (p) => Number(p.live_prefill_s || 0) },
+    ], "gPfArea", "#0ea5e9");
+
+    const pill = (key, color, label, val) =>
+      `<span class="leg-pill ${hiddenSeries.has(key) ? "off" : ""}" data-series="${key}" title="点击隐藏/显示"><i class="leg-dot" style="background:${color}"></i>${label} <strong>${val}</strong></span>`;
+
+    const avgPf = data.strata?.totals?.avg_prefill_tok_s || 0;
+    box.innerHTML = `
+      <div class="sub-hd"><span>计算占用 (%) &amp; 实时 Decode (tok/s)</span><span>${hist.length} 采样 · 点击图例可开关</span></div>
+      ${topSvg}
+      <div class="chart-legend">
+        ${pill("tps", "#34d399", "Decode", `${last.live_tok_s ?? 0} t/s`)}
+        ${pill("g0b", "#60a5fa", "GPU0", `${last.g0_busy ?? 0}%`)}
+        ${pill("g1b", "#a78bfa", "GPU1", `${last.g1_busy ?? 0}%`)}
+        ${pill("cpu", "#ec4899", "CPU", `${last.cpu_pct ?? 0}%`)}
+      </div>
+    `;
+
+    extra.innerHTML = `
+      <div style="padding-top:10px;border-top:1px solid var(--divider)">
+        <div class="sub-hd"><span>Prefill 吞吐 (tok/s) · 实时与近 6 分钟突发</span><span>本轮均值 ${avgPf} t/s</span></div>
+        ${botSvg}
+        <div class="chart-legend">
+          ${pill("pf", "#0ea5e9", "Prefill 实时", `${last.live_prefill_s ?? 0} t/s`)}
+          <span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:#38bdf8"></i>6m 峰值 <strong>${pfPeak.toFixed(0)} t/s</strong></span>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderLogs(data) {
+  const hd = $("tbl-hd"), bd = $("tbl-bd");
+  const tok = $("flt-tok").value;
+  const errOnly = $("flt-err").checked;
+
+  if (logTab === "merged") {
+    hd.innerHTML = `<tr>
+      <th>时间</th><th>设备</th><th>输入 / 输出</th><th>首字 / 耗时</th><th>Strata 实测</th><th>状态</th>
+    </tr>`;
+    let rows = data.newapi?.recent_logs || [];
+    if (tok) rows = rows.filter((r) => r.token_name === tok);
+    if (errOnly) rows = rows.filter((r) => r.status === "error");
+
+    const limit = showAllLogs ? rows.length : 8;
+    const vis = rows.slice(0, limit);
+    $("more-wrap").style.display = rows.length > 8 ? "flex" : "none";
+    $("btn-more").textContent = showAllLogs ? "收起至最近 8 条" : `展开全部 ${rows.length} 条记录`;
+
+    if (!vis.length) {
+      bd.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:22px">暂无匹配记录</td></tr>`;
+      return;
+    }
+    bd.innerHTML = vis.map((r) => {
+      const s = r.strata;
+      const frt = r.frt_ms != null ? `${(r.frt_ms / 1000).toFixed(2)}s` : "—";
+      const st = r.status === "error"
+        ? `<span class="badge err" title="${esc(r.error_reason)}">${esc(r.error_reason || "异常")}</span>`
+        : `<span class="badge ok">正常</span>`;
+      const strataCell = s
+        ? `<span class="mono c-ok">${s.decode_tok_s} t/s</span> <span class="mono c-dim">· 命中 ${s.hit_rate_pct}%</span>`
+        : `<span class="c-dim">—</span>`;
+      return `<tr>
+        <td class="mono c-muted">${fmtShortTime(r.created_at)}</td>
+        <td><strong>${esc(r.token_name)}</strong></td>
+        <td class="mono">${fmtNum(r.prompt_tokens)} <span class="c-dim">/</span> <span class="c-ok">${fmtNum(r.completion_tokens)}</span></td>
+        <td class="mono">${frt} <span class="c-dim">/</span> ${r.use_time_s}s</td>
+        <td>${strataCell}</td>
+        <td>${st}</td>
+      </tr>`;
+    }).join("");
+  } else {
+    hd.innerHTML = `<tr>
+      <th>时间</th><th>输入 (复用)</th><th>输出</th><th>首字 / Prefill</th><th>Decode</th><th>命中 / MTP</th>
+    </tr>`;
+    const rows = data.strata?.requests || [];
+    const limit = showAllLogs ? rows.length : 8;
+    const vis = rows.slice(0, limit);
+    $("more-wrap").style.display = rows.length > 8 ? "flex" : "none";
+    $("btn-more").textContent = showAllLogs ? "收起至最近 8 条" : `展开全部 ${rows.length} 条记录`;
+
+    if (!vis.length) {
+      bd.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:22px">本轮引擎暂无记录</td></tr>`;
+      return;
+    }
+    bd.innerHTML = vis.map((r) => `<tr>
+      <td class="mono c-muted">${fmtShortTime(r.time)}</td>
+      <td class="mono">${fmtNum(r.prompt_tokens)}${r.reused ? ` <span class="c-accent">(+${fmtNum(r.reused)})</span>` : ""}</td>
+      <td class="mono c-ok">${fmtNum(r.output_tokens)}</td>
+      <td class="mono">${r.first_token_s}s <span class="c-dim">· ${r.prefill_tok_s} t/s</span></td>
+      <td class="mono c-ok"><strong>${r.decode_tok_s} t/s</strong></td>
+      <td class="mono">${r.hit_rate_pct}% <span class="c-dim">/ ${r.draft_accept_pct != null ? r.draft_accept_pct + "%" : "—"}</span></td>
+    </tr>`).join("");
+  }
+}
+
+function fmtWh(wh) {
+  const v = Number(wh) || 0;
+  if (v >= 1000) return `${(v / 1000).toFixed(2)} kWh`;
+  if (v >= 10) return `${v.toFixed(1)} Wh`;
+  return `${v.toFixed(2)} Wh`;
+}
+
+function fmtKwh(kwhVal) {
+  if (kwhVal === null || kwhVal === undefined) return "—";
+  const n = Number(kwhVal);
+  if (!isFinite(n)) return "—";
+  return n < 1 ? `${(n * 1000).toFixed(1)} Wh` : `${n.toFixed(2)} kWh`;
+}
+
+function niceCeil(v) {
+  if (!isFinite(v) || v <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / mag;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * mag;
+}
+
+function renderPower(pw) {
+  const w = (v) => (v == null ? "—" : `${Math.round(v)} W`);
+  const cells = [
+    { k: "当前整机功率", v: w(pw.watts_now), cls: "c-accent", sub: pw.avg_w_1m != null ? `1m 均值 ${Math.round(pw.avg_w_1m)} W` : "" },
+    { k: "今日用电", v: fmtKwh(pw.today_kwh), cls: "c-ok", sub: pw.day ? `${pw.day} CST` : "" },
+    { k: "累计用电", v: fmtKwh(pw.total_kwh), cls: "", sub: pw.since ? `始于 ${new Date(pw.since * 1000).toLocaleDateString("zh-CN")}` : "" },
+    { k: "15 分钟均值", v: w(pw.avg_w_15m), cls: "", sub: pw.avg_w_5m != null ? `5m 均值 ${Math.round(pw.avg_w_5m)} W` : "" },
+  ];
+  if (pw.price_per_kwh > 0) {
+    cells.push({ k: "今日电费(估)", v: pw.cost_today == null ? "—" : `¥${pw.cost_today.toFixed(2)}`, cls: "c-warn", sub: `¥${pw.price_per_kwh}/kWh` });
+    cells.push({ k: "累计电费(估)", v: pw.cost_total == null ? "—" : `¥${pw.cost_total.toFixed(2)}`, cls: "", sub: "跨重启累计" });
+  }
+  const grid = $("pw-grid");
+  grid.className = "power-kpi-grid" + (cells.length > 4 ? " cols-6" : "");
+  grid.innerHTML = cells.map((c) => `
+    <div class="power-kpi">
+      <div class="k">${esc(c.k)}</div>
+      <div class="v ${c.cls}">${esc(c.v)}</div>
+      ${c.sub ? `<div class="sub">${esc(c.sub)}</div>` : ""}
+    </div>
+  `).join("");
+
+  const sumParts = [
+    `实时 ${w(pw.watts_now)}`,
+    `今日 ${fmtKwh(pw.today_kwh)}`,
+    `累计 ${fmtKwh(pw.total_kwh)}`,
+  ];
+  if (pw.cost_today != null) sumParts.push(`今日 ¥${pw.cost_today.toFixed(2)}`);
+  $("power-summary").textContent = sumParts.join(" · ");
+
+  const sources = [
+    `显卡 ${w(pw.gpu_w)}`,
+    `CPU ${w(pw.cpu_w)}`,
+    `内存 ${w(pw.dram_w)}`,
+  ];
+  if (pw.extra_watts != null) sources.push(`主板、风扇及存储约 ${w(pw.extra_watts)}`);
+  if (pw.psu_efficiency != null) sources.push(`按电源效率 ${Math.round(pw.psu_efficiency * 100)}% 折算`);
+  const status = pw.watts_now == null ? "等待完整传感器读数。 " : "";
+  const since = pw.since ? `整机用电从 ${new Date(pw.since * 1000).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })} 开始累计。` : "";
+  $("pw-note").textContent = status + sources.join(" · ") + "。" + since;
+}
+
+function renderPowerChart(d) {
+  const box = $("chart-power");
+  const foot = $("power-foot");
+  const buckets = (d && d.buckets) || [];
+  const rangeMeta = {
+    "1h": ["近 1 小时", "1 分钟 / 柱"],
+    "1d": ["近 1 天", "30 分钟 / 柱"],
+    "7d": ["近 7 天", "2 小时 / 柱"],
+    "30d": ["近 30 天", "1 天 / 柱"],
+  }[d && d.range] || ["", ""];
+  $("power-chart-title").textContent = rangeMeta[0] ? `用电量趋势 · ${rangeMeta[0]}` : "用电量趋势";
+  $("power-chart-sub").textContent = rangeMeta[1] || "";
+
+  const recorded = buckets.filter((b) => b.wh != null);
+  if (!recorded.length) {
+    box.innerHTML = `<div class="pw-empty">暂无用电记录</div>`;
+    foot.innerHTML = "";
+    return;
+  }
+
+  const W = 1040, H = 200, pL = 50, pR = 12, pT = 18, pB = 26;
+  const cw = W - pL - pR, ch = H - pT - pB;
+  const vals = recorded.map((b) => Number(b.wh));
+  const peak = Math.max(...vals, 0);
+  const maxV = niceCeil(peak * 1.15) || 1;
+  const useKwh = maxV >= 1000;
+  const div = useKwh ? 1000 : 1;
+  const yFmt = (v) => {
+    const x = v / div;
+    return x >= 10 ? x.toFixed(0) : x.toFixed(1);
+  };
+
+  let svg = `<defs>
+    <linearGradient id="gPow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.32"/>
+    </linearGradient>
+  </defs>`;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = pT + (ch * i) / 4;
+    const v = maxV * (1 - i / 4);
+    svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="var(--divider)" />`;
+    svg += `<text x="${pL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${yFmt(v)}</text>`;
+  }
+  svg += `<text x="${pL - 8}" y="${pT - 5}" text-anchor="end" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${useKwh ? "kWh" : "Wh"}</text>`;
+
+  const n = buckets.length;
+  const step = cw / Math.max(1, n);
+  const bw = Math.max(4, Math.min(34, step * 0.68));
+  const labelEvery = Math.max(1, Math.ceil(n / 7));
+  let lastLabelIdx = -999;
+
+  buckets.forEach((b, i) => {
+    const colX = pL + i * step;
+    const x = colX + (step - bw) / 2;
+    const v = Number(b.wh) || 0;
+    const bh = (v / maxV) * ch;
+    const tipText = `${b.label} · ${b.wh == null ? "暂无记录" : fmtWh(v)}`;
+    const barEl = b.wh == null ? "" : bh > 0.6
+      ? `<rect class="pw-bar" x="${x.toFixed(1)}" y="${(pT + ch - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="url(#gPow)"/>`
+      : `<rect class="pw-bar" x="${x.toFixed(1)}" y="${(pT + ch - 2).toFixed(1)}" width="${bw.toFixed(1)}" height="2" rx="1" fill="var(--divider)"/>`;
+    svg += `<g class="pw-col" data-tip="${esc(tipText)}">${barEl}<rect class="pw-hit" x="${colX.toFixed(1)}" y="${pT}" width="${step.toFixed(1)}" height="${ch}" fill="transparent"/></g>`;
+    const showLabel = (i % labelEvery === 0) || (i === n - 1 && (i - lastLabelIdx) >= Math.ceil(labelEvery * 0.72));
+    if (showLabel) {
+      lastLabelIdx = i;
+      svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${esc(String(b.label).replace(" 时", "h"))}</text>`;
+    }
+  });
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="用电量趋势柱状图">${svg}</svg>`;
+
+  const total = vals.reduce((a, b) => a + b, 0);
+  const avgBucket = total / recorded.length;
+  foot.innerHTML = `
+    <div><div class="k">区间合计</div><div class="v">${fmtWh(total)}</div></div>
+    <div><div class="k">单柱峰值</div><div class="v">${fmtWh(peak)}</div></div>
+    <div><div class="k">有记录的单柱均值</div><div class="v">${fmtWh(avgBucket)}</div></div>
+  `;
+}
+
+function enterSuperseded(msg) {
+  superseded = true;
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  if (pollAbort) { try { pollAbort.abort(); } catch (_) {} pollAbort = null; }
+  $("dock-orb").className = "status-orb off";
+  $("dock-state").textContent = msg || "已由新窗口接管 · 停止轮询";
+  const btn = $("btn-takeover");
+  if (btn) btn.style.display = "inline-flex";
+}
+
+function claimSession() {
+  superseded = false;
+  clientId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  needClaim = true;
+  pollFailStreak = 0;
+  const btn = $("btn-takeover");
+  if (btn) btn.style.display = "none";
+  if (!pollInFlight && !document.hidden) poll();
+  if ($("drw-power")?.open) loadPower();
+}
+
+async function loadPower(range) {
+  if (range) powerRange = range;
+  if (superseded) return;
+  if (powerInFlight && !range) return;
+  powerInFlight = true;
+  const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const tid = ac ? setTimeout(() => ac.abort(), 12000) : null;
+  try {
+    const r = await fetch(`/api/power?range=${encodeURIComponent(powerRange)}&cid=${encodeURIComponent(clientId)}`, {
+      cache: "no-store",
+      signal: ac ? ac.signal : undefined,
+    });
+    if (r.status === 409) {
+      enterSuperseded("已由新窗口接管 · 停止轮询");
+      return;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (isScrolling) {
+      pendingPowerData = d;
+    } else {
+      renderPowerChart(d);
+    }
+  } catch (e) {
+    if (!superseded) {
+      $("chart-power").innerHTML = `<div class="pw-empty">加载失败：${esc(e.message)}</div>`;
+    }
+  } finally {
+    if (tid) clearTimeout(tid);
+    powerInFlight = false;
+  }
+}
+
+function initPowerChart() {
+  const wrap = $("power-chart-wrap");
+  const tip = $("pw-tip");
+  const seg = $("seg-power");
+  if (!wrap || !tip || !seg) return;
+  wrap.addEventListener("mousemove", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el) { tip.classList.remove("show"); return; }
+    const r = wrap.getBoundingClientRect();
+    tip.textContent = el.getAttribute("data-tip");
+    const cx = Math.max(84, Math.min(r.width - 84, e.clientX - r.left));
+    const cy = Math.max(36, e.clientY - r.top);
+    tip.style.left = `${cx}px`;
+    tip.style.top = `${cy}px`;
+    tip.classList.add("show");
+  });
+  wrap.addEventListener("mouseleave", () => tip.classList.remove("show"));
+  seg.addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    e.target.classList.add("active");
+    loadPower(e.target.dataset.range);
+  });
+  const drwPow = $("drw-power");
+  if (drwPow) {
+    drwPow.addEventListener("toggle", () => {
+      if (drwPow.open && !superseded && !needClaim) loadPower();
+    });
+  }
+  setInterval(() => {
+    if (!superseded && !needClaim && !document.hidden && $("drw-power")?.open) loadPower();
+  }, 30000);
+}
+
+function fmtSec(s) {
+  if (s === null || s === undefined || !isFinite(Number(s))) return "—";
+  const v = Number(s);
+  if (v >= 60) {
+    const m = Math.floor(v / 60);
+    const rem = Math.round(v % 60);
+    return `${m}m ${rem}s`;
+  }
+  return `${v.toFixed(1)}s`;
+}
+
+function taskProgressText(progress) {
+  if (!progress) return "";
+  const stage = { prefill: "预填充", decode: "生成", working: "处理中" }[progress.stage] || "处理中";
+  return progress.percent == null ? stage : `${stage} · ${progress.estimated ? "约 " : ""}${progress.percent}%`;
+}
+
+function taskEtaText(progress) {
+  if (!progress || progress.remaining_s == null) return "剩余时间待估";
+  const label = progress.eta_kind === "first_token" ? "首字约" : "预计剩";
+  return `${label} ${fmtNum(progress.remaining_s)} 秒`;
+}
+
+function renderLiveQueue(lq) {
+  const parallel = lq.parallel || 1;
+  const runCnt = lq.running_count || 0;
+  const qCnt = lq.queued_count || 0;
+  const maxQ = lq.max_queue != null ? lq.max_queue : null;
+  const qTimeout = lq.queue_timeout_s != null ? Math.round(lq.queue_timeout_s) : null;
+
+  const runChip = $("lq-run-chip");
+  runChip.className = "tile-chip" + (runCnt > 0 ? " busy" : " ok");
+  runChip.textContent = `运行 ${runCnt}/${parallel} 槽`;
+
+  const qChip = $("lq-q-chip");
+  qChip.className = "tile-chip" + (qCnt > 0 ? " warn" : "");
+  qChip.textContent = maxQ != null
+    ? `排队 ${qCnt}/${maxQ}${qTimeout ? ` · 超时 ${qTimeout}s` : ""}`
+    : `排队 ${qCnt}`;
+
+  const tapPill = $("lq-tap-pill");
+  tapPill.innerHTML = lq.tap_online
+    ? `<i class="sdot ok"></i>Tap 精确归属 (${lq.tap_tokens_loaded || 0})`
+    : `<i class="sdot warn"></i>Tap 未连`;
+
+  const idleBox = $("lq-idle-slots");
+  const idleSlots = lq.idle_slots || [];
+  if (idleSlots.length) {
+    idleBox.innerHTML = idleSlots.map((s) =>
+      `<span class="lq-slot-pill">Slot #${esc(s.slot)} 空闲${s.held_tokens ? ` · 驻留 ${fmtNum(s.held_tokens)}` : ""}</span>`
+    ).join("");
+  } else if (runCnt === 0 && qCnt === 0) {
+    idleBox.innerHTML = `<span class="lq-slot-pill">当前空闲待命</span>`;
+  } else {
+    idleBox.innerHTML = "";
+  }
+
+  const list = $("lq-list");
+  const items = lq.items || [];
+  if (!items.length) {
+    list.style.display = "none";
+    list.innerHTML = "";
+    return;
+  }
+  list.style.display = "flex";
+  list.innerHTML = items.map((it) => {
+    const isQ = it.kind === "queued";
+    const isEnt = it.kind === "entering";
+    const rowCls = isQ ? "is-queued" : isEnt ? "" : "is-running";
+    const laneBadge = isQ ? "warn" : isEnt ? "dim" : (it.lane === "Solo" ? "ok" : "accent");
+
+    const userSrcTag = it.user_source === "exact"
+      ? (it.client_app ? esc(it.client_app) : "精确令牌")
+      : (it.user_source === "direct" ? "绕过 :3000" : "");
+
+    const progress = it.progress;
+    const stageText = taskProgressText(progress) || it.phase || it.state || "处理中";
+    let ctxMeta;
+    if (it.prompt_tokens) {
+      if (progress?.stage === "prefill" && it.prompt_read != null) {
+        ctxMeta = `已读 ${fmtNum(it.prompt_read)} / ${fmtNum(it.prompt_total || it.prompt_tokens)} tok`;
+      } else if (progress?.stage === "decode") {
+        ctxMeta = `已生成 ${fmtNum(it.generated || 0)} tok · 上下文 ${fmtNum(it.prompt_tokens)} tok`;
+      } else {
+        ctxMeta = `上下文 ${fmtNum(it.prompt_tokens)} tok${it.reused ? ` · 复用 ${fmtNum(it.reused)}` : ""}`;
+      }
+    } else if (it.req_bytes) {
+      ctxMeta = `请求体 ${(it.req_bytes / 1024).toFixed(1)} KB`;
+    } else {
+      ctxMeta = "上下文解析中…";
+    }
+    const progBar = progress?.percent != null
+      ? `<div class="bar-track" style="margin-top:5px" role="progressbar" aria-label="${esc(stageText)}" aria-valuenow="${progress.percent}"><div class="bar-fill" style="width:${progress.percent}%;background:var(--accent)"></div></div>`
+      : "";
+
+    let timeCls = "";
+    if (isQ && qTimeout && it.elapsed_s >= qTimeout * 0.75) timeCls = "c-err";
+    else if (isQ && it.elapsed_s >= 30) timeCls = "c-warn";
+    const timeMain = isQ ? `已排 ${fmtSec(it.elapsed_s)}` : fmtSec(it.elapsed_s);
+    const timeSub = isQ
+      ? (qTimeout ? `上限 ${qTimeout}s` : "排队等待中")
+      : taskEtaText(progress);
+
+    let spdMain = `<span class="c-dim">—</span>`;
+    let spdSub = isQ ? "排队中" : (it.state === "reading" ? "预填充阶段" : "等待首字");
+    if (it.avg_tok_s != null && it.avg_tok_s > 0) {
+      spdMain = `<span class="c-ok">${Number(it.avg_tok_s).toFixed(1)} t/s</span>`;
+      const parts = [];
+      if (it.cur_tok_s != null && it.cur_tok_s > 0) parts.push(`实时 ${Number(it.cur_tok_s).toFixed(1)}`);
+      if (it.generated) parts.push(`已出 ${fmtNum(it.generated)}`);
+      spdSub = parts.join(" · ") || "单流均速";
+    } else if (it.generated > 0) {
+      spdSub = `已出 ${fmtNum(it.generated)} tok`;
+    }
+
+    return `<div class="lq-row ${rowCls}">
+      <div class="lq-lane-col">
+        <span class="badge ${laneBadge}">${esc(it.lane)}</span>
+        <span class="lq-reqid">${it.request_id ? "#" + esc(String(it.request_id).slice(0, 8)) : ""}</span>
+      </div>
+      <div class="lq-user-col" title="${esc(it.client_ip || "")}">
+        <div class="lq-user">${esc(it.user || "—")}</div>
+        ${userSrcTag ? `<div class="lq-app">${userSrcTag}</div>` : ""}
+      </div>
+      <div class="lq-ctx-col">
+        <div class="lq-phase" title="${esc(stageText)}">${esc(stageText)}</div>
+        <div class="lq-ctx-meta">${ctxMeta}</div>
+        ${progBar}
+      </div>
+      <div class="lq-time-col">
+        <div class="lq-big ${timeCls}">${timeMain}</div>
+        <div class="lq-sub">${timeSub}</div>
+      </div>
+      <div class="lq-spd-col">
+        <div class="lq-big">${spdMain}</div>
+        <div class="lq-sub">${spdSub}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function render(data) {
+  snap = data;
+  const strata = data.strata || {};
+  const eng = strata.engine || {};
+  const live = strata.live || {};
+  const cc = strata.conversation_cache || {};
+  const tot = strata.totals || {};
+  const na = data.newapi || {};
+  const nas = na.summary || {};
+  const host = data.host || {};
+  const ts = data.tailscale || {};
+  const lq = data.live_queue || {};
+  const peers = ts.peers || [];
+  const onlinePeers = peers.filter((p) => p.online).length;
+  const runCnt = lq.running_count || 0;
+  const qCnt = lq.queued_count ?? (live.queued || 0);
+  const isBusy = (live.state && live.state !== "idle" && live.state !== "offline") || runCnt > 0;
+  const liveAggTps = Math.max(Number(live.tok_s || 0), Number(lq.agg_live_tok_s || 0));
+
+  if (data.monitor?.newapi_url) $("link-newapi").href = data.monitor.newapi_url;
+
+  // Dock
+  $("dock-orb").className = "status-orb" + (!strata.online ? " off" : isBusy ? " busy" : "");
+  $("dock-state").textContent = !strata.online
+    ? "Strata 离线"
+    : isBusy
+      ? `${runCnt > 1 ? `双路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
+      : `空闲 · 更新于 ${fmtShortTime(data.ts)}`;
+
+  $("dock-svcs").innerHTML = `
+    <span class="svc-item"><i class="sdot ${strata.online ? "ok" : "err"}"></i>Strata</span>
+    <span class="svc-item"><i class="sdot ${eng.images ? "ok" : "warn"}"></i>Vision</span>
+    <span class="svc-item"><i class="sdot ${na.online ? "ok" : "err"}"></i>New API</span>
+  `;
+
+  // Tile 1: Hero Throughput
+  const chip = $("hero-chip");
+  if (!strata.online) {
+    chip.className = "tile-chip warn"; chip.textContent = "离线";
+  } else if (isBusy) {
+    chip.className = "tile-chip busy";
+    chip.textContent = (lq.parallel || 1) > 1
+      ? `运行 ${runCnt}/${lq.parallel} 槽 · 排队 ${qCnt}`
+      : `推理中 · 排队 ${qCnt}`;
+  } else {
+    chip.className = "tile-chip ok"; chip.textContent = (lq.parallel || 1) > 1 ? `双并发就绪` : "运行正常";
+  }
+
+  $("hero-tps").textContent = isBusy && liveAggTps ? liveAggTps.toFixed(1) : (tot.avg_decode_tok_s || 0).toFixed(1);
+  $("hero-sub").textContent = isBusy
+    ? `${runCnt > 1 ? "当前双路聚合实时速度" : "当前实时速度"} · Prefill 均值 ${tot.avg_prefill_tok_s || 0} tok/s`
+    : `本轮引擎均值（${tot.requests || 0} 次请求 · Prefill ${tot.avg_prefill_tok_s || 0} tok/s）`;
+
+  const lb = $("live-box");
+  const activeTask = (lq.items || []).find((item) => item.kind === "running");
+  if (isBusy && activeTask) {
+    lb.classList.add("show");
+    const progress = activeTask.progress;
+    const stage = taskProgressText(progress) || activeTask.phase || "处理中";
+    $("live-phase-txt").textContent = runCnt > 1 ? `${activeTask.lane} · ${stage}` : stage;
+    $("live-prog-txt").textContent = taskEtaText(progress);
+    $("live-prog-bar").style.width = `${progress?.percent ?? 0}%`;
+  } else {
+    lb.classList.remove("show");
+  }
+
+  $("s-reqs").textContent = fmtNum(nas.requests_24h);
+  $("s-mtp").textContent = `${tot.draft_accept_pct || 0}%`;
+  $("s-hit").textContent = `${tot.avg_hit_pct || 0}%`;
+
+  // Tile 2: Dual MI50
+  const gpus = data.gpus || [];
+  const maxJunc = Math.max(...gpus.map((g) => g.temp_junc_c || 0), 0);
+  const sumGpuW = gpus.reduce((acc, g) => acc + (g.power_input_w ?? g.power_avg_w ?? 0), 0);
+  const hasGpuW = gpus.some((g) => (g.power_input_w ?? g.power_avg_w) != null);
+  $("gpu-chip").textContent = hasGpuW && maxJunc
+    ? `${Math.round(sumGpuW)}W · 结温 ${maxJunc}°C`
+    : maxJunc ? `最高结温 ${maxJunc}°C` : "32 GiB HBM2";
+  $("gpu-stack").innerHTML = gpus.map((g) => {
+    const busyCol = g.busy_pct > 75 ? "var(--accent)" : g.busy_pct > 15 ? "var(--ok)" : "var(--text-3)";
+    const liveW = g.power_input_w ?? g.power_avg_w;
+    const pwrHtml = liveW != null
+      ? `<span>功耗 <strong>${Math.round(liveW)}</strong>/${g.power_cap_w ? Math.round(g.power_cap_w) : "—"}W</span>`
+      : `<span>限功 <strong>${g.power_cap_w ?? "—"}W</strong></span>`;
+    return `<div class="gpu-box">
+      <div class="gpu-top">
+        <span class="gpu-name">MI50 #${g.index}</span>
+        <span class="gpu-role">${esc(g.role)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${g.busy_pct}%;background:${busyCol}"></div></div>
+      <div class="gpu-nums">
+        <span>负载 <strong>${g.busy_pct}%</strong></span>
+        <span>显存 <strong>${(g.vram_used_mib / 1024).toFixed(1)}/${(g.vram_total_mib / 1024).toFixed(0)}G</strong></span>
+        <span>结温 <strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong></span>
+        ${pwrHtml}
+      </div>
+    </div>`;
+  }).join("");
+
+  // Live Concurrency Slots & Queue Panel
+  renderLiveQueue(lq);
+
+  // Power & Energy Metering Drawer
+  renderPower(data.power || {});
+
+  // Tile 3: Memory & Cache
+  $("sys-chip").textContent = `运行 ${fmtUptime(host.uptime_s || 0)}`;
+  $("m-ram-val").textContent = `${host.ram_used_gib ?? "—"} / ${host.ram_total_gib ?? "—"} GiB`;
+  $("m-ram-bar").style.width = `${Math.min(100, host.ram_pct || 0)}%`;
+
+  const ccPct = cc.budget_mib > 0 ? Math.min(100, Math.round((cc.used_mib / cc.budget_mib) * 100)) : 0;
+  const ccBudgetG = cc.budget_mib > 0 ? Math.round(cc.budget_mib / 1024) : 0;
+  if ($("m-cc-lbl")) $("m-cc-lbl").textContent = ccBudgetG ? `会话缓存 (${ccBudgetG}G / ${cc.slots ?? 0}槽)` : "会话缓存";
+  $("m-cc-val").textContent = `${cc.parked ?? 0}/${cc.slots ?? 0} 槽 · ${cc.used_mib ?? 0} MiB`;
+  $("m-cc-bar").style.width = `${ccPct}%`;
+
+  $("m-disk-val").textContent = `余 ${host.disk?.free_gib ?? "—"} GiB`;
+  $("m-disk-bar").style.width = `${Math.min(100, host.disk?.pct || 0)}%`;
+
+  const reusePct = tot.prompt_tokens > 0 ? ((tot.reused / tot.prompt_tokens) * 100).toFixed(1) : "0.0";
+  $("s-reuse").textContent = `${reusePct}%`;
+  $("s-frt").textContent = nas.avg_frt_ms_24h ? `${(nas.avg_frt_ms_24h / 1000).toFixed(2)}s` : "—";
+  $("s-cpu").textContent = `${host.cpu_pct ?? 0}%`;
+
+  // Upper Fan & Thermal Strip (CPU + GPU0 + GPU1)
+  const fanSvg = (color, durSec, stopped) => `
+    <svg class="fan-svg" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--divider)" stroke-width="1.2"/>
+      <g class="fan-blades${stopped ? " stopped" : ""}" style="--spin-dur:${durSec}s" fill="${color}">
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" opacity="0.92"/>
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" transform="rotate(60 16 16)" opacity="0.86"/>
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" transform="rotate(120 16 16)" opacity="0.92"/>
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" transform="rotate(180 16 16)" opacity="0.86"/>
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" transform="rotate(240 16 16)" opacity="0.92"/>
+        <path d="M16 14 C13 9, 13.5 4.2, 16.8 3.2 C19.5 2.5, 20.5 6.8, 17.8 13.5 Z" transform="rotate(300 16 16)" opacity="0.86"/>
+      </g>
+      <circle cx="16" cy="16" r="3.4" fill="var(--bg-base)" stroke="${color}" stroke-width="1.5"/>
+    </svg>`;
+
+  const durFromPct = (pct) => {
+    if (pct === 0) return [0, true];
+    const p = Math.max(15, Math.min(100, pct ?? 50));
+    return [Number((2.4 - (p / 100) * 1.75).toFixed(2)), false];
+  };
+  const cpuSpeedTxt = host.cpu_fan_rpm
+    ? `${host.cpu_fan_rpm} RPM`
+    : host.cpu_fan_pwm_pct != null
+      ? `PWM ${host.cpu_fan_pwm_pct}%`
+      : "主板无测速";
+  const [cpuDur, cpuStop] = host.cpu_fan_rpm
+    ? [Number(Math.max(0.45, Math.min(2.6, 2200 / host.cpu_fan_rpm)).toFixed(2)), false]
+    : host.cpu_fan_pwm_pct != null
+      ? durFromPct(host.cpu_fan_pwm_pct)
+      : [Number(Math.max(0.9, 2.2 - (host.cpu_pct || 0) * 0.012).toFixed(2)), false];
+
+  const fanCells = [
+    {
+      label: "CPU 风扇",
+      color: "#ec4899",
+      speed: cpuSpeedTxt,
+      dur: cpuDur,
+      stop: cpuStop,
+      tempHtml: `封装 <strong class="${tempCls(host.cpu_temp_pkg_c)}">${host.cpu_temp_pkg_c ?? "—"}°C</strong> · 核心峰 ${host.cpu_temp_core_max_c ?? "—"}°C`,
+    },
+    ...gpus.map((g, idx) => {
+      const sp = g.fan_rpm ? `${g.fan_rpm} RPM` : (g.pwm_pct != null ? `PWM ${g.pwm_pct}%` : "—");
+      const [d, st] = g.fan_rpm
+        ? [Number(Math.max(0.45, Math.min(2.6, 2600 / g.fan_rpm)).toFixed(2)), false]
+        : durFromPct(g.pwm_pct);
+      return {
+        label: `GPU${g.index} 风扇`,
+        color: idx === 0 ? "#60a5fa" : "#a78bfa",
+        speed: sp,
+        dur: d,
+        stop: st,
+        tempHtml: `结 <strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong> · 边 ${g.temp_edge_c ?? "—"}°C · 显存 ${g.temp_mem_c ?? "—"}°C`,
+      };
+    }),
+  ];
+
+  const strip = $("fan-strip");
+  if (strip.children.length !== fanCells.length) {
+    strip.innerHTML = fanCells.map((f, idx) => `
+      <div class="fan-cell" data-fidx="${idx}">
+        <div class="fan-icon-wrap">${fanSvg(f.color, f.dur, f.stop)}</div>
+        <div class="fan-info">
+          <div class="fan-top">
+            <span class="fan-label">${esc(f.label)}</span>
+            <span class="fan-speed">${esc(f.speed)}</span>
+          </div>
+          <div class="fan-temp">${f.tempHtml}</div>
+        </div>
+      </div>
+    `).join("");
+  } else {
+    fanCells.forEach((f, idx) => {
+      const cell = strip.children[idx];
+      const spEl = cell.querySelector(".fan-speed");
+      const tpEl = cell.querySelector(".fan-temp");
+      const blEl = cell.querySelector(".fan-blades");
+      if (spEl && spEl.textContent !== f.speed) spEl.textContent = f.speed;
+      if (tpEl && tpEl.innerHTML !== f.tempHtml) tpEl.innerHTML = f.tempHtml;
+      if (blEl) {
+        const targetDur = `${f.dur}s`;
+        if (blEl.style.getPropertyValue("--spin-dur") !== targetDur) blEl.style.setProperty("--spin-dur", targetDur);
+        blEl.classList.toggle("stopped", !!f.stop);
+      }
+    });
+  }
+
+  // Chart
+  renderChart(data);
+
+  // Active Devices
+  const toks = na.tokens || [];
+  const maxTokSum = Math.max(1, ...toks.map((t) => (t.prompt_tokens || 0) + (t.completion_tokens || 0)));
+  $("dev-chip").textContent = `${toks.length} 个令牌 · 累计 ${fmtNum(nas.total_requests)} 次`;
+  $("dev-list").innerHTML = toks.slice(0, 5).map((t) => {
+    const sum = (t.prompt_tokens || 0) + (t.completion_tokens || 0);
+    const pct = Math.max(3, Math.round((sum / maxTokSum) * 100));
+    return `<div class="dev-item">
+      <div class="dev-top">
+        <span class="dev-name">${esc(t.name)}${t.errors_24h ? ` <span class="badge err">${t.errors_24h} 异常</span>` : ""}</span>
+        <span class="dev-ago">${fmtAgo(t.last_seen, data.ts)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--ok))"></div></div>
+      <div class="dev-meta">
+        <span>24h ${t.requests_24h} 次 / 总 ${t.requests_total}</span>
+        <span>入 ${fmtNum(t.prompt_tokens)} · 出 <strong class="c-ok">${fmtNum(t.completion_tokens)}</strong></span>
+      </div>
+    </div>`;
+  }).join("") || `<div class="c-dim" style="padding:20px 0;text-align:center">暂无设备记录</div>`;
+
+  // Filter dropdown & logs summary
+  const sel = $("flt-tok");
+  const curSel = sel.value;
+  sel.innerHTML = `<option value="">全部设备 (${toks.length})</option>` +
+    toks.map((t) => `<option value="${esc(t.name)}"${t.name === curSel ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+  const matchedCnt = (na.recent_logs || []).filter((r) => r.strata).length;
+  $("logs-summary").textContent = `最近 ${(na.recent_logs || []).length} 条 · 已关联 ${matchedCnt} 条引擎实测`;
+  renderLogs(data);
+
+  // Collapsible 2: Tailscale Peers (Pinned horizontal status top-right, centered max-width name, bottom params)
+  const allPeers = [];
+  if (ts.self) allPeers.push({ hostname: `${ts.self.hostname} (本机)`, ip: ts.self.ip, os: "linux", online: true, relay: ts.self.relay, isSelf: true });
+  for (const p of peers) allPeers.push(p);
+  $("peers-summary").textContent = `${onlinePeers + 1}/${allPeers.length} 在线 · ${ts.self?.ip || location.hostname}`;
+  $("peers-grid").innerHTML = allPeers.map((n) => `
+    <div class="peer-card">
+      <span class="peer-os-pin">${esc(n.os || "")}</span>
+      <span class="badge peer-status-pin ${n.online ? "ok" : "dim"}">${n.online ? "在线" : "离线"}</span>
+      <div class="peer-name-center" title="${esc(n.hostname)}">${esc(n.hostname)}</div>
+      <div class="peer-params">
+        <div>${esc(n.ip)}</div>
+        <div class="c-dim">${n.isSelf ? `Home DERP: ${esc(n.relay || "—")}` : (n.direct ? '<span class="c-ok">P2P 直连</span>' : `中继: ${esc(n.relay || "—")}`)}${n.rx_mb !== undefined ? ` · ↓${n.rx_mb}M ↑${n.tx_mb}M` : ""}</div>
+      </div>
+    </div>
+  `).join("");
+
+  // Collapsible 3: Engine & Hardware Details (8 clean cards, removed CPU model & fan/temp text cards)
+  $("specs-summary").textContent = `${Math.round((eng.max_context || 0) / 1024)}K · KV ${(eng.kv || "").toUpperCase()} · ${fmtNum(eng.expert_slots)} Experts`;
+  const specs = [
+    ["模型", eng.model || "—"],
+    ["引擎版本", `${eng.version || "—"} (${eng.prefill_stages || 2}-Stage)`],
+    ["上下文 / 常驻 KV", `${Math.round((eng.max_context || 0) / 1024)}K / ${Math.round((eng.kv_resident || 0) / 1024)}K (${(eng.kv || "").toUpperCase()})`],
+    ["Expert 显存缓存", `${fmtNum(eng.expert_slots)} / ${fmtNum(eng.experts)} (${(eng.expert_cache_mib / 1024).toFixed(1)} GiB)`],
+    ["宿主权重 Arena", `${(eng.arena_mib / 1024).toFixed(1)} GiB · ${eng.pool_workers || 0} 线程`],
+    ["MTP 投机参数", `Spec ${eng.spec} · Max ${eng.mtp_max} · min_p ${eng.spec_min_p}`],
+    ["会话缓存策略", `${Math.round((cc.budget_mib || 0) / 1024)} GiB · ${cc.slots}槽 (短槽 ${cc.short_slots} / ${Math.round((cc.short_ttl_s || 0) / 60)}m)`],
+    ["New API 版本", na.version || "—"],
+  ];
+  $("specs-grid").innerHTML = specs.map(([k, v]) => `
+    <div class="spec-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>
+  `).join("");
+}
+
+window.addEventListener("scroll", () => {
+  isScrolling = true;
+  if (scrollEndTimer) clearTimeout(scrollEndTimer);
+  scrollEndTimer = setTimeout(() => {
+    isScrolling = false;
+    if (pendingSnap) {
+      const d = pendingSnap;
+      pendingSnap = null;
+      render(d);
+    }
+    if (pendingPowerData) {
+      const pd = pendingPowerData;
+      pendingPowerData = null;
+      renderPowerChart(pd);
+    }
+  }, 220);
+}, { passive: true });
+
+function scheduleNextPoll(overrideMs) {
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  const baseMs = Number($("sel-rate").value);
+  if (superseded || baseMs <= 0 || document.hidden) return;
+  const backoff = pollFailStreak > 0 ? Math.min(30000, baseMs * Math.pow(2, Math.min(pollFailStreak, 4))) : baseMs;
+  const waitMs = overrideMs != null ? overrideMs : backoff;
+  pollTimer = setTimeout(() => {
+    pollTimer = null;
+    poll();
+  }, waitMs);
+}
+
+async function poll() {
+  if (superseded || pollInFlight || document.hidden) return;
+  pollInFlight = true;
+  const started = performance.now();
+  const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  pollAbort = ac;
+  const tid = ac ? setTimeout(() => ac.abort(), 12000) : null;
+  const claiming = needClaim;
+  const sample = Number($("sel-rate").value) === FAST_SAMPLE_MS ? `&sample=${FAST_SAMPLE_MS}` : "";
+  const url = `/api/snapshot?cid=${encodeURIComponent(clientId)}${claiming ? "&claim=1" : ""}${sample}`;
+  try {
+    const r = await fetch(url, {
+      cache: "no-store",
+      signal: ac ? ac.signal : undefined,
+    });
+    if (r.status === 409) {
+      enterSuperseded("已由新窗口接管 · 停止轮询");
+      return;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (claiming) {
+      needClaim = false;
+      if (!powerLoadedOnce && $("drw-power")?.open) {
+        powerLoadedOnce = true;
+        loadPower("1h");
+      }
+    }
+    const data = await r.json();
+    pollFailStreak = 0;
+    if (isScrolling) {
+      pendingSnap = data;
+    } else {
+      render(data);
+    }
+  } catch (e) {
+    if (!superseded) {
+      pollFailStreak = Math.min(pollFailStreak + 1, 6);
+      $("dock-orb").className = "status-orb off";
+      $("dock-state").textContent = "连接中断：" + (e.name === "AbortError" ? "请求超时" : e.message);
+    }
+  } finally {
+    if (tid) clearTimeout(tid);
+    if (pollAbort === ac) pollAbort = null;
+    pollInFlight = false;
+    const fast = pollFailStreak === 0 && Number($("sel-rate").value) === FAST_SAMPLE_MS;
+    scheduleNextPoll(fast ? Math.max(0, FAST_SAMPLE_MS - (performance.now() - started)) : undefined);
+  }
+}
+
+function resetTimer() {
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  if (superseded) return;
+  pollFailStreak = 0;
+  const ms = Number($("sel-rate").value);
+  if (ms > 0 && !document.hidden) {
+    if (!pollInFlight) poll();
+    else scheduleNextPoll(ms);
+  }
+}
+
+$("btn-takeover").addEventListener("click", claimSession);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    if (pollAbort) { try { pollAbort.abort(); } catch (_) {} pollAbort = null; }
+  } else {
+    if (superseded) return;
+    pollFailStreak = 0;
+    if (Number($("sel-rate").value) > 0 && !pollInFlight) poll();
+  }
+});
+
+$("sel-rate").addEventListener("change", resetTimer);
+$("btn-theme").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("x99_theme", next);
+  $("btn-theme").textContent = next === "dark" ? "☀︎" : "☾";
+});
+$("seg-chart").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  $("seg-chart").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+  e.target.classList.add("active");
+  chartMode = e.target.dataset.mode;
+  if (snap) renderChart(snap);
+});
+$("seg-log").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  $("seg-log").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+  e.target.classList.add("active");
+  logTab = e.target.dataset.tab;
+  showAllLogs = false;
+  if (snap) renderLogs(snap);
+});
+$("flt-tok").addEventListener("change", () => snap && renderLogs(snap));
+$("flt-err").addEventListener("change", () => snap && renderLogs(snap));
+$("btn-more").addEventListener("click", () => {
+  showAllLogs = !showAllLogs;
+  if (snap) renderLogs(snap);
+});
+document.addEventListener("click", (e) => {
+  const pill = e.target.closest(".leg-pill[data-series]");
+  if (!pill) return;
+  const k = pill.dataset.series;
+  if (hiddenSeries.has(k)) hiddenSeries.delete(k); else hiddenSeries.add(k);
+  if (snap) renderChart(snap);
+});
+
+if (!document.hidden) poll();
+initPowerChart();
+</script>
+</body>
+</html>

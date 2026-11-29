@@ -1,0 +1,10 @@
+# Reference kernel command line additions for dual-MI50 on X99 / Ubuntu 24.04
+# Edit /etc/default/grub -> GRUB_CMDLINE_LINUX_DEFAULT, then run: sudo update-grub
+#
+# Required for PCIe stability on X99 + dual Vega 20:
+#   intel_iommu=off pcie_aspm=off
+#
+# Optional UEFI bad-page quarantine (if dmesg reports repeated RAS soft-offlining on a single PFN):
+#   memmap=64K\$0x<64K-aligned-physical-address>
+#   (In /etc/default/grub double-quoted string, escape as: memmap=64K\\\$0x9d0eb0000
+#    and verify /boot/grub/grub.cfg contains literal: memmap=64K\$0x9d0eb0000)

@@ -1,0 +1,16 @@
+# Optional: only needed if a card's VBIOS SocketPowerLimitAc0 is below 180W and you use `upp`.
+# Replace __SVC_HOME__ and card index as appropriate before installing to /etc/systemd/system/mi50-power.service.
+[Unit]
+Description=MI50 VBIOS SocketPowerLimitAc0 override + thermal guard
+After=multi-user.target
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=__SVC_HOME__/upp/src
+ExecStartPre=/bin/sh -c "for i in $(seq 1 60); do [ -f /sys/class/drm/card1/device/pp_table ] && exit 0; sleep 2; done; exit 1"
+ExecStart=/usr/bin/python3 -m upp.upp --pp-file=/sys/class/drm/card1/device/pp_table set --write /smcPPTable/SocketPowerLimitAc0=190
+ExecStartPost=/usr/local/sbin/mi50-thermal-guard.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
