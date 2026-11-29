@@ -1,6 +1,6 @@
 # 全新 Ubuntu 24.04 双路 MI50 推理服务部署手册
 
-这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.0.1.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、双档位运维切换到网关、防僵尸代理与只读监控面板，给出完整可执行的部署步骤和验收标准。
+这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.0.2.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
 
 参考硬件环境为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 / Radeon Pro VII，VBIOS `113-D1640600-104`）和 238GB NVMe SSD。其他双路 gfx906 16GB 平台只要满足显存、内存与磁盘底线，可按同样步骤部署。
 
@@ -317,7 +317,9 @@ cd "$DATA_DIR/releases/x99-p12-v1.0" && sha256sum -c SHA256SUMS
 
 ---
 
-## 7. MI50 实机自检、双档位选型与启动
+## 7. 并发路线分流与实机启动（Route C 单人极速 vs Route D 双人共享）
+
+编译打包完成后，同一套引擎二进制与模型权重支持**两条完全可互切的运行路线**：只供单人独享的 **Route C（`tier-c-solo`）**，以及面向两人日常共享或单人多会话并行的 **Route D（`tier-d-par2`）**。请先跑完 GPU 算子自检，再按实际使用场景选择路线。
 
 ### 7.1 GPU 算子位级自检（需在引擎未启动时运行）
 
@@ -327,49 +329,67 @@ docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 
 预期 3 组 shape 全部 `PASS`，末行输出 `FAILURES: 0`（相对 FP64 误差在 `1.77e-6` 到 `2.34e-6` 之间）。
 
-### 7.2 双档位参数对照
+### 7.2 路线分流决策：选 Route C 还是 Route D
 
-| 维度 | `tier-d-par2`（双并发日常推荐） | `tier-c-solo`（单人高吞吐） |
+- **Route C（`tier-c-solo` · 单人极限吞吐路线）**
+  - **适合人群**：仅自己独享服务（本机调用或 SSH 端口转发），希望拿到最高单客解码速度、留出最大空闲内存与 `10 GiB` RAM 热会话缓存，不需要多人发 Key、队列隔离或网页监控。
+  - **并发机制**：`parallel=1`，关闭多槽批处理与 `BYIELD` 抢占，把全部显存专家槽与 `256` 环形预填充缓冲集中给单条请求。
+  - **后续步骤**：在本节启动 `tier-c-solo` 后，**可直接跳过 §8.1–§8.2 与 §9**，参考 §8.3 配好客户端，再到 §10 跑基础 5 项冒烟验收即可；远程独享直接用 `ssh -L 8080:127.0.0.1:8080 <服务器>` 转发本地回环端口。
+- **Route D（`tier-d-par2` · 双人并发共享路线，日常推荐）**
+  - **适合人群**：2 人同时写代码、团队小范围共享，或 1 人并行跑多个编程 Agent，需要令牌分发、防弱网僵尸连接、远程安全组网以及实时状态监控。
+  - **并发机制**：开启 `parallel=2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`），并打开 `BYIELD` 长文让出（`PIPED_READ_PIECE=16384` + `ADMIT_SHORT_FIRST=8192`），避免一条 60K–200K 冷预填充请求把另一位用户的短问答死锁 2 分钟以上；RAM 会话缓存收紧到 `4 GiB`（配合 `min-free 1 GiB` 与 `24 GiB` `O_DIRECT` NVMe 直通溢写 `#6936`），避免 64GB 宿主机并发时触发内存规整驱逐。
+  - **后续步骤**：在本节启动 `tier-d-par2` 后，**顺序完成 §8（多人网关与防僵尸代理）与 §9（远程安全组网与只读监控面板）**，最后在 §10 跑完整 7 项验收门禁。
+
+> 硬件上限提示：64GB DDR3 + 双 16GB MI50 在 256K 上下文下，双并发（`parallel=2`）已接近稳态内存余量边界（`Mlocked ~47.3 GiB`，`MemAvailable ~4.4–7.5 GiB`）；不建议强开 `parallel>=3`。
+
+### 7.3 Route C 与 Route D 参数及实测对照
+
+| 维度 | Route C：`tier-c-solo`（单人极速） | Route D：`tier-d-par2`（双人并发共享） |
 | --- | --- | --- |
-| 并发数 `parallel` | `2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`） | `1` |
-| 排队上限 / 超时 | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` |
-| 短请求插队 | `STRATA_PIPED_READ_PIECE=16384` + `STRATA_ADMIT_SHORT_FIRST=8192` | 关闭（`0`） |
-| RAM 会话缓存 | `4096 MiB` + `--conversation-cache-min-free-mib 1024` | `10240 MiB` + `--conversation-cache-min-free-mib 1024` |
-| NVMe 溢写层 | `24576 MiB`（`O_DIRECT`，>=80K 长会话自动溢写，超 RAM 预算直通落盘 `#6936`） | 同左 |
-| 预填充环形缓冲 | `STRATA_PREFILL_RING=192` | `STRATA_PREFILL_RING=256` |
-| 实测内存占用 | `Mlocked ~47.3 GiB`，稳态 `MemAvailable ~4.4–7.5 GiB` | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` |
-| 实测解码速度 | 单客 `~66–68 tok/s`，双客聚合 `~75–81.5 tok/s` | 单客中位 `~71.4 tok/s`（峰值 `84–89 tok/s`） |
+| 并发数 `parallel` | `1` | `2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`） |
+| 排队上限 / 超时 | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` |
+| 长文短请求插队（`BYIELD`） | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | 开启（`PIPED_READ_PIECE=16384` + `ADMIT_SHORT_FIRST=8192`，68K 预填充中短请求 `13.96s` 首字） |
+| RAM 会话缓存 | `10240 MiB` + `--conversation-cache-min-free-mib 1024` | `4096 MiB` + `--conversation-cache-min-free-mib 1024` |
+| NVMe 溢写层 | `24576 MiB`（`O_DIRECT`，>=80K 自动溢写 + `#6936` 超预算直通落盘） | 同左（实测 243K 冷盘续聊 `2.65s`） |
+| 预填充环形缓冲 | `STRATA_PREFILL_RING=256` | `STRATA_PREFILL_RING=192` |
+| 实测内存占用 | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` | `Mlocked ~47.3 GiB`，稳态 `MemAvailable ~4.4–7.5 GiB` |
+| 实测解码速度 | 单客中位 **`71.4 tok/s`**（瞬时峰 **`89.3 tok/s`**） | 单客 **`57–68 tok/s`**，双人聚合 **`75.6–81.5 tok/s`**（单人 `45–56 tok/s`） |
+| 推荐配套组件 | 仅需 Strata（`:8080` 回环） | Strata + New API（`:3001`）+ `x99-api-tap`（`:3000`）+ 远程组网 + `x99-monitor`（`:8090`） |
 
-### 7.3 启动、切换与日常运维命令
+### 7.4 启动所选路线与无损互切
+
+两条路线共用同一套二进制与模型文件，随时可通过 `strata-env.sh` 切换（因开启 `POST_LOAD_DROP_CACHE=1`，每次冷加载约需 `210–245` 秒）：
 
 ```bash
-# 启动默认日常双并发档位（因开启 POST_LOAD_DROP_CACHE=1，冷加载约 210–245 秒）
+# 走 Route C（单人极速）
+DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" switch tier-c-solo
+
+# 走 Route D（双人并发共享）
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" switch tier-d-par2
 
-# 查看当前版本、活跃档位、:8080 健康状态、内存及双卡显存/温度/功耗/风扇
+# 查看当前版本、活跃路线、:8080 健康状态、内存及双卡显存/温度/功耗/风扇
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" status
-
-# 切换至单人高吞吐档位
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" switch tier-c-solo
 
 # 仅启停或重启
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" stop
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" restart
 ```
 
-> 说明：Strata 服务仅绑定 `127.0.0.1:8080`，不直接对外暴露；对外访问统一经过下节的 `x99-api-tap (:3000) -> new-api (:3001) -> strata (:8080)` 链路。
+> 说明：无论选 C 还是 D，Strata 引擎本身都只绑定 `127.0.0.1:8080`，不直接暴露到网卡。Route C 可直接在本机或经 SSH 端口转发访问 `:8080/v1`；Route D 继续按 §8 和 §9 配置网关、远程组网与监控面板。
 
 ---
 
-## 8. 网关、防僵尸代理、只读监控与客户端配置
+## 8. Route D 多人网关与客户端接入
+
+走 **Route D（双人共享）** 时，外部客户端不直连 `:8080`，统一经过 `x99-api-tap (:3000) -> new-api (:3001) -> strata (:8080)` 链路，实现独立密钥分发、用量统计与半开僵尸连接回收（仅跑单人 Route C 可跳过 §8.1–§8.2，直接看 §8.3 客户端参数建议）。
 
 整套服务栈的端口关系如下：
 
 ```text
-客户端 ──► x99-api-tap (:3000) ──► new-api (:3001, SQLite) ──► strata (:8080, loopback)
-                  │
-                  └──► loopback :3009 (/health, /inflight, POST /abort/<id>)
-                                  ▲
+客户端（Tailscale / 局域网）──► x99-api-tap (:3000) ──► new-api (:3001, SQLite) ──► strata (:8080, loopback)
+                                       │
+                                       └──► loopback :3009 (/health, /inflight, POST /abort/<id>)
+                                                       ▲
 x99-monitor-rapl (root, /run/x99-monitor-power/rapl.json) ──► x99-monitor (:8090, 仅读)
 ```
 
@@ -390,11 +410,12 @@ x99-monitor-rapl (root, /run/x99-monitor-power/rapl.json) ──► x99-monitor 
    chmod 600 "$HOME/services/new-api/new-api.env"
    ```
 
-3. 安装 systemd 单元（或直接运行 `sudo bash ./install-fresh-ubuntu.sh --services` 一并渲染安装 `new-api`、`x99-api-tap`、`x99-monitor` 与 `x99-monitor-rapl`）。
-4. 首次打开 `http://<服务器IP>:3000` 完成初始化后，在后台新增一条 OpenAI 兼容渠道：
+3. 安装 systemd 单元（或直接运行 `sudo MONITOR_BIND=<内网或Tailscale_IP> bash ./install-fresh-ubuntu.sh --services` 一并渲染安装 `new-api`、`x99-api-tap`、`x99-monitor` 与 `x99-monitor-rapl`）。
+4. 首次打开 `http://<服务器内网IP>:3000` 完成初始化后，在后台新增一条 OpenAI 兼容渠道：
    - Base URL：`http://127.0.0.1:8080`
    - 模型：`qwen3.8-flash-next`
    - API Key：任意非空字符串（Strata 本地回环未启鉴权）
+5. 为每台接入设备/每位成员签发独立的 `sk-...` 令牌，方便在监控面板里按设备区分实时归属和 Token 用量。
 
 ### 8.2 防僵尸透明代理 `x99-api-tap`（`:3000 -> :3001`）
 
@@ -406,7 +427,7 @@ x99-monitor-rapl (root, /run/x99-monitor-power/rapl.json) ──► x99-monitor 
 | `TAP_BODY_IDLE_S` | `90` | 请求体上传期间若连续 90 秒无字节到达，返回 `408 body_idle_timeout` 并释放并发槽；慢速但持续上传的链路每次收包都会重置计时器，不误杀 |
 | `TAP_UPSTREAM_HEADERS_S` | `900` | 请求体发完后若 15 分钟仍无上游响应头，返回 `504 upstream_headers_timeout` 并释放槽位 |
 | `TAP_STREAM_IDLE_S` | `600` | SSE 流式输出期间连续 10 分钟无数据则断开回收 |
-| `TAP_PRIORITY_IPS` | 空 | 可选 drop-in 配置高优客户端 IP（见 `inference-priority.conf.example`） |
+| `TAP_PRIORITY_IPS` | 空 | 可选 drop-in 配置高优客户端 IP 与入口排队配额（见 `services/x99-api-tap/inference-priority.conf.example`） |
 
 遇到人工需要立刻中止某个异常长请求时，直接在宿主机调用回环接口，无需重启服务：
 
@@ -415,29 +436,161 @@ curl -sS http://127.0.0.1:3009/inflight | jq '.inflight'
 curl -sS -X POST http://127.0.0.1:3009/abort/tap-11
 ```
 
-### 8.3 只读监控面板 `x99-monitor`（`:8090`）
+### 8.3 编程 Agent 客户端接入建议（C / D 路线通用）
 
-`x99-monitor` 直接读 Linux `sysfs`、`/proc`、`strata :8080/metrics`、`tap :3009/inflight` 和 `one-api.db`（只读 URI 模式 + 字段白名单，不读任何密钥），对 GPU 零额外开销；配套的 `x99-monitor-rapl.service` 以最小权限定时把 CPU/DRAM 功耗写到 `/run/x99-monitor-power/rapl.json`。
-
-建议将 `MONITOR_BIND` 绑定到内网或 Tailscale IP（不要暴露在公网 `0.0.0.0`）。
-
-### 8.4 客户端 `dsh` / Agent 接入建议
-
-- **模型上下文窗口**：客户端配置中将 `contextWindow` 明确标为 `262144`。
-- **自动压缩阈值**：若使用 `@deepseek-ai/dsh-compaction-basic`，建议 `thresholdRatio` 设为 **`0.80–0.85`**（约 `205K–220K`），`retainRatio` 设为 **`0.10–0.15`**。不建议把压缩线压到 `140K`——代码代理场景压缩后起步即 `45K–65K`，`140K` 往往撑不到三轮工具调用，频繁压缩会反复清空 Prefix Cache（每次冷算约 50K 耗时 55–65 秒）。在 `x99-p12-v1.0` 已支持 `243K` 直通 NVMe 溢写的前提下，放到 `205K–220K` 既能吃满热缓存，也给思考输出和压缩摘要保留 `40K–55K` 余量。
-- **Agent 通用红线**：不要开启 `preserve_thinking`（把上一轮思考链回灌历史容易诱发死循环）；`presence_penalty` 保持 `0.0`（避免破坏工具调用 XML/JSON 格式）；`max_tokens` 留足 `65536` 给思考和代码输出。
+- **模型上下文窗口**：在 `dsh`、`pi` 等客户端配置中将 `contextWindow` 明确标为 `262144`，`maxTokens` 留足 `65536` 给思考与代码输出。
+- **自动压缩阈值**：建议触发线设为 **`80%–85%`**（约 `205K–220K`），保留尾部 **`10%–15%`**（如 `dsh` 的 `@deepseek-ai/dsh-compaction-basic` 设 `thresholdRatio: 0.80–0.85`、`retainRatio: 0.10–0.15`；或用 `pi` 边界压缩扩展在 `80%` 自动汇总）。不建议把压缩线压到 `140K`——代码代理场景压缩后起步即 `45K–65K`，`140K` 往往撑不到三轮工具调用，频繁压缩会反复清空 Prefix Cache（每次冷算约 50K 耗时 55–65 秒）。在 `x99-p12-v1.0` 已支持 `243K` 直通 NVMe 溢写的前提下，放到 `205K–220K` 既能吃满热缓存，也给思考输出和摘要保留 `40K–55K` 余量。
+- **Agent 通用红线**：不要开启 `preserve_thinking`（把上一轮思考链回灌历史容易诱发死循环）；`presence_penalty` 保持 `0.0`（避免破坏工具调用 XML/JSON 格式）。
 
 ---
 
-## 9. 端到端验收门禁与排障速查
+## 9. Route D 补充：远程安全组网与只读监控面板 `x99-monitor`
 
-### 9.1 跑通全套自动化验收门禁
+多人共享主机通常放在机房、阳台或宿舍等远离桌面的位置，既需要稳定的跨网远程访问，也需要一眼能看清双卡温控、并发归属和电费账单的监控面板。本节给出这套方案的远程实现与内置监控面板完整说明。
+
+### 9.1 远程安全组网：Tailscale 内网直连与国内自建私有 DERP 中继
+
+**安全红线**：不要把 `:8080`（Strata）、`:3000`（New API / Tap）或 `:8090`（`x99-monitor`）直接暴露在公网 IP 上。推荐所有成员设备加入同一个 **Tailscale** 虚拟内网，通过 `100.x.y.z` 内网 IP 互访。
+
+#### 1. 基础接入（打洞直连即可用）
+
+在推理服务器与所有客户端安装 Tailscale 并登录同一账号（或通过 ACL 共享节点）后，客户端把 Base URL 指向 `http://<服务器Tailscale_IP>:3000/v1` 即可。用下面的命令确认两台机器之间的链路方式：
+
+```bash
+tailscale status
+tailscale ping <服务器节点名>
+```
+
+如果输出 `via <公网IP:端口>` 且延迟低、无丢包，说明已经 P2P 直连，无需额外中转。
+
+#### 2. 跨网痛点与可选自建私有 DERP 中继
+
+国内校园网、双层运营商 NAT 或严格防火墙环境下，P2P 打洞常失败，Tailscale 会退回到海外官方 DERP（如洛杉矶、东京、新加坡）。晚高峰丢包时，客户端上传一个 400–500 KB 的长上下文请求体可能卡住几十秒甚至超时（这正是 §8.2 加入 90 秒上传空闲超时保护的原因之一）。
+
+若 `tailscale ping` 长期显示 `via DERP(lax)` 等海外节点且延迟超过 150 ms 或严重丢包，可以用一台国内同大区低配云主机（2 vCPU / 2 GiB，按流量计费 + 较高带宽峰值，如 50–100 Mbps）搭建**私有防白嫖 DERP 中继**：
+
+1. **云主机防火墙/安全组仅放行两个端口**：自定义 HTTPS/TLS 端口（例如 `TCP 34433`，避开 443 备案限制）与 STUN 探测端口（`UDP 3478`）。
+2. **在云主机同时安装 `tailscaled`（userspace 模式，不改云主机路由表）并登录同一 Tailnet**：
+   ```bash
+   tailscaled --tun=userspace-networking --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock
+   tailscale up --hostname=private-derp
+   ```
+3. **部署 `derper` 并强制开启 `-verify-clients`（防公网白嫖中继流量）**：
+   - 有域名时配合正规证书，无域名时可用 `openssl` 生成带 `IP:<云主机公网IP>` SAN 的自签证书放到 `/etc/derper/<公网IP>.{crt,key}`，启动参数示例：
+     ```bash
+     /usr/local/bin/derper \
+       -hostname=<云主机公网IP> \
+       -a=:34433 \
+       -http-port=-1 \
+       -stun \
+       -stun-port=3478 \
+       -certmode=manual \
+       -certdir=/etc/derper \
+       -verify-clients
+     ```
+   - 开启 `-verify-clients` 后，`derper` 会通过本机 `tailscaled` 套接字核验连入节点的公钥，非本 Tailnet 设备一律拒绝转发。
+4. **在 Tailscale 控制台 ACL 中加入自定义 `derpMap`**（`RegionID` 取 `900–999` 私有区间；若无 IPv6 务必显式写 `"IPv6": "none"`，使用自签 IP 证书时设 `"InsecureForTests": true`）：
+   ```json
+   "derpMap": {
+     "OmitDefaultRegions": false,
+     "Regions": {
+       "901": {
+         "RegionID": 901,
+         "RegionCode": "cn-private",
+         "RegionName": "Private CN DERP",
+         "Nodes": [
+           {
+             "Name": "901a",
+             "RegionID": 901,
+             "HostName": "<云主机公网IP>",
+             "IPv4": "<云主机公网IP>",
+             "IPv6": "none",
+             "DERPPort": 34433,
+             "STUNPort": 3478,
+             "InsecureForTests": true
+           }
+         ]
+       }
+     }
+   }
+   ```
+5. **验收**：在推理服务器与客户端分别执行 `tailscale netcheck` 和 `tailscale ping <服务器节点名>`，确认 `cn-private` 成为延迟最低的 Preferred DERP（同省/邻省通常 15–50 ms，0% 丢包）。
+
+### 9.2 只读监控面板 `x99-monitor`（`:8090`）
+
+复现包 `services/x99-monitor/` 自带一套轻量只读 Web 状态台（单文件 `index.html` 86 KB + 纯 Python 标准库 `server.py` 85 KB + `rapl.py` 2 KB），零前端构建依赖，对推理引擎与 GPU 零额外算力开销。
+
+#### 1. 安全与只读边界
+
+- 后端仅提供 3 个只读 GET 接口（`/api/snapshot`、`/api/power`、`/api/health`），**无任何 `POST` 写路由**，不能在网页上重启服务、改参数或中断他人请求。
+- 直接读取 Linux `sysfs`（双卡 `hwmon`/显存/风扇）、`/proc`、`strata :8080/metrics`、`tap :3009/inflight` 和 New API SQLite（`mode=ro` 只读 URI + 字段白名单，不读取任何 API Key 原文）。
+- 配套的 `x99-monitor-rapl.service` 以受限最小权限（`ProtectSystem=strict`、`ProtectHome=true`、`PrivateDevices=true`、`RestrictAddressFamilies=AF_UNIX`）读取 Intel RAPL 能量计数器，并将结果写入 `/run/x99-monitor-power/rapl.json`。
+
+#### 2. 页面包含的 8 个实测监控区块
+
+| 区块 | 展示内容与用途 |
+| --- | --- |
+| 顶栏与控制条 | 轮询频率切换（`0.5s / 2.5s / 5s / 10s / 暂停`）、明暗磨砂主题切换、直达 New API `:3000` 入口 |
+| 三联核心概览 | ① 推理吞吐（实时 `tok/s`、Decode/Prefill 进度条、`24h` 请求数、MTP 接受率、Expert 显存命中率）；② 双 MI50 显卡（显存、负载、结温、功耗与硬墙状态）；③ 内存与缓存水位（宿主机内存、会话缓存、系统盘余量、前缀复用率、均值首字、CPU 负载） |
+| 风扇与温度条 | CPU 与 GPU0 / GPU1 实时温度与满速风扇 `pwm1` 状态 |
+| 实时并发与排队 | 当前活跃槽位（如 `运行 0/2`）、入口排队数、经 `x99-api-tap :3009` 关联出的精确设备归属与单流实时速率 |
+| 趋势图与活跃设备 | `24h` 分时 Token 流量 / `6m` 实时曲线切换，以及各令牌/设备的 Token 用量统计 |
+| 整机用电估算（默认展开） | 综合双卡 `hwmon`、CPU/DRAM RAPL 与杂项功耗，按电源效率折算整机墙上功率；支持 `1h / 1d / 7d / 30d` 柱状图、跨重启累计电量及可选电费估算 |
+| 调用流水（默认展开） | 支持“融合关联（New API ↔ Strata）”与“Strata 原始”双视图，可按设备筛选或勾选“仅看异常” |
+| 组网与底层规格（默认折叠） | Tailscale 同网设备在线与延迟列表、引擎启动参数与硬件底层信息 |
+
+#### 3. 监听地址、访问方式与可调环境变量
+
+`install-fresh-ubuntu.sh --services` 出于安全保守默认将 `MONITOR_BIND` 设为 `127.0.0.1`（仅本机可打开）。如需让同局域网或 Tailscale 内的设备直接浏览器访问 `http://<服务器Tailscale_IP>:8090`，请在安装时显式传入 `MONITOR_BIND`：
+
+```bash
+sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.sh --services
+```
+
+已安装后如需修改监听地址或开启电费估算，编辑 `/etc/systemd/system/x99-monitor.service`（或加 drop-in）并重载重启：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart x99-monitor.service
+```
+
+`server.py` 支持的全部环境变量如下：
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `MONITOR_BIND` | `127.0.0.1` | 面板监听地址，远程查看请设为 Tailscale 或内网 IP（不要暴露公网 `0.0.0.0`） |
+| `MONITOR_PORT` | `8090` | 面板 HTTP 监听端口 |
+| `STRATA_BASE` | `http://127.0.0.1:8080` | Strata 回环地址 |
+| `NEWAPI_BASE` | `http://127.0.0.1:3000` | New API / Tap 状态探测地址 |
+| `TAP_BASE` | `http://127.0.0.1:3009` | `x99-api-tap` 回环归属查询接口 |
+| `NEWAPI_DB` | `~/services/new-api/data/one-api.db` | New API SQLite 路径（只读打开） |
+| `POLL_INTERVAL_S` | `2.5` | 后台采样周期（秒） |
+| `PRICE_PER_KWH` | `0.0` | 电价（元/度）；设为 `0` 时隐藏电费估算，设为如 `0.55` 自动显示今日与累计电费 |
+| `POWER_EXTRA_WATTS` | `30.0` | 主板、风扇、NVMe 等固定杂项功耗估算（瓦） |
+| `POWER_PSU_EFFICIENCY` | `0.85` | 电源转换效率（区间 `(0, 1]`），用于将直流组件功耗折算为墙上交流功耗 |
+| `POWER_WHOLE_MACHINE_STATE_PATH` | `<面板目录>/power-machine-state.json` | 跨重启电量累计状态文件路径 |
+| `POWER_SAVE_INTERVAL_S` | `60.0` | 电量累计落盘间隔（秒） |
+| `MONITOR_MAX_CONNS_PER_IP` | `2` | 单客户端 IP 最大并发连接数限制 |
+| `MONITOR_SOCKET_TIMEOUT_S` | `20.0` | 单连接空闲超时（秒） |
+
+#### 4. 非 Intel CPU / 无 RAPL 主机的降级表现
+
+如果宿主机没有 Intel RAPL 传感器（例如 AMD EPYC/Ryzen 平台）或未启动 `x99-monitor-rapl.service`，`/run/x99-monitor-power/rapl.json` 不存在或超时时，`server.py` 会把 `cpu_w`、`dram_w` 与整机估算功耗 `watts_now` 置为 `null`（前端显示 `—`），不会报错崩溃；双卡 `hwmon` 功耗、结温、显存、推理吞吐、并发队列、调用流水与 Tailscale 视图仍全部正常工作。
+
+---
+
+## 10. 端到端验收门禁与排障速查
+
+### 10.1 跑通全套自动化验收门禁
+
+- **Route C（`tier-c-solo`）**：运行基础 5 项冒烟即可（无需 `BYIELD` 多槽并发项；若未部署 New API，跳过 `:3000` 检查或先只测 `:8080/health` 与推理）。
+- **Route D（`tier-d-par2`）**：建议跑完整 7 项门禁，覆盖长预填充短请求插队与 243K 超预算直通 SSD 溢写。
 
 ```bash
 # 基础 5 项冒烟（约 15 秒）：健康检查、New API、短聊、3.6K 预填充、HIP 视觉 64×64 红块、内存/温控/below-512 护栏
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh"
 
-# 完整 7 项门禁（约 7 分钟）：追加 [6] BYIELD 68K 短请求插队 + [7] #6936 243K+ 超预算直通 NVMe 溢写与冷盘回读
+# 完整 7 项门禁（约 7 分钟，Route D 推荐）：追加 [6] BYIELD 68K 短请求插队 + [7] #6936 243K+ 超预算直通 NVMe 溢写与冷盘回读
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 ```
 
@@ -450,16 +603,17 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 | `[3]` 3.6K 预填充 | 返回 `'PREFILL_OK'` | `6.39–6.40s` |
 | `[4]` HIP 视觉塔 | 64×64 纯红 PNG 返回 `'Red'` | `1.28–1.32s` |
 | `[5]` 硬件与内存护栏 | `MemAvailable >= 1.5 GiB`、结温 `<100°C`、`pwm1=255`、`below 512 = 0` | `MemAvail 4.4–7.5 GiB`、`50–93°C`、`below 512 = 0` |
-| `[6]` `BYIELD` 短请求插队 | 日志出现 `gives way at 16384`，短请求 `<35s` | 短请求 `13.96s` 返回 `'SHORT_OK'`，66.8K 长请求 `76.46s` 完成 |
+| `[6]` `BYIELD` 短请求插队（Route D） | 日志出现 `gives way at 16384`，短请求 `<35s` | 短请求 `13.96s` 返回 `'SHORT_OK'`，66.8K 长请求 `76.46s` 完成 |
 | `[7]` `#6936` 超预算直通 SSD | 出现 `direct-spilled`、零预算/内存拒存、续问 `<25%` 冷算耗时且准确召回暗语、`fincore` 页缓存 `0 bytes` | `243,665 tok`（`4,422 MiB`）`82.3 ms` 停泊、`13.0s` 落盘、`2.65s` 准确召回暗语、`fincore = 0 bytes` |
 
-### 9.2 常见故障速查
+### 10.2 常见故障速查
 
 | 现象 | 根因 | 处理办法 |
 | --- | --- | --- |
 | 推理中途偶发 2–10 秒整机/双卡卡顿 | `kcompactd0` 迁移页触发 KFD `evict_userptr` | 确认已开启 `STRATA_HOST_MLOCK=1` 与 `STRATA_POST_LOAD_DROP_CACHE=1`，且容器带 `--ulimit memlock=-1:-1` |
 | 200K+ 会话切换后日志报 `skip parking` | 未设 `--conversation-cache-min-free-mib 1024`（默认 `2560`），或未使用含 `#6936` 补丁的引擎 | 确认运行 `/data/current/bin/strata-x99-p12-full` 且配置中显式传入 `--conversation-cache-min-free-mib 1024` |
-| 面板显示 `0/2 槽`，但请求卡在 `网关转发` 数分钟 | 客户端经高延迟/丢包链路慢速上传 400–500 KB 请求体，或半开 TCP 占住网关配额 | 查 `curl -s http://127.0.0.1:3009/inflight` 看 `streamed_req_bytes` 与 `body_done`；僵尸连接由 `tap.mjs` 90 秒自动回收，也可 `POST /abort/<id>` 立刻清除 |
+| 面板显示 `0/2 槽`，但请求卡在 `网关转发` 数分钟 | 客户端经高延迟/丢包链路慢速上传 400–500 KB 请求体，或半开 TCP 占住网关配额 | 查 `curl -s http://127.0.0.1:3009/inflight` 看 `streamed_req_bytes` 与 `body_done`；僵尸连接由 `tap.mjs` 90 秒自动回收，也可 `POST /abort/<id>` 立刻清除；若跨网常卡顿建议按 §9.1 自建国内私有 DERP |
+| 浏览器打不开 `http://<服务器IP>:8090` | `--services` 默认 `MONITOR_BIND=127.0.0.1` | 改为传入 `MONITOR_BIND=<Tailscale或内网IP>` 重跑 `--services`，或修改 `x99-monitor.service` 后重启 |
 | 引擎冷启动超过 3 分钟触发脚本报错 | 开启 `STRATA_POST_LOAD_DROP_CACHE=1` 后冷启需从 NVMe 读 34 GiB，耗时约 `210–245s` | 保持健康检查等待超时 `>= 360s`（`strata-env.sh` 默认已设 `360s`） |
 | 退出引擎后双卡风扇变慢、满载过热 | `amdgpu` 进程退出时会重置 hwmon 风扇与功耗墙 | 确认 `systemctl is-active mi50-guard.timer` 为 `active` |
 | `dmesg` 反复出现单一页帧 `RAS: Soft-offlining pfn ...` | 对应内存条单页出现可纠正 ECC 坏页 | 在 UEFI GRUB 加入 `memmap=64K\$0x<页对齐物理地址>` 并 `update-grub`，下次重启屏蔽该页 |

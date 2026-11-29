@@ -1,6 +1,6 @@
 {
-  "bundle_version": "dual-mi50-strata-repro-v1.0.1",
-  "created_at": "2026-11-29T15:29:38+08:00",
+  "bundle_version": "dual-mi50-strata-repro-v1.0.2",
+  "created_at": "2026-11-29T17:28:33+08:00",
   "target_platform": {
     "os": "Ubuntu 24.04 LTS",
     "gpu": "2x AMD Instinct MI50 / Radeon Pro VII 16GB HBM2 (Vega 20, gfx906, PCI ID 1002:66a1)",
