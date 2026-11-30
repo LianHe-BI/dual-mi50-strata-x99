@@ -281,9 +281,10 @@
     0%, 100% { transform: scale3d(1, 1, 1); opacity: 1; }
     50% { transform: scale3d(1.36, 1.36, 1); opacity: 0.72; }
   }
-  .node-title { font-weight: 680; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
+  .node-title { font-weight: 680; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1.35; white-space: nowrap; }
   .node-state {
-    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); line-height: 1;
+    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); line-height: 1.45;
+    padding: 1px 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
   }
   .dock-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -294,7 +295,7 @@
     box-shadow: inset 0 1px 0 var(--inner-spec);
     font-size: 12px; color: var(--text-2);
   }
-  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1; white-space: nowrap; }
+  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1.35; white-space: nowrap; }
   .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
   .sdot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .sdot.err { background: var(--err); box-shadow: 0 0 6px var(--err); }
@@ -307,7 +308,7 @@
     border: 1px solid var(--inner-border); border-radius: 999px;
     box-shadow: inset 0 1px 0 var(--inner-spec);
     height: var(--ctrl-h); padding: 0 13px;
-    font-size: 12px; font-family: var(--font-sans); font-weight: 550; line-height: 1;
+    font-size: 12px; font-family: var(--font-sans); font-weight: 550; line-height: 1.35;
     cursor: pointer; text-decoration: none;
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     transition: transform 0.22s var(--spring-pill), background-color 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
@@ -315,7 +316,25 @@
   .ctrl:hover { background: var(--glass-pill-hi); border-color: var(--inner-border-hi); transform: translate3d(0, -0.5px, 0); }
   .ctrl:active { transform: scale3d(0.96, 0.96, 1); }
   .ctrl:focus { outline: none; }
-  .ctrl:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .ctrl:focus-visible, .rate-pill:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .rate-pill {
+    position: relative;
+    width: 68px;
+    padding: 0 10px;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-val { line-height: 1.35; white-space: nowrap; }
+  .rate-chev { color: var(--text-2); flex-shrink: 0; }
+  .rate-native {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; border: 0;
+    opacity: 0; cursor: pointer;
+    appearance: none; -webkit-appearance: none;
+    font-size: 12px; font-family: var(--font-mono);
+  }
+  .rate-native option { background: var(--bg-base); color: var(--text-1); }
   select.ctrl {
     appearance: none;
     -webkit-appearance: none;
@@ -323,7 +342,7 @@
     display: inline-flex;
     align-items: center;
     padding: 0 26px 0 12px;
-    line-height: 1;
+    line-height: 1.35;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -338,7 +357,6 @@
   }
   select.ctrl::-ms-expand { display: none; }
   select.ctrl::picker-icon { display: none; content: ""; }
-  select.ctrl#sel-rate { min-width: 72px; }
   select.ctrl option { background: var(--bg-base); color: var(--text-1); }
   .ctrl-icon { width: var(--ctrl-h); padding: 0; font-size: 14px; }
   .ctrl-accent {
@@ -385,12 +403,12 @@
     margin-bottom: 16px;
   }
   .bento-2 .tile-hd { min-height: 34px; }
-  .tile-label { font-size: 13px; font-weight: 620; color: var(--text-2); letter-spacing: 0.01em; line-height: 1.2; }
+  .tile-label { font-size: 13px; font-weight: 620; color: var(--text-2); letter-spacing: 0.01em; line-height: 1.35; }
   .tile-chip {
     display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
     border-radius: 999px;
     font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    color: var(--text-2); line-height: 1; white-space: nowrap;
+    color: var(--text-2); line-height: 1.35; white-space: nowrap;
     background: var(--glass-pill); border: 1px solid var(--inner-border);
     box-shadow: inset 0 1px 0 var(--inner-spec);
   }
@@ -548,7 +566,7 @@
     position: relative; z-index: 1;
     border: none; background: transparent; color: var(--text-2);
     height: 26px; padding: 0 12px;
-    border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1;
+    border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.35;
     cursor: pointer; white-space: nowrap;
     transition: color 0.22s var(--ease-fluid);
   }
@@ -728,7 +746,7 @@
     background: var(--glass-pill); border: 1px solid var(--inner-border);
     box-shadow: inset 0 1px 0 var(--inner-spec);
     font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    color: var(--text-2); line-height: 1; white-space: nowrap;
+    color: var(--text-2); line-height: 1.35; white-space: nowrap;
   }
   .lq-list {
     display: flex; flex-direction: column; gap: 9px;
@@ -826,7 +844,7 @@
 
   .badge {
     display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
-    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600; line-height: 1;
+    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600; line-height: 1.35;
   }
   .badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-rim); }
   .badge.err { background: var(--err-soft); color: var(--err); border: 1px solid var(--err-rim); }
@@ -947,13 +965,17 @@
         <span class="svc-item"><i class="sdot"></i>New API</span>
       </div>
       <button class="ctrl ctrl-accent" id="btn-takeover" style="display:none" title="切回当前窗口刷新并自动暂停旧窗口">接管刷新</button>
-      <select class="ctrl" id="sel-rate" title="自动刷新">
-        <option value="500">0.5s</option>
-        <option value="2500">2.5s</option>
-        <option value="5000" selected>5s</option>
-        <option value="10000">10s</option>
-        <option value="0">暂停</option>
-      </select>
+      <span class="ctrl rate-pill" id="rate-pill" title="自动刷新">
+        <span class="rate-val" id="rate-val">5s</span>
+        <svg class="rate-chev" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6.25L8 10.25L12 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <select class="rate-native" id="sel-rate" aria-label="自动刷新间隔">
+          <option value="500">0.5s</option>
+          <option value="2500">2.5s</option>
+          <option value="5000" selected>5s</option>
+          <option value="10000">10s</option>
+          <option value="0">暂停</option>
+        </select>
+      </span>
       <button class="ctrl ctrl-icon" id="btn-theme" title="切换明暗液态玻璃">☀︎</button>
       <a class="ctrl ctrl-accent" id="link-newapi" href="#" onclick="this.href=location.protocol+'//'+location.hostname+':3000'" target="_blank" rel="noopener"><span>New API</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11L11 5M6.25 5H11V9.75" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
@@ -2429,7 +2451,13 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-$("sel-rate").addEventListener("change", resetTimer);
+function syncRateLabel() {
+  const sel = $("sel-rate");
+  const lbl = $("rate-val");
+  if (sel && lbl) lbl.textContent = sel.options[sel.selectedIndex]?.text || "5s";
+}
+$("sel-rate").addEventListener("change", () => { syncRateLabel(); resetTimer(); });
+syncRateLabel();
 $("btn-theme").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
