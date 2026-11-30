@@ -8,81 +8,160 @@
   :root {
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
     --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --radius-tile: 22px;
-    --radius-sm: 12px;
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Dark Smoked Glass (Default) */
-    --bg-base: #0b0d12;
+    /* Unified Geometric System */
+    --rail-x: 24px;
+    --tile-py: 22px;
+    --grid-gap: 20px;
+    --radius-outer: 24px;
+    --radius-inner: 15px;
+    --radius-sm: 11px;
+    --ctrl-h: 32px;
+
+    /* High-FPS Motion Curves (Compositor-Only) */
+    --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring-pill: cubic-bezier(0.30, 1.18, 0.38, 1);
+    --spring-bar: cubic-bezier(0.18, 0.94, 0.28, 1);
+
+    /* Dark Obsidian Liquid Glass */
+    --bg-base: #060910;
     --bg-mesh:
-      radial-gradient(62% 52% at 8% 4%, rgba(56, 130, 246, 0.22) 0%, rgba(56, 130, 246, 0) 70%),
-      radial-gradient(50% 48% at 92% 24%, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 72%),
-      radial-gradient(56% 50% at 48% 96%, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0) 72%);
-    --glass: rgba(22, 26, 36, 0.62);
-    --glass-tall: rgba(20, 24, 34, 0.78);
-    --glass-hover: rgba(28, 33, 46, 0.74);
-    --glass-inner: rgba(255, 255, 255, 0.045);
-    --glass-border: rgba(255, 255, 255, 0.10);
-    --glass-border-hi: rgba(255, 255, 255, 0.18);
-    --glass-top: rgba(255, 255, 255, 0.13);
-    --shadow-tile: 0 14px 36px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
-    --shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.26);
+      radial-gradient(60% 50% at 10% 4%, rgba(56, 148, 255, 0.34) 0%, rgba(56, 148, 255, 0) 68%),
+      radial-gradient(54% 48% at 90% 16%, rgba(45, 212, 191, 0.24) 0%, rgba(45, 212, 191, 0) 70%),
+      radial-gradient(58% 52% at 50% 96%, rgba(139, 92, 246, 0.23) 0%, rgba(139, 92, 246, 0) 70%),
+      radial-gradient(44% 38% at 68% 54%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0) 72%);
 
-    --text-1: #f3f5f8;
-    --text-2: #9ba5b8;
-    --text-3: #647087;
-    --divider: rgba(255, 255, 255, 0.07);
-    --track: rgba(255, 255, 255, 0.08);
-    --scroll-thumb: rgba(255, 255, 255, 0.18);
-    --scroll-thumb-hi: rgba(255, 255, 255, 0.34);
+    --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.105) 0%, rgba(20, 27, 42, 0.54) 34%, rgba(12, 17, 28, 0.66) 100%);
+    --glass-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(16, 22, 35, 0.70) 100%);
+    --glass-tall-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.068) 0%, rgba(16, 22, 35, 0.78) 32%, rgba(12, 16, 27, 0.85) 100%);
+    --glass-inner: rgba(255, 255, 255, 0.042);
+    --glass-inner-hi: rgba(255, 255, 255, 0.078);
+    --glass-pill: rgba(255, 255, 255, 0.06);
+    --glass-pill-hi: rgba(255, 255, 255, 0.115);
+
+    /* Optical Specular Refraction Rims */
+    --rim-grad: linear-gradient(138deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(186, 230, 253, 0.18) 18%,
+      rgba(255, 255, 255, 0.06) 44%,
+      rgba(255, 255, 255, 0.03) 66%,
+      rgba(167, 243, 208, 0.16) 86%,
+      rgba(255, 255, 255, 0.28) 100%);
+    --rim-dock-grad: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.12) 48%,
+      rgba(255, 255, 255, 0.22) 100%);
+    --spec-top: rgba(255, 255, 255, 0.24);
+    --spec-bot: rgba(255, 255, 255, 0.05);
+    --inner-spec: rgba(255, 255, 255, 0.11);
+    --inner-border: rgba(255, 255, 255, 0.085);
+    --inner-border-hi: rgba(255, 255, 255, 0.18);
+    --caustic: rgba(186, 230, 253, 0.11);
+
+    --seg-track: rgba(6, 9, 15, 0.44);
+    --seg-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.10) 100%);
+    --seg-thumb-border: rgba(255, 255, 255, 0.30);
+    --seg-thumb-shadow: 0 4px 14px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+
+    --shadow-tile: 0 18px 42px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.24);
+    --shadow-dock: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+    --shadow-tip: 0 14px 34px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+    --text-1: #f5f7fb;
+    --text-2: #9eaac0;
+    --text-3: #68758f;
+    --divider: rgba(255, 255, 255, 0.08);
+    --track: rgba(255, 255, 255, 0.085);
+    --scroll-thumb: rgba(255, 255, 255, 0.20);
+    --scroll-thumb-hi: rgba(255, 255, 255, 0.38);
+    --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.25L8 10.25L12 6.25' stroke='%239eaac0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
     --ok: #34d399;
-    --ok-soft: rgba(52, 211, 153, 0.14);
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-rim: rgba(52, 211, 153, 0.34);
     --accent: #60a5fa;
-    --accent-soft: rgba(96, 165, 250, 0.16);
+    --accent-soft: rgba(96, 165, 250, 0.17);
+    --accent-rim: rgba(96, 165, 250, 0.38);
     --warn: #fbbf24;
-    --warn-soft: rgba(251, 191, 36, 0.15);
+    --warn-soft: rgba(251, 191, 36, 0.16);
+    --warn-rim: rgba(251, 191, 36, 0.36);
     --err: #f87171;
-    --err-soft: rgba(248, 113, 113, 0.16);
+    --err-soft: rgba(248, 113, 113, 0.17);
+    --err-rim: rgba(248, 113, 113, 0.36);
     --violet: #a78bfa;
+    --cyan: #38bdf8;
+    --tip-bg: rgba(15, 20, 32, 0.88);
   }
 
   [data-theme="light"] {
-    --bg-base: #e8eef6;
+    --bg-base: #dde7f4;
     --bg-mesh:
-      radial-gradient(62% 52% at 8% 4%, rgba(96, 165, 250, 0.30) 0%, rgba(96, 165, 250, 0) 70%),
-      radial-gradient(50% 48% at 92% 24%, rgba(52, 211, 153, 0.22) 0%, rgba(52, 211, 153, 0) 72%),
-      radial-gradient(56% 50% at 48% 96%, rgba(196, 181, 253, 0.26) 0%, rgba(196, 181, 253, 0) 72%);
-    --glass: rgba(255, 255, 255, 0.68);
-    --glass-tall: rgba(255, 255, 255, 0.80);
-    --glass-hover: rgba(255, 255, 255, 0.82);
-    --glass-inner: rgba(15, 23, 42, 0.04);
-    --glass-border: rgba(255, 255, 255, 0.72);
-    --glass-border-hi: rgba(255, 255, 255, 0.94);
-    --glass-top: rgba(255, 255, 255, 0.95);
-    --shadow-tile: 0 14px 34px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
-    --shadow-hover: 0 18px 42px rgba(15, 23, 42, 0.11), 0 4px 10px rgba(15, 23, 42, 0.06);
+      radial-gradient(58% 48% at 10% 4%, rgba(96, 165, 250, 0.38) 0%, rgba(96, 165, 250, 0) 68%),
+      radial-gradient(52% 46% at 90% 18%, rgba(45, 212, 191, 0.28) 0%, rgba(45, 212, 191, 0) 70%),
+      radial-gradient(56% 52% at 50% 96%, rgba(167, 139, 250, 0.30) 0%, rgba(167, 139, 250, 0) 70%),
+      radial-gradient(40% 34% at 72% 60%, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0) 72%);
+
+    --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.54) 44%, rgba(244, 249, 255, 0.64) 100%);
+    --glass-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(245, 250, 255, 0.68) 100%);
+    --glass-tall-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 251, 255, 0.76) 45%, rgba(242, 247, 255, 0.82) 100%);
+    --glass-inner: rgba(15, 23, 42, 0.036);
+    --glass-inner-hi: rgba(255, 255, 255, 0.62);
+    --glass-pill: rgba(255, 255, 255, 0.56);
+    --glass-pill-hi: rgba(255, 255, 255, 0.84);
+
+    --rim-grad: linear-gradient(138deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(255, 255, 255, 0.74) 24%,
+      rgba(148, 163, 184, 0.24) 54%,
+      rgba(255, 255, 255, 0.78) 84%,
+      rgba(255, 255, 255, 0.96) 100%);
+    --rim-dock-grad: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(148, 163, 184, 0.24) 55%,
+      rgba(255, 255, 255, 0.88) 100%);
+    --spec-top: rgba(255, 255, 255, 0.96);
+    --spec-bot: rgba(15, 23, 42, 0.05);
+    --inner-spec: rgba(255, 255, 255, 0.86);
+    --inner-border: rgba(15, 23, 42, 0.085);
+    --inner-border-hi: rgba(37, 99, 235, 0.24);
+    --caustic: rgba(255, 255, 255, 0.52);
+
+    --seg-track: rgba(15, 23, 42, 0.065);
+    --seg-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 248, 255, 0.84) 100%);
+    --seg-thumb-border: rgba(255, 255, 255, 0.96);
+    --seg-thumb-shadow: 0 4px 12px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 1);
+
+    --shadow-tile: 0 16px 38px rgba(15, 23, 42, 0.085), 0 2px 8px rgba(15, 23, 42, 0.045);
+    --shadow-dock: 0 14px 34px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-tip: 0 12px 28px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
     --text-1: #0f172a;
     --text-2: #475569;
-    --text-3: #8291a8;
-    --divider: rgba(15, 23, 42, 0.07);
-    --track: rgba(15, 23, 42, 0.08);
-    --scroll-thumb: rgba(15, 23, 42, 0.18);
-    --scroll-thumb-hi: rgba(15, 23, 42, 0.34);
+    --text-3: #7c8ca4;
+    --divider: rgba(15, 23, 42, 0.08);
+    --track: rgba(15, 23, 42, 0.085);
+    --scroll-thumb: rgba(15, 23, 42, 0.20);
+    --scroll-thumb-hi: rgba(15, 23, 42, 0.36);
+    --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.25L8 10.25L12 6.25' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
     --ok: #059669;
     --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-rim: rgba(5, 150, 105, 0.28);
     --accent: #2563eb;
     --accent-soft: rgba(37, 99, 235, 0.12);
+    --accent-rim: rgba(37, 99, 235, 0.28);
     --warn: #d97706;
     --warn-soft: rgba(217, 119, 6, 0.12);
+    --warn-rim: rgba(217, 119, 6, 0.28);
     --err: #dc2626;
     --err-soft: rgba(220, 38, 38, 0.12);
+    --err-rim: rgba(220, 38, 38, 0.28);
     --violet: #7c3aed;
+    --cyan: #0284c7;
+    --tip-bg: rgba(255, 255, 255, 0.92);
   }
 
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
   html { background: var(--bg-base); min-height: 100%; }
   body {
     margin: 0; padding: 0; min-height: 100vh;
@@ -94,11 +173,13 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
-  /* Single static GPU-cached ambient gradient layer (zero filter:blur, zero animation, compositor-scroll safe) */
+
+  /* Static GPU-Cached Optical Ambient Backdrop (Zero Scroll Repaints) */
   .bg-canvas {
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background-color: var(--bg-base);
     background-image: var(--bg-mesh);
+    transform: translateZ(0);
   }
 
   .stage {
@@ -107,142 +188,227 @@
     padding: 22px 22px 56px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--grid-gap);
   }
 
-  /* Glass Surface Base (Chromium-safe: crisp blur on compact tiles, solid-tinted frosted layer on tall drawers) */
-  .glass {
-    background: var(--glass);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-tile), inset 0 1px 0 var(--glass-top);
-    border-radius: var(--radius-tile);
+  /* Liquid Glass Core Material (Directional Specular Rim + Pointer Caustic) */
+  .glass, .glass-tall {
+    position: relative;
+    border-radius: var(--radius-outer);
     isolation: isolate;
-    transition: background 0.24s var(--ease), border-color 0.24s var(--ease), box-shadow 0.24s var(--ease);
+    contain: layout style;
+    box-shadow: var(--shadow-tile), inset 0 1px 0 var(--spec-top), inset 0 -1px 0 var(--spec-bot);
+    transition: transform 0.34s var(--ease-fluid);
+  }
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
   }
   .glass-tall {
-    background: var(--glass-tall);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-tile), inset 0 1px 0 var(--glass-top);
-    border-radius: var(--radius-tile);
-    transition: border-color 0.24s var(--ease), box-shadow 0.24s var(--ease);
-  }
-  .tile {
-    padding: 22px 24px;
-    min-width: 0;
-  }
-  .tile:hover {
-    background: var(--glass-hover);
-    border-color: var(--glass-border-hi);
-    box-shadow: var(--shadow-hover), inset 0 1px 0 var(--glass-top);
+    background: var(--glass-tall-bg);
   }
 
-  /* Floating Capsule Dock */
+  /* Prismatic 1px Directional Specular Rim */
+  .glass::before, .glass-tall::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--rim-grad);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Interactive Pointer Caustic Sheen (Opacity-Only Composited) */
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(360px circle at var(--gx, 50%) var(--gy, 0%), var(--caustic), transparent 68%);
+    opacity: 0;
+    transition: opacity 0.28s var(--ease-fluid);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glass:hover::after { opacity: 1; }
+  .glass > *, .glass-tall > * { position: relative; z-index: 1; }
+
+  .tile {
+    padding: var(--tile-py) var(--rail-x);
+    min-width: 0;
+  }
+
+  /* First-Paint Smooth Compositor Entrance */
+  @keyframes glassReveal {
+    from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.992); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  .reveal {
+    animation: glassReveal 0.52s var(--ease-fluid) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* Floating Liquid Capsule Dock (Aligned to Universal 24px Inner Rail) */
   .dock {
-    position: sticky; top: 14px; z-index: 30;
-    padding: 11px 16px;
+    position: sticky; top: 14px; z-index: 40;
+    padding: 10px var(--rail-x);
+    min-height: 54px;
     border-radius: 999px;
+    background: var(--glass-dock-bg);
+    box-shadow: var(--shadow-dock), inset 0 1px 0 var(--spec-top), inset 0 -1px 0 var(--spec-bot);
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .dock-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .dock::before { background: var(--rim-dock-grad); }
+  .dock-left { display: flex; align-items: center; gap: 12px; min-width: 0; height: var(--ctrl-h); }
   .status-orb {
     width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex-shrink: 0;
-    box-shadow: 0 0 12px var(--ok);
+    box-shadow: 0 0 12px var(--ok), inset 0 1px 1px rgba(255, 255, 255, 0.7);
   }
-  .status-orb.busy { background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: breathe 1.3s ease-in-out infinite; }
+  .status-orb.busy {
+    background: var(--accent);
+    box-shadow: 0 0 14px var(--accent), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    animation: orbBreathe 1.4s ease-in-out infinite;
+  }
   .status-orb.off { background: var(--err); box-shadow: 0 0 10px var(--err); }
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.38); opacity: 0.72; }
+  @keyframes orbBreathe {
+    0%, 100% { transform: scale3d(1, 1, 1); opacity: 1; }
+    50% { transform: scale3d(1.36, 1.36, 1); opacity: 0.72; }
   }
-  .node-title { font-weight: 650; font-size: 14.5px; letter-spacing: -0.01em; }
+  .node-title { font-weight: 680; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
   .node-state {
-    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42vw;
+    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); line-height: 1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
   }
   .dock-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .svc-dots {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 5px 12px; border-radius: 999px; background: var(--glass-inner);
-    border: 1px solid var(--divider); font-size: 12px; color: var(--text-2);
+    display: inline-flex; align-items: center; gap: 11px;
+    height: var(--ctrl-h); padding: 0 13px; border-radius: 999px;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    font-size: 12px; color: var(--text-2);
   }
-  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
-  .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
-  .sdot.ok { background: var(--ok); }
-  .sdot.err { background: var(--err); }
-  .sdot.warn { background: var(--warn); }
+  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1; white-space: nowrap; }
+  .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+  .sdot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .sdot.err { background: var(--err); box-shadow: 0 0 6px var(--err); }
+  .sdot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
 
+  /* Unified 32px Liquid Glass Controls */
   .ctrl {
     appearance: none; -webkit-appearance: none;
-    background: var(--glass-inner); color: var(--text-1);
-    border: 1px solid var(--divider); border-radius: 999px;
-    height: 30px; padding: 0 12px;
-    font-size: 12px; font-family: var(--font-sans); font-weight: 500; line-height: 1;
+    background: var(--glass-pill); color: var(--text-1);
+    border: 1px solid var(--inner-border); border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    height: var(--ctrl-h); padding: 0 13px;
+    font-size: 12px; font-family: var(--font-sans); font-weight: 550; line-height: 1;
     cursor: pointer; text-decoration: none;
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    transition: transform 0.22s var(--spring-pill), background-color 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
   }
-  .ctrl:hover { background: var(--glass-hover); border-color: var(--glass-border-hi); }
+  .ctrl:hover { background: var(--glass-pill-hi); border-color: var(--inner-border-hi); transform: translate3d(0, -0.5px, 0); }
+  .ctrl:active { transform: scale3d(0.96, 0.96, 1); }
   .ctrl:focus { outline: none; }
   .ctrl:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
   select.ctrl {
-    display: inline-block;
-    text-align: center;
-    text-align-last: center;
-    padding: 0 13px;
-    line-height: normal;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 26px 0 12px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    text-align-last: left;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    background-image: var(--select-chev);
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 11px 11px;
   }
-  select.ctrl#sel-rate { min-width: 60px; padding: 0 10px; }
-  select.ctrl option { background: var(--bg-base); color: var(--text-1); text-align: center; }
-  .ctrl-icon { width: 30px; padding: 0; font-size: 13.5px; }
-  .ctrl-accent { color: var(--accent); border-color: rgba(96, 165, 250, 0.3); background: var(--accent-soft); }
+  select.ctrl::-ms-expand { display: none; }
+  select.ctrl::picker-icon { display: none; content: ""; }
+  select.ctrl#sel-rate { min-width: 72px; }
+  select.ctrl option { background: var(--bg-base); color: var(--text-1); }
+  .ctrl-icon { width: var(--ctrl-h); padding: 0; font-size: 14px; }
+  .ctrl-accent {
+    color: var(--accent);
+    border-color: var(--accent-rim);
+    background: var(--accent-soft);
+  }
+  .ctrl-accent:hover { background: rgba(96, 165, 250, 0.24); border-color: var(--accent); }
   .ctrl svg { display: block; flex-shrink: 0; }
 
-  /* Bento Grids */
-  .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+  /* Master Symmetric Bento Grids */
+  .bento-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--grid-gap);
+    align-items: stretch;
+  }
   .bento-3 > .tile { display: flex; flex-direction: column; }
   .bento-3 .tile-upper {
     flex: 1;
     display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
   }
-  .bento-2 { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-  .bento-2 .tile-hd { min-height: 34px; }
+  .bento-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: var(--grid-gap);
+    align-items: stretch;
+  }
   @media (max-width: 1040px) {
     .bento-3 { grid-template-columns: 1fr; }
     .bento-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
-    .stage { padding: 14px 12px 44px; gap: 14px; }
-    .tile { padding: 18px; }
-    .dock { border-radius: 20px; padding: 12px 14px; }
+    :root { --rail-x: 18px; --tile-py: 18px; --grid-gap: 14px; }
+    .stage { padding: 14px 12px 44px; }
+    .dock { border-radius: 22px; padding: 10px 16px; }
     .node-state { max-width: 72vw; }
   }
 
-  /* Tile Typography */
+  /* Tile Typography & Unified Header Heights */
   .tile-hd {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 28px;
     margin-bottom: 16px;
   }
-  .tile-label { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
+  .bento-2 .tile-hd { min-height: 34px; }
+  .tile-label { font-size: 13px; font-weight: 620; color: var(--text-2); letter-spacing: 0.01em; line-height: 1.2; }
   .tile-chip {
-    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
-    padding: 3px 9px; border-radius: 999px; background: var(--glass-inner); border: 1px solid var(--divider);
+    display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    color: var(--text-2); line-height: 1; white-space: nowrap;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
   }
-  .tile-chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
-  .tile-chip.busy { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-  .tile-chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+  .tile-chip.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-rim); }
+  .tile-chip.busy { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-rim); }
+  .tile-chip.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
 
   .hero-num {
-    font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;
+    font-size: 40px; font-weight: 720; letter-spacing: -0.03em; line-height: 1.05;
     font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   }
-  .hero-unit { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 6px; letter-spacing: 0; }
+  .hero-unit { font-size: 14px; font-weight: 520; color: var(--text-2); margin-left: 6px; letter-spacing: 0; }
   .hero-sub {
     font-size: 12.5px; color: var(--text-2); margin-top: 6px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
+  /* Symmetrical Bottom Stat Row (Bento 3: Fixed 68px, Centered Vertically, L/C/R Flush) */
   .stat-row {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
     margin-top: 16px; padding: 14px 0 4px; border-top: 1px solid var(--divider);
@@ -258,37 +424,81 @@
   .bento-3 > .tile > .stat-row .stat-cell:nth-child(2) { text-align: center; }
   .bento-3 > .tile > .stat-row .stat-cell:last-child { text-align: right; }
   .stat-cell .k { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
-  .stat-cell .v { font-size: 15px; font-weight: 650; font-family: var(--font-mono); margin-top: 3px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .stat-cell .v {
+    font-size: 15px; font-weight: 660; font-family: var(--font-mono);
+    margin-top: 3px; line-height: 1.35; font-variant-numeric: tabular-nums;
+  }
 
-  /* Live Progress Strip inside Hero Tile (always rendered to keep card height rock-solid) */
+  /* Live Progress Capsule inside Hero Tile (Always Present, Stable Geometry) */
   .live-progress {
-    padding: 10px 12px; border-radius: var(--radius-sm);
-    background: var(--glass-inner); border: 1px solid var(--divider);
+    padding: 10px 13px; border-radius: var(--radius-sm);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
     color: var(--text-3);
-    transition: background 0.24s var(--ease), border-color 0.24s var(--ease), color 0.24s var(--ease);
+    transition: background-color 0.28s var(--ease-fluid), border-color 0.28s var(--ease-fluid), color 0.28s var(--ease-fluid);
   }
   .live-progress.active {
-    background: var(--accent-soft); border-color: rgba(96, 165, 250, 0.25);
+    background: var(--accent-soft);
+    border-color: var(--accent-rim);
     color: var(--text-1);
   }
   .live-progress-top {
     display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
     font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    margin-bottom: 6px;
+    margin-bottom: 7px;
   }
   .live-progress-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Bars */
-  .bar-track { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.55s var(--ease); }
+  /* 120fps Compositor-Only Liquid Progress Bars (transform: scaleX) */
+  .bar-track {
+    position: relative;
+    height: 6px; border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+  }
+  .bar-fill {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    transform: scaleX(var(--p, 0));
+    transition: transform 0.56s var(--spring-bar);
+    will-change: transform;
+  }
+  .bar-fill::after {
+    content: "";
+    position: absolute; inset: 0 0 50% 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+    border-radius: 999px 999px 0 0;
+    pointer-events: none;
+  }
+  .live-progress.active .bar-track::after {
+    content: "";
+    position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+    transform: translate3d(-120%, 0, 0);
+    animation: liquidSweep 2.1s var(--ease-fluid) infinite;
+    pointer-events: none;
+  }
+  @keyframes liquidSweep {
+    0% { transform: translate3d(-120%, 0, 0); }
+    100% { transform: translate3d(340%, 0, 0); }
+  }
 
-  /* Dual GPU Compact Blocks */
+  /* Dual GPU Symmetric 2x2 Crystal Wells */
   .gpu-stack { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
   .gpu-box {
-    padding: 12px 15px; border-radius: 15px; background: var(--glass-inner); border: 1px solid var(--divider);
+    flex: 1;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 13px 15px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    transition: background-color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
   }
+  .gpu-box:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
   .gpu-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; gap: 8px; }
-  .gpu-name { font-weight: 650; font-size: 13.5px; }
+  .gpu-name { font-weight: 660; font-size: 13.5px; }
   .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
   .gpu-nums {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -300,31 +510,57 @@
     display: flex; align-items: baseline; justify-content: space-between;
     gap: 6px; white-space: nowrap; min-width: 0;
   }
-  .gpu-kv .k { color: var(--text-2); }
-  .gpu-kv .v { color: var(--text-2); }
-  .gpu-nums strong { color: var(--text-1); font-weight: 600; }
+  .gpu-kv .k, .gpu-kv .v { color: var(--text-2); }
+  .gpu-nums strong { color: var(--text-1); font-weight: 620; }
 
   /* Memory & Cache Stack */
   .meter-stack { display: flex; flex-direction: column; gap: 15px; }
-  .meter-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 12.5px; }
+  .meter-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; font-size: 12.5px; }
   .meter-hd .lbl { color: var(--text-2); }
-  .meter-hd .val { font-family: var(--font-mono); font-weight: 600; }
+  .meter-hd .val { font-family: var(--font-mono); font-weight: 620; font-variant-numeric: tabular-nums; }
 
-  /* Segmented Control */
+  /* Liquid Sliding Segmented Control (Real Floating Glass Thumb) */
   .seg {
-    display: inline-flex; padding: 3px; border-radius: 999px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
+    position: relative;
+    display: inline-flex; align-items: center;
+    padding: 3px; border-radius: 999px;
+    background: var(--seg-track);
+    border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
+    isolation: isolate;
   }
+  .seg-thumb {
+    position: absolute; top: 3px; bottom: 3px; left: 0;
+    border-radius: 999px;
+    background: var(--seg-thumb-bg);
+    border: 1px solid var(--seg-thumb-border);
+    box-shadow: var(--seg-thumb-shadow);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.36s var(--spring-pill), width 0.34s var(--spring-pill), opacity 0.2s var(--ease-fluid);
+    will-change: transform, width;
+  }
+  .seg-thumb.ready { opacity: 1; }
+  .seg-thumb.no-anim { transition: none !important; }
   .seg button {
-    border: none; background: transparent; color: var(--text-2); padding: 4px 11px;
-    border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: background 0.2s var(--ease), color 0.2s var(--ease);
+    position: relative; z-index: 1;
+    border: none; background: transparent; color: var(--text-2);
+    height: 26px; padding: 0 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1;
+    cursor: pointer; white-space: nowrap;
+    transition: color 0.22s var(--ease-fluid);
   }
-  .seg button.active { background: var(--glass-hover); color: var(--text-1); box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+  .seg button:hover { color: var(--text-1); }
+  .seg button.active { color: var(--text-1); }
+  .seg button:focus { outline: none; }
+  .seg button:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
-  /* Chart */
+  /* Row 2 Chart & Active Devices (Height Locked + Zero Void) */
   .tile-flex { display: flex; flex-direction: column; min-height: 0; }
   .tile-flex .chart-wrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; }
+  .chart-stage-wrap { position: relative; width: 100%; }
   .chart-stage { width: 100%; }
   .chart-stage svg { width: 100%; height: auto; display: block; overflow: visible; }
   .sub-hd {
@@ -333,17 +569,20 @@
   }
   .chart-legend {
     display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
-    font-size: 11.5px; color: var(--text-2); font-family: var(--font-mono);
+    font-size: 11.5px; color: var(--text-2); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   }
   .leg-pill {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 9px; border-radius: 999px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-    cursor: pointer; user-select: none; transition: opacity 0.2s, border-color 0.2s;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    cursor: pointer; user-select: none;
+    transition: opacity 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid), transform 0.22s var(--spring-pill);
   }
-  .leg-pill:hover { border-color: var(--glass-border-hi); }
+  .leg-pill:hover { border-color: var(--inner-border-hi); transform: translate3d(0, -0.5px, 0); }
   .leg-pill.off { opacity: 0.36; text-decoration: line-through; }
-  .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .leg-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
   .chart-foot-grid {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
     margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--divider);
@@ -352,12 +591,37 @@
   .chart-foot-grid > div:nth-child(2) { text-align: center; }
   .chart-foot-grid > div:last-child { text-align: right; }
   .chart-foot-grid .k { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
-  .chart-foot-grid .v { font-size: 14.5px; font-weight: 650; font-family: var(--font-mono); font-variant-numeric: tabular-nums; margin-top: 3px; line-height: 1.35; }
-
-  /* Device Usage Bars (height-synced to left chart card on desktop, clean internal scroll) */
-  .dev-list-wrap {
-    flex: 1; min-height: 0; position: relative;
+  .chart-foot-grid .v {
+    font-size: 14.5px; font-weight: 660; font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums; margin-top: 3px; line-height: 1.35;
   }
+
+  /* Interactive Chart Columns & Shared Liquid Glass Tooltip */
+  .bar-col, .pw-col { cursor: pointer; }
+  .bar-rect, .pw-bar { transition: opacity 0.16s var(--ease-fluid), filter 0.16s var(--ease-fluid); }
+  .bar-col:hover .bar-rect, .pw-col:hover .pw-bar { filter: brightness(1.24); }
+  .chart-tip {
+    position: absolute; z-index: 20; pointer-events: none;
+    padding: 7px 11px; border-radius: 11px;
+    background: var(--tip-bg); color: var(--text-1);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid var(--inner-border-hi);
+    box-shadow: var(--shadow-tip);
+    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform: translate3d(-50%, -118%, 0) scale(0.96);
+    opacity: 0;
+    transition: opacity 0.14s var(--ease-fluid), transform 0.14s var(--ease-fluid);
+    will-change: transform, opacity;
+  }
+  .chart-tip.show {
+    opacity: 1;
+    transform: translate3d(-50%, -118%, 0) scale(1);
+  }
+
+  /* Active Devices (Height Synced to Left Chart + Razor-Thin Gutter Scrollbar) */
+  .dev-list-wrap { flex: 1; min-height: 0; position: relative; }
   .dev-list {
     position: absolute; inset: 0;
     overflow-y: auto; overflow-x: hidden;
@@ -369,16 +633,10 @@
       scrollbar-color: var(--scroll-thumb) transparent;
     }
   }
-  .dev-list.is-scrollable {
-    right: -10px;
-    padding-right: 6px;
-  }
+  .dev-list.is-scrollable { right: -10px; padding-right: 6px; }
   .dev-list::-webkit-scrollbar { width: 4px; }
   .dev-list::-webkit-scrollbar-track { background: transparent; }
-  .dev-list::-webkit-scrollbar-thumb {
-    background: var(--scroll-thumb);
-    border-radius: 999px;
-  }
+  .dev-list::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
   .dev-list::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hi); }
   .dev-list.fade-bottom {
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 24px), transparent 100%);
@@ -399,56 +657,148 @@
   }
   .dev-item {
     flex-shrink: 0;
-    padding: 9px 14px; border-radius: 14px; background: var(--glass-inner); border: 1px solid var(--divider);
-    transition: background 0.2s var(--ease);
+    padding: 9px 14px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    transition: background-color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
   }
-  .dev-item:hover { background: var(--glass-hover); }
+  .dev-item:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
   .dev-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
-  .dev-name { font-weight: 650; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
-  .dev-ago { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
+  .dev-name { font-weight: 660; font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .dev-ago { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
   .dev-meta {
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    font-size: 12px; color: var(--text-2); font-family: var(--font-mono); margin-top: 6px;
+    font-size: 12px; color: var(--text-2); font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums; margin-top: 6px;
   }
 
-  /* Collapsible Floating Sections (<details>) */
-  details.drawer {
-    overflow: hidden;
+  /* Cooling / Fan Strip (Aligned to Universal 24px Inner Rail & 20px Gap) */
+  .fan-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gap);
+    padding: 16px var(--rail-x);
   }
+  @media (max-width: 900px) {
+    .fan-strip { grid-template-columns: 1fr; gap: 12px; }
+  }
+  .fan-cell {
+    display: flex; align-items: center; gap: 14px;
+    padding: 11px 14px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    min-width: 0;
+    transition: background-color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
+  }
+  .fan-cell:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
+  .fan-icon-wrap {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+  }
+  .fan-svg { width: 30px; height: 30px; display: block; }
+  .fan-blades {
+    transform-origin: 16px 16px;
+    animation: fanSpin var(--spin-dur, 1.2s) linear infinite;
+    will-change: transform;
+  }
+  .fan-blades.stopped { animation-play-state: paused; }
+  @keyframes fanSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .fan-info { min-width: 0; flex: 1; }
+  .fan-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .fan-label { font-size: 13px; font-weight: 660; }
+  .fan-speed { font-size: 13px; font-weight: 660; font-family: var(--font-mono); color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fan-temp {
+    margin-top: 3px; font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Live Concurrency Slots & Queue Panel (Aligned to Universal 24px Inner Rail) */
+  .lq-tile { padding: 16px var(--rail-x); }
+  .lq-hd {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 28px;
+  }
+  .lq-hd-left, .lq-hd-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lq-slot-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    color: var(--text-2); line-height: 1; white-space: nowrap;
+  }
+  .lq-list {
+    display: flex; flex-direction: column; gap: 9px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider);
+  }
+  .lq-row {
+    display: grid;
+    grid-template-columns: 108px minmax(110px, 0.95fr) minmax(210px, 1.8fr) 108px 148px;
+    align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+  }
+  .lq-row.is-queued { border-color: var(--warn-rim); background: var(--warn-soft); }
+  .lq-row.is-running { border-color: var(--accent-rim); }
+  @media (max-width: 920px) {
+    .lq-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .lq-ctx-col { grid-column: 1 / -1; }
+  }
+  .lq-lane-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .lq-reqid { font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3); }
+  .lq-user-col, .lq-ctx-col { min-width: 0; }
+  .lq-user { font-size: 13.5px; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lq-app { font-size: 11px; font-family: var(--font-mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .lq-phase { font-size: 12.5px; font-weight: 620; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lq-ctx-meta { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lq-time-col, .lq-spd-col { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lq-big { font-size: 14.5px; font-weight: 680; }
+  .lq-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; white-space: nowrap; }
+
+  /* Collapsible Floating Glass Drawers (<details>) */
+  details.drawer { overflow: hidden; }
   details.drawer > summary {
     list-style: none;
     cursor: pointer;
-    padding: 18px 24px;
+    padding: 17px var(--rail-x);
+    min-height: 64px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     user-select: none;
   }
   details.drawer > summary::-webkit-details-marker { display: none; }
   .drawer-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
-  .drawer-title { font-size: 14px; font-weight: 650; }
-  .drawer-summary { font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); }
+  .drawer-title { font-size: 14px; font-weight: 660; line-height: 1.25; }
+  .drawer-summary { font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .chev {
-    width: 28px; height: 28px; border-radius: 50%;
+    width: 30px; height: 30px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    background: var(--glass-inner); border: 1px solid var(--divider); color: var(--text-2);
-    transition: transform 0.28s var(--ease), background 0.2s, color 0.2s;
+    background: var(--glass-pill); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    color: var(--text-2);
+    transition: transform 0.34s var(--spring-pill), background-color 0.2s var(--ease-fluid), color 0.2s var(--ease-fluid);
+    will-change: transform;
   }
   .chev svg { width: 14px; height: 14px; display: block; }
-  details.drawer > summary:hover .chev { background: var(--glass-hover); color: var(--text-1); }
+  details.drawer > summary:hover .chev { background: var(--glass-pill-hi); color: var(--text-1); }
   details.drawer[open] > summary .chev { transform: rotate(180deg); }
   .drawer-body {
-    padding: 0 24px 22px;
+    padding: 0 var(--rail-x) var(--tile-py);
     border-top: 1px solid var(--divider);
-    animation: fadeSlide 0.25s var(--ease);
+    animation: fadeSlide 0.28s var(--ease-fluid);
   }
   @keyframes fadeSlide {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translate3d(0, -6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  /* Clean Spacious Table */
+  /* Flush-Aligned Data Table (Left & Right Edges Locked to 24px Rail) */
   .toolbar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 14px 0 12px;
+    gap: 10px; padding: 16px 0 12px;
   }
   .tbl-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -460,8 +810,12 @@
     padding: 11px 10px; border-bottom: 1px solid var(--divider);
     white-space: nowrap; vertical-align: middle;
   }
+  th:first-child, td:first-child { padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; text-align: right; }
   tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background-color 0.16s var(--ease-fluid); }
   tbody tr:hover td { background: var(--glass-inner); }
+
   .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .c-ok { color: var(--ok); }
   .c-accent { color: var(--accent); }
@@ -471,217 +825,116 @@
   .c-dim { color: var(--text-3); }
 
   .badge {
-    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
-    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600;
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600; line-height: 1;
   }
-  .badge.ok { background: var(--ok-soft); color: var(--ok); }
-  .badge.err { background: var(--err-soft); color: var(--err); }
-  .badge.dim { background: var(--glass-inner); color: var(--text-2); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-rim); }
+  .badge.err { background: var(--err-soft); color: var(--err); border: 1px solid var(--err-rim); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-rim); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-rim); }
+  .badge.dim { background: var(--glass-pill); color: var(--text-2); border: 1px solid var(--inner-border); }
 
-  /* Cooling / Fan Strip (Upper UI) */
-  .fan-strip {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
-    padding: 14px 20px;
-  }
-  @media (max-width: 900px) {
-    .fan-strip { grid-template-columns: 1fr; gap: 12px; }
-  }
-  .fan-cell {
-    display: flex; align-items: center; gap: 14px;
-    padding: 10px 14px; border-radius: 15px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-    min-width: 0;
-  }
-  .fan-icon-wrap {
-    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
-    display: grid; place-items: center;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-  }
-  .fan-svg { width: 30px; height: 30px; display: block; }
-  .fan-blades {
-    transform-origin: 16px 16px;
-    animation: fanSpin var(--spin-dur, 1.2s) linear infinite;
-  }
-  .fan-blades.stopped { animation-play-state: paused; }
-  @keyframes fanSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  .fan-info { min-width: 0; flex: 1; }
-  .fan-top {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  }
-  .fan-label { font-size: 13px; font-weight: 650; }
-  .fan-speed { font-size: 13px; font-weight: 650; font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
-  .fan-temp {
-    margin-top: 3px; font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-
-  /* Live Concurrency Slots & Queue Panel */
-  .lq-tile { padding: 15px 22px; }
-  .lq-hd {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .lq-hd-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .lq-hd-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .lq-slot-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 10px; border-radius: 999px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
-  }
-  .lq-list {
-    display: flex; flex-direction: column; gap: 9px;
-    margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--divider);
-  }
-  .lq-row {
-    display: grid;
-    grid-template-columns: 108px minmax(110px, 0.95fr) minmax(210px, 1.8fr) 108px 148px;
-    align-items: center; gap: 12px;
-    padding: 11px 14px; border-radius: 14px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-  }
-  .lq-row.is-queued { border-color: rgba(251, 191, 36, 0.30); background: var(--warn-soft); }
-  .lq-row.is-running { border-color: rgba(96, 165, 250, 0.22); }
-  @media (max-width: 920px) {
-    .lq-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-    .lq-ctx-col { grid-column: 1 / -1; }
-  }
-  .lq-lane-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-  .lq-reqid { font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3); }
-  .lq-user-col { min-width: 0; }
-  .lq-user {
-    font-size: 13.5px; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .lq-app {
-    font-size: 11px; font-family: var(--font-mono); color: var(--text-3);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
-  }
-  .lq-ctx-col { min-width: 0; }
-  .lq-phase {
-    font-size: 12.5px; font-weight: 600; color: var(--text-1);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .lq-ctx-meta {
-    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2); margin-top: 2px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .lq-time-col, .lq-spd-col { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .lq-big { font-size: 14.5px; font-weight: 680; }
-  .lq-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; white-space: nowrap; }
-  .badge.accent { background: var(--accent-soft); color: var(--accent); }
-  .badge.warn { background: var(--warn-soft); color: var(--warn); }
-
-  /* Peer Cards & Spec Chips */
-  .peers-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-    gap: 12px; padding-top: 16px;
-  }
-  .peer-card {
-    position: relative;
-    padding: 14px 14px 12px; border-radius: 16px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    min-width: 0;
-  }
-  .peer-status-pin {
-    position: absolute; top: 10px; right: 10px;
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .peer-os-pin {
-    position: absolute; top: 12px; left: 12px;
-    font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3);
-    text-transform: uppercase; letter-spacing: 0.4px;
-  }
-  .peer-name-center {
-    margin-top: 20px;
-    width: 100%; max-width: 100%; padding: 0 4px;
-    text-align: center; font-size: 14px; font-weight: 650;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .peer-params {
-    width: 100%; padding: 7px 10px; border-radius: 10px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
-    text-align: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
-    display: flex; flex-direction: column; gap: 2px;
-  }
-  .specs-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px; padding-top: 16px;
-  }
-  @media (max-width: 960px) { .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 540px) { .specs-grid { grid-template-columns: 1fr; } }
-  .spec-item {
-    padding: 11px 13px; border-radius: 13px; background: var(--glass-inner); border: 1px solid var(--divider);
-  }
-  .spec-item .k { font-size: 11px; color: var(--text-3); }
-  .spec-item .v { font-size: 13.5px; font-weight: 600; font-family: var(--font-mono); margin-top: 2px; }
-
-  /* Power & Energy Metering Drawer */
+  /* Uniform 4-Column Grids Inside Drawers (Power KPIs, Peers, Specs) */
   .power-kpi-grid {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px; padding-top: 16px;
+    gap: 14px; padding-top: 16px; align-items: stretch;
   }
   .power-kpi-grid.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   @media (max-width: 1040px) {
     .power-kpi-grid, .power-kpi-grid.cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .power-kpi {
-    padding: 12px 14px; border-radius: 14px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
+    padding: 13px 15px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    transition: background-color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
   }
+  .power-kpi:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
   .power-kpi .k { font-size: 11.5px; color: var(--text-3); }
   .power-kpi .v {
     font-size: 17px; font-weight: 680; font-family: var(--font-mono);
     margin-top: 4px; font-variant-numeric: tabular-nums;
   }
-  .power-kpi .sub {
-    font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 2px;
-  }
+  .power-kpi .sub { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 2px; }
+
   .power-chart-panel {
-    margin-top: 14px; padding: 14px 16px 12px; border-radius: 16px;
-    background: var(--glass-inner); border: 1px solid var(--divider);
+    margin-top: 14px; padding: 15px 18px 14px; border-radius: 17px;
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
   }
   .power-chart-hd {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px;
+    gap: 10px; margin-bottom: 12px; min-height: 34px;
   }
   .power-chart-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .power-chart-sub { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
-  .power-stage-wrap { position: relative; width: 100%; }
-  .pw-col { cursor: pointer; }
-  .pw-bar { transition: filter 0.14s var(--ease); }
-  .pw-col:hover .pw-bar { filter: brightness(1.24); }
-  .pw-tip {
-    position: absolute; z-index: 10; pointer-events: none;
-    padding: 6px 10px; border-radius: 10px;
-    background: var(--glass-tall); color: var(--text-1);
-    border: 1px solid var(--glass-border-hi);
-    box-shadow: var(--shadow-hover);
-    font-size: 11.5px; font-family: var(--font-mono); white-space: nowrap;
-    transform: translate(-50%, -115%);
-    opacity: 0; transition: opacity 0.12s var(--ease);
-  }
-  .pw-tip.show { opacity: 1; }
-  .pw-empty {
-    padding: 36px 0; text-align: center; color: var(--text-3); font-size: 12.5px;
-  }
-  .power-note {
-    margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--text-3);
-  }
+  .pw-empty { padding: 36px 0; text-align: center; color: var(--text-3); font-size: 12.5px; }
+  .power-note { margin-top: 12px; font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
 
-  .show-more-wrap { display: flex; justify-content: center; padding-top: 12px; }
-  .foot {
-    text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px;
+  .peers-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px; padding-top: 16px; align-items: stretch;
+  }
+  .specs-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px; padding-top: 16px; align-items: stretch;
+  }
+  @media (max-width: 1040px) {
+    .peers-grid, .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .peers-grid, .specs-grid { grid-template-columns: 1fr; }
+  }
+  .peer-card {
+    position: relative;
+    padding: 14px 14px 12px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
+    min-width: 0;
+    transition: background-color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
+  }
+  .peer-card:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
+  .peer-status-pin { position: absolute; top: 10px; right: 10px; white-space: nowrap; flex-shrink: 0; }
+  .peer-os-pin {
+    position: absolute; top: 13px; left: 12px;
+    font-size: 10.5px; font-family: var(--font-mono); color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .peer-name-center {
+    margin-top: 22px; width: 100%; padding: 0 4px;
+    text-align: center; font-size: 14px; font-weight: 660;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .peer-params {
+    width: 100%; padding: 8px 10px; border-radius: 10px;
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    text-align: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
+    display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums;
+  }
+  .spec-item {
+    padding: 12px 14px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .spec-item .k { font-size: 11px; color: var(--text-3); }
+  .spec-item .v { font-size: 13.5px; font-weight: 620; font-family: var(--font-mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .show-more-wrap { display: flex; justify-content: center; padding-top: 14px; }
+  .foot { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px; letter-spacing: 0.01em; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .status-orb.busy, .fan-blades, .live-progress.active .bar-track::after { animation: none !important; }
+    .seg-thumb, .bar-fill, .ctrl, .chev, .glass::after { transition-duration: 0.01ms !important; }
   }
 </style>
 </head>
 <body>
 <div class="bg-canvas" aria-hidden="true"></div>
 <div class="stage">
-  <!-- Floating Capsule Dock -->
-  <header class="glass dock">
+  <!-- Floating Liquid Capsule Dock -->
+  <header class="glass dock reveal" style="--d:0ms">
     <div class="dock-left">
       <span class="status-orb" id="dock-orb"></span>
       <span class="node-title">x99 · Qwen3.8</span>
@@ -701,15 +954,15 @@
         <option value="10000">10s</option>
         <option value="0">暂停</option>
       </select>
-      <button class="ctrl ctrl-icon" id="btn-theme" title="切换明暗磨砂">☀︎</button>
+      <button class="ctrl ctrl-icon" id="btn-theme" title="切换明暗液态玻璃">☀︎</button>
       <a class="ctrl ctrl-accent" id="link-newapi" href="#" onclick="this.href=location.protocol+'//'+location.hostname+':3000'" target="_blank" rel="noopener"><span>New API</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11L11 5M6.25 5H11V9.75" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
   </header>
 
-  <!-- Row 1: 3 Spacious Floating Hero Tiles -->
+  <!-- Row 1: 3 Symmetric Floating Liquid Glass Hero Tiles -->
   <section class="bento-3">
     <!-- Tile 1: Inference Speed & Traffic -->
-    <div class="glass tile">
+    <div class="glass tile reveal" style="--d:40ms">
       <div class="tile-hd">
         <span class="tile-label">推理吞吐</span>
         <span class="tile-chip ok" id="hero-chip">就绪</span>
@@ -727,7 +980,7 @@
             <span id="live-phase-txt">空闲 · 等待请求</span>
             <span id="live-prog-txt">0/2 槽活跃</span>
           </div>
-          <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="width:0%;background:var(--accent)"></div></div>
+          <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="--p:0;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>
         </div>
       </div>
 
@@ -748,7 +1001,7 @@
     </div>
 
     <!-- Tile 2: Dual MI50 GPUs -->
-    <div class="glass tile">
+    <div class="glass tile reveal" style="--d:80ms">
       <div class="tile-hd">
         <span class="tile-label">双 MI50 显卡</span>
         <span class="tile-chip" id="gpu-chip">32 GiB HBM2</span>
@@ -757,7 +1010,7 @@
     </div>
 
     <!-- Tile 3: Host Memory & Prefix Cache -->
-    <div class="glass tile">
+    <div class="glass tile reveal" style="--d:120ms">
       <div class="tile-hd">
         <span class="tile-label">内存与缓存水位</span>
         <span class="tile-chip" id="sys-chip">—</span>
@@ -768,21 +1021,21 @@
             <span class="lbl">宿主机内存</span>
             <span class="val" id="m-ram-val">—</span>
           </div>
-          <div class="bar-track"><div class="bar-fill" id="m-ram-bar" style="width:0%;background:var(--accent)"></div></div>
+          <div class="bar-track"><div class="bar-fill" id="m-ram-bar" style="--p:0;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>
         </div>
         <div>
           <div class="meter-hd">
             <span class="lbl" id="m-cc-lbl">会话缓存</span>
             <span class="val" id="m-cc-val">—</span>
           </div>
-          <div class="bar-track"><div class="bar-fill" id="m-cc-bar" style="width:0%;background:var(--ok)"></div></div>
+          <div class="bar-track"><div class="bar-fill" id="m-cc-bar" style="--p:0;background:linear-gradient(90deg,var(--ok),#2dd4bf)"></div></div>
         </div>
         <div>
           <div class="meter-hd">
             <span class="lbl">系统盘余量</span>
             <span class="val" id="m-disk-val">—</span>
           </div>
-          <div class="bar-track"><div class="bar-fill" id="m-disk-bar" style="width:0%;background:var(--violet)"></div></div>
+          <div class="bar-track"><div class="bar-fill" id="m-disk-bar" style="--p:0;background:linear-gradient(90deg,var(--violet),#c084fc)"></div></div>
         </div>
       </div>
       <div class="stat-row">
@@ -802,11 +1055,11 @@
     </div>
   </section>
 
-  <!-- Upper Cooling & Fan Strip (CPU + GPU0 + GPU1 animated SVG fans + temp sub-row) -->
-  <section class="glass fan-strip" id="fan-strip" aria-label="风扇与温度监控"></section>
+  <!-- Cooling & Fan Strip -->
+  <section class="glass fan-strip reveal" style="--d:150ms" id="fan-strip" aria-label="风扇与温度监控"></section>
 
-  <!-- Live Concurrency Slots & Queue Panel (Running + Queued + Exact Tap User + Per-Stream Speed) -->
-  <section class="glass tile lq-tile" id="lq-sec" aria-label="实时并发槽位与排队队列">
+  <!-- Live Concurrency Slots & Queue Panel -->
+  <section class="glass tile lq-tile reveal" style="--d:180ms" id="lq-sec" aria-label="实时并发槽位与排队队列">
     <div class="lq-hd">
       <div class="lq-hd-left">
         <span class="tile-label">实时并发与排队</span>
@@ -819,23 +1072,27 @@
     <div class="lq-list" id="lq-list" style="display:none"></div>
   </section>
 
-  <!-- Row 2: Single Unified Trend Chart + Active Devices -->
+  <!-- Row 2: Unified Trend Chart + Height-Synced Active Devices -->
   <section class="bento-2">
-    <div class="glass tile tile-flex">
+    <div class="glass tile tile-flex reveal" style="--d:210ms">
       <div class="tile-hd">
         <span class="tile-label" id="chart-title">24 小时 Token 流量</span>
         <div class="seg" id="seg-chart">
+          <span class="seg-thumb" aria-hidden="true"></span>
           <button class="active" data-mode="hourly">24h 流量</button>
           <button data-mode="live">6m 实时</button>
         </div>
       </div>
       <div class="chart-wrap">
-        <div class="chart-stage" id="chart-main"></div>
+        <div class="chart-stage-wrap" id="traffic-chart-wrap">
+          <div class="chart-stage" id="chart-main"></div>
+          <div class="chart-tip" id="traffic-tip"></div>
+        </div>
         <div id="chart-extra"></div>
       </div>
     </div>
 
-    <div class="glass tile tile-flex">
+    <div class="glass tile tile-flex reveal" style="--d:240ms">
       <div class="tile-hd">
         <span class="tile-label">活跃设备用量</span>
         <span class="tile-chip" id="dev-chip">—</span>
@@ -846,8 +1103,8 @@
     </div>
   </section>
 
-  <!-- Collapsible 1: Power & Energy Metering (Cohesive single glass-tall drawer, open by default) -->
-  <details class="glass-tall drawer" id="drw-power" open>
+  <!-- Collapsible 1: Power & Energy Metering -->
+  <details class="glass-tall drawer reveal" style="--d:270ms" id="drw-power" open>
     <summary>
       <div class="drawer-left">
         <span class="drawer-title">整机用电（估算）</span>
@@ -864,15 +1121,16 @@
             <span class="power-chart-sub" id="power-chart-sub">1 分钟 / 柱</span>
           </div>
           <div class="seg" id="seg-power">
+            <span class="seg-thumb" aria-hidden="true"></span>
             <button class="active" data-range="1h">1 小时</button>
             <button data-range="1d">1 天</button>
             <button data-range="7d">7 天</button>
             <button data-range="30d">30 天</button>
           </div>
         </div>
-        <div class="power-stage-wrap" id="power-chart-wrap">
+        <div class="chart-stage-wrap" id="power-chart-wrap">
           <div class="chart-stage" id="chart-power"></div>
-          <div class="pw-tip" id="pw-tip"></div>
+          <div class="chart-tip" id="pw-tip"></div>
         </div>
         <div class="chart-foot-grid" id="power-foot" style="margin-top:10px"></div>
       </div>
@@ -880,8 +1138,8 @@
     </div>
   </details>
 
-  <!-- Collapsible 2: Recent Correlated Logs (Open by default, compact 8 rows + expand button) -->
-  <details class="glass-tall drawer" id="drw-logs" open>
+  <!-- Collapsible 2: Recent Correlated Logs -->
+  <details class="glass-tall drawer reveal" style="--d:300ms" id="drw-logs" open>
     <summary>
       <div class="drawer-left">
         <span class="drawer-title">调用流水 · New API ↔ Strata</span>
@@ -892,6 +1150,7 @@
     <div class="drawer-body">
       <div class="toolbar">
         <div class="seg" id="seg-log">
+          <span class="seg-thumb" aria-hidden="true"></span>
           <button class="active" data-tab="merged">融合关联</button>
           <button data-tab="strata">Strata 原始</button>
         </div>
@@ -914,8 +1173,8 @@
     </div>
   </details>
 
-  <!-- Collapsible 2: Tailscale Mesh Peers (Collapsed by default) -->
-  <details class="glass-tall drawer" id="drw-peers">
+  <!-- Collapsible 3: Tailscale Mesh Peers -->
+  <details class="glass-tall drawer reveal" style="--d:330ms" id="drw-peers">
     <summary>
       <div class="drawer-left">
         <span class="drawer-title">Tailscale 组网设备</span>
@@ -928,8 +1187,8 @@
     </div>
   </details>
 
-  <!-- Collapsible 3: Engine & Hardware Details (Collapsed by default) -->
-  <details class="glass-tall drawer" id="drw-specs">
+  <!-- Collapsible 4: Engine & Hardware Details -->
+  <details class="glass-tall drawer reveal" style="--d:360ms" id="drw-specs">
     <summary>
       <div class="drawer-left">
         <span class="drawer-title">引擎配置与底层细节</span>
@@ -948,6 +1207,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const FAST_SAMPLE_MS = 500;
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let snap = null;
 let chartMode = "hourly";
 let logTab = "merged";
@@ -968,6 +1228,117 @@ let scrollEndTimer = null;
 let pendingSnap = null;
 const hiddenSeries = new Set();
 
+// Smooth Hero Numeric Tween State
+let heroCurVal = null;
+let heroRaf = null;
+function setHeroTps(target) {
+  const el = $("hero-tps");
+  const num = Number(target);
+  if (!isFinite(num)) { el.textContent = "—"; heroCurVal = null; return; }
+  if (reducedMotion || heroCurVal === null || Math.abs(num - heroCurVal) < 0.05) {
+    heroCurVal = num;
+    el.textContent = num.toFixed(1);
+    return;
+  }
+  if (heroRaf) cancelAnimationFrame(heroRaf);
+  const startVal = heroCurVal;
+  const startTs = performance.now();
+  const dur = 320;
+  const step = (now) => {
+    const t = Math.min(1, (now - startTs) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    heroCurVal = startVal + (num - startVal) * eased;
+    el.textContent = heroCurVal.toFixed(1);
+    if (t < 1) heroRaf = requestAnimationFrame(step);
+    else { heroCurVal = num; heroRaf = null; }
+  };
+  heroRaf = requestAnimationFrame(step);
+}
+
+function setBarRatio(el, pct) {
+  if (!el) return;
+  const r = Math.max(0, Math.min(1, (Number(pct) || 0) / 100));
+  el.style.setProperty("--p", r.toFixed(4));
+}
+
+// Liquid Sliding Segmented Thumb Controller (Sub-Pixel Exact, Transform-Scale Safe)
+function syncSegThumb(seg, instant) {
+  if (!seg) return;
+  const thumb = seg.querySelector(".seg-thumb");
+  const active = seg.querySelector("button.active");
+  if (!thumb || !active) return;
+  const sr = seg.getBoundingClientRect();
+  const br = active.getBoundingClientRect();
+  if (!br.width || !sr.width) return;
+  const rawScale = seg.offsetWidth ? (sr.width / seg.offsetWidth) : 1;
+  const scaleX = Math.abs(sr.width - seg.offsetWidth) > 0.6 ? rawScale : 1;
+  const borderL = parseFloat(getComputedStyle(seg).borderLeftWidth) || 0;
+  const left = (br.left - sr.left) / scaleX - borderL;
+  const width = br.width / scaleX;
+  if (instant) thumb.classList.add("no-anim");
+  thumb.style.width = `${width.toFixed(2)}px`;
+  thumb.style.transform = `translate3d(${left.toFixed(2)}px, 0, 0)`;
+  thumb.classList.add("ready");
+  if (instant) {
+    void thumb.offsetWidth;
+    thumb.classList.remove("no-anim");
+  }
+}
+function syncAllSegs(instant) {
+  document.querySelectorAll(".seg").forEach((s) => syncSegThumb(s, instant));
+}
+function bindSegRevealSync() {
+  document.querySelectorAll(".seg").forEach((seg) => {
+    const rev = seg.closest(".reveal");
+    if (rev) {
+      rev.addEventListener("animationend", () => syncSegThumb(seg, true), { once: true });
+    }
+  });
+}
+
+// High-FPS rAF-Throttled Pointer Specular Caustic Highlight
+let activeGlass = null;
+let ptrX = 0, ptrY = 0, ptrRaf = null;
+function initGlassCaustics() {
+  if (reducedMotion) return;
+  document.addEventListener("pointermove", (e) => {
+    if (isScrolling) return;
+    const card = e.target && e.target.closest ? e.target.closest(".glass") : null;
+    if (!card) return;
+    activeGlass = card;
+    ptrX = e.clientX;
+    ptrY = e.clientY;
+    if (!ptrRaf) {
+      ptrRaf = requestAnimationFrame(() => {
+        ptrRaf = null;
+        if (!activeGlass) return;
+        const r = activeGlass.getBoundingClientRect();
+        activeGlass.style.setProperty("--gx", `${(ptrX - r.left).toFixed(1)}px`);
+        activeGlass.style.setProperty("--gy", `${(ptrY - r.top).toFixed(1)}px`);
+      });
+    }
+  }, { passive: true });
+}
+
+// Shared Floating Liquid Glass Tooltip Helper
+function bindChartTooltip(wrapId, tipId) {
+  const wrap = $(wrapId);
+  const tip = $(tipId);
+  if (!wrap || !tip) return;
+  wrap.addEventListener("mousemove", (e) => {
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el) { tip.classList.remove("show"); return; }
+    const r = wrap.getBoundingClientRect();
+    tip.textContent = el.getAttribute("data-tip");
+    const cx = Math.max(96, Math.min(r.width - 96, e.clientX - r.left));
+    const cy = Math.max(38, e.clientY - r.top);
+    tip.style.left = `${cx}px`;
+    tip.style.top = `${cy}px`;
+    tip.classList.add("show");
+  });
+  wrap.addEventListener("mouseleave", () => tip.classList.remove("show"));
+}
+
 // Persist theme & drawer open states
 const savedTheme = localStorage.getItem("x99_theme") || "dark";
 document.documentElement.dataset.theme = savedTheme;
@@ -979,7 +1350,10 @@ $("btn-theme").textContent = savedTheme === "dark" ? "☀︎" : "☾";
   if (st !== null) el.open = st === "1";
   el.addEventListener("toggle", () => {
     localStorage.setItem("x99_" + id, el.open ? "1" : "0");
-    if (id === "drw-power" && el.open) loadPower();
+    if (el.open) {
+      requestAnimationFrame(() => syncAllSegs(true));
+      if (id === "drw-power" && !superseded && !needClaim) loadPower();
+    }
   });
 });
 
@@ -1021,9 +1395,21 @@ function tempCls(c) {
   return "c-ok";
 }
 
+function updateDevScrollCue() {
+  const list = $("dev-list");
+  if (!list) return;
+  const overflow = list.scrollHeight - list.clientHeight > 2;
+  list.classList.toggle("is-scrollable", overflow);
+  list.classList.toggle("fade-top", overflow && list.scrollTop > 4);
+  list.classList.toggle("fade-bottom", overflow && (list.scrollTop + list.clientHeight < list.scrollHeight - 4));
+}
+
 function renderChart(data) {
   const box = $("chart-main");
   const extra = $("chart-extra");
+  const tipEl = $("traffic-tip");
+  if (tipEl) tipEl.classList.remove("show");
+
   if (chartMode === "hourly") {
     $("chart-title").textContent = "24 小时 Token 流量 (CST)";
     const buckets = data.newapi?.hourly_24h || [];
@@ -1034,8 +1420,15 @@ function renderChart(data) {
     maxV = Math.ceil(maxV * 1.15);
 
     let svg = `<defs>
-      <linearGradient id="gIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.95"/><stop offset="100%" stop-color="#60a5fa" stop-opacity="0.38"/></linearGradient>
-      <linearGradient id="gOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.98"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.52"/></linearGradient>
+      <linearGradient id="gIn" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.98"/>
+        <stop offset="35%" stop-color="#60a5fa" stop-opacity="0.92"/>
+        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.34"/>
+      </linearGradient>
+      <linearGradient id="gOut" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.98"/>
+        <stop offset="100%" stop-color="#10b981" stop-opacity="0.52"/>
+      </linearGradient>
     </defs>`;
 
     for (let i = 0; i <= 4; i++) {
@@ -1048,19 +1441,22 @@ function renderChart(data) {
     const step = cw / Math.max(1, buckets.length);
     const bw = Math.max(8, step * 0.58);
     buckets.forEach((b, i) => {
-      const x = pL + i * step + (step - bw) / 2;
+      const colX = pL + i * step;
+      const x = colX + (step - bw) / 2;
       const pH = ((b.prompt_tokens || 0) / maxV) * ch;
       const cH = ((b.completion_tokens || 0) / maxV) * ch;
       const base = pT + ch;
-      const tip = `${b.label} · ${b.requests} 次请求 · 输入 ${fmtNum(b.prompt_tokens)} · 输出 ${fmtNum(b.completion_tokens)}${b.errors ? ` · 异常 ${b.errors}` : ""}`;
-      if (pH > 0) svg += `<rect x="${x.toFixed(1)}" y="${(base - pH).toFixed(1)}" width="${bw.toFixed(1)}" height="${pH.toFixed(1)}" rx="3.5" fill="url(#gIn)"><title>${esc(tip)}</title></rect>`;
-      if (cH > 0) svg += `<rect x="${x.toFixed(1)}" y="${(base - pH - cH).toFixed(1)}" width="${bw.toFixed(1)}" height="${cH.toFixed(1)}" rx="3.5" fill="url(#gOut)"><title>${esc(tip)}</title></rect>`;
-      if (b.errors > 0) svg += `<circle cx="${(x + bw / 2).toFixed(1)}" cy="${Math.max(pT + 4, base - pH - cH - 6).toFixed(1)}" r="3" fill="var(--err)"><title>${esc(tip)}</title></circle>`;
+      const tip = `${b.label} · ${b.requests} 次请求 · 入 ${fmtNum(b.prompt_tokens)} · 出 ${fmtNum(b.completion_tokens)}${b.errors ? ` · 异常 ${b.errors}` : ""}`;
+      let rects = "";
+      if (pH > 0) rects += `<rect class="bar-rect" x="${x.toFixed(1)}" y="${(base - pH).toFixed(1)}" width="${bw.toFixed(1)}" height="${pH.toFixed(1)}" rx="4" fill="url(#gIn)"/>`;
+      if (cH > 0) rects += `<rect class="bar-rect" x="${x.toFixed(1)}" y="${(base - pH - cH).toFixed(1)}" width="${bw.toFixed(1)}" height="${cH.toFixed(1)}" rx="4" fill="url(#gOut)"/>`;
+      if (b.errors > 0) rects += `<circle cx="${(x + bw / 2).toFixed(1)}" cy="${Math.max(pT + 4, base - pH - cH - 6).toFixed(1)}" r="3" fill="var(--err)"/>`;
+      svg += `<g class="bar-col" data-tip="${esc(tip)}">${rects}<rect x="${colX.toFixed(1)}" y="${pT}" width="${step.toFixed(1)}" height="${ch}" fill="transparent"/></g>`;
       if (i % 4 === 0 || i === buckets.length - 1) {
-        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${b.label.slice(0, 2)}h</text>`;
+        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${b.label.slice(0, 2)}h</text>`;
       }
     });
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="24 小时 Token 流量柱状图">${svg}</svg>`;
     const s = data.newapi?.summary || {};
     extra.innerHTML = `
       <div class="chart-legend" style="margin-top:0">
@@ -1086,7 +1482,7 @@ function renderChart(data) {
     const buildLineSvg = (H, yMin, yMax, ticks, unit, lines, areaId, areaColor) => {
       const ch = H - pT - pB;
       let svg = `<defs>
-        <linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${areaColor}" stop-opacity="0.26"/><stop offset="100%" stop-color="${areaColor}" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${areaColor}" stop-opacity="0.28"/><stop offset="100%" stop-color="${areaColor}" stop-opacity="0"/></linearGradient>
       </defs>`;
       for (const v of ticks) {
         const y = pT + ch - ((v - yMin) / Math.max(1, yMax - yMin)) * ch;
@@ -1132,8 +1528,8 @@ function renderChart(data) {
     const pfMax = Math.max(400, Math.ceil((pfPeak * 1.2) / 200) * 200);
     const pfTicks = [0, Math.round(pfMax * 0.25), Math.round(pfMax * 0.5), Math.round(pfMax * 0.75), pfMax];
     const botSvg = buildLineSvg(124, 0, pfMax, pfTicks, "", [
-      { key: "pf", color: "#0ea5e9", w: 2.0, area: true, dots: true, get: (p) => Number(p.live_prefill_s || 0) },
-    ], "gPfArea", "#0ea5e9");
+      { key: "pf", color: "#38bdf8", w: 2.0, area: true, dots: true, get: (p) => Number(p.live_prefill_s || 0) },
+    ], "gPfArea", "#38bdf8");
 
     const pill = (key, color, label, val) =>
       `<span class="leg-pill ${hiddenSeries.has(key) ? "off" : ""}" data-series="${key}" title="点击隐藏/显示"><i class="leg-dot" style="background:${color}"></i>${label} <strong>${val}</strong></span>`;
@@ -1155,8 +1551,8 @@ function renderChart(data) {
         <div class="sub-hd"><span>Prefill 吞吐 (tok/s) · 实时与近 6 分钟突发</span><span>本轮均值 ${avgPf} t/s</span></div>
         ${botSvg}
         <div class="chart-legend">
-          ${pill("pf", "#0ea5e9", "Prefill 实时", `${last.live_prefill_s ?? 0} t/s`)}
-          <span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:#38bdf8"></i>6m 峰值 <strong>${pfPeak.toFixed(0)} t/s</strong></span>
+          ${pill("pf", "#38bdf8", "Prefill 实时", `${last.live_prefill_s ?? 0} t/s`)}
+          <span class="leg-pill" style="cursor:default"><i class="leg-dot" style="background:#7dd3fc"></i>6m 峰值 <strong>${pfPeak.toFixed(0)} t/s</strong></span>
         </div>
       </div>
     `;
@@ -1312,7 +1708,7 @@ function renderPowerChart(d) {
     return;
   }
 
-  const W = 1040, H = 200, pL = 50, pR = 12, pT = 18, pB = 26;
+  const W = 1040, H = 206, pL = 50, pR = 12, pT = 24, pB = 26;
   const cw = W - pL - pR, ch = H - pT - pB;
   const vals = recorded.map((b) => Number(b.wh));
   const peak = Math.max(...vals, 0);
@@ -1326,8 +1722,9 @@ function renderPowerChart(d) {
 
   let svg = `<defs>
     <linearGradient id="gPow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.32"/>
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.98"/>
+      <stop offset="35%" stop-color="var(--accent)" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.30"/>
     </linearGradient>
   </defs>`;
 
@@ -1337,7 +1734,7 @@ function renderPowerChart(d) {
     svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="var(--divider)" />`;
     svg += `<text x="${pL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${yFmt(v)}</text>`;
   }
-  svg += `<text x="${pL - 8}" y="${pT - 5}" text-anchor="end" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${useKwh ? "kWh" : "Wh"}</text>`;
+  svg += `<text x="${pL - 8}" y="${pT - 11}" text-anchor="end" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${useKwh ? "kWh" : "Wh"}</text>`;
 
   const n = buckets.length;
   const step = cw / Math.max(1, n);
@@ -1352,7 +1749,7 @@ function renderPowerChart(d) {
     const bh = (v / maxV) * ch;
     const tipText = `${b.label} · ${b.wh == null ? "暂无记录" : fmtWh(v)}`;
     const barEl = b.wh == null ? "" : bh > 0.6
-      ? `<rect class="pw-bar" x="${x.toFixed(1)}" y="${(pT + ch - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="url(#gPow)"/>`
+      ? `<rect class="pw-bar" x="${x.toFixed(1)}" y="${(pT + ch - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3.5" fill="url(#gPow)"/>`
       : `<rect class="pw-bar" x="${x.toFixed(1)}" y="${(pT + ch - 2).toFixed(1)}" width="${bw.toFixed(1)}" height="2" rx="1" fill="var(--divider)"/>`;
     svg += `<g class="pw-col" data-tip="${esc(tipText)}">${barEl}<rect class="pw-hit" x="${colX.toFixed(1)}" y="${pT}" width="${step.toFixed(1)}" height="${ch}" fill="transparent"/></g>`;
     const showLabel = (i % labelEvery === 0) || (i === n - 1 && (i - lastLabelIdx) >= Math.ceil(labelEvery * 0.72));
@@ -1428,34 +1825,18 @@ async function loadPower(range) {
 }
 
 function initPowerChart() {
-  const wrap = $("power-chart-wrap");
-  const tip = $("pw-tip");
+  bindChartTooltip("power-chart-wrap", "pw-tip");
+  bindChartTooltip("traffic-chart-wrap", "traffic-tip");
   const seg = $("seg-power");
-  if (!wrap || !tip || !seg) return;
-  wrap.addEventListener("mousemove", (e) => {
-    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
-    if (!el) { tip.classList.remove("show"); return; }
-    const r = wrap.getBoundingClientRect();
-    tip.textContent = el.getAttribute("data-tip");
-    const cx = Math.max(84, Math.min(r.width - 84, e.clientX - r.left));
-    const cy = Math.max(36, e.clientY - r.top);
-    tip.style.left = `${cx}px`;
-    tip.style.top = `${cy}px`;
-    tip.classList.add("show");
-  });
-  wrap.addEventListener("mouseleave", () => tip.classList.remove("show"));
+  if (!seg) return;
   seg.addEventListener("click", (e) => {
-    if (e.target.tagName !== "BUTTON") return;
+    const btn = e.target.closest("button");
+    if (!btn) return;
     seg.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-    e.target.classList.add("active");
-    loadPower(e.target.dataset.range);
+    btn.classList.add("active");
+    syncSegThumb(seg, false);
+    loadPower(btn.dataset.range);
   });
-  const drwPow = $("drw-power");
-  if (drwPow) {
-    drwPow.addEventListener("toggle", () => {
-      if (drwPow.open && !superseded && !needClaim) loadPower();
-    });
-  }
   setInterval(() => {
     if (!superseded && !needClaim && !document.hidden && $("drw-power")?.open) loadPower();
   }, 30000);
@@ -1552,8 +1933,9 @@ function renderLiveQueue(lq) {
     } else {
       ctxMeta = "上下文解析中…";
     }
-    const progBar = progress?.percent != null
-      ? `<div class="bar-track" style="margin-top:5px" role="progressbar" aria-label="${esc(stageText)}" aria-valuenow="${progress.percent}"><div class="bar-fill" style="width:${progress.percent}%;background:var(--accent)"></div></div>`
+    const pctRatio = progress?.percent != null ? Math.max(0, Math.min(1, Number(progress.percent) / 100)).toFixed(4) : null;
+    const progBar = pctRatio !== null
+      ? `<div class="bar-track" style="margin-top:6px" role="progressbar" aria-label="${esc(stageText)}" aria-valuenow="${progress.percent}"><div class="bar-fill" style="--p:${pctRatio};background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>`
       : "";
 
     let timeCls = "";
@@ -1600,6 +1982,104 @@ function renderLiveQueue(lq) {
       </div>
     </div>`;
   }).join("");
+}
+
+function renderGpus(gpus) {
+  const stack = $("gpu-stack");
+  const key = gpus.map((g) => g.index).join(",");
+  if (stack.dataset.key !== key) {
+    stack.dataset.key = key;
+    stack.innerHTML = gpus.map((g) => `
+      <div class="gpu-box" data-gidx="${g.index}">
+        <div class="gpu-top">
+          <span class="gpu-name">MI50 #${g.index}</span>
+          <span class="gpu-role">${esc(g.role)}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" data-bar style="--p:0;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>
+        <div class="gpu-nums">
+          <div class="gpu-kv"><span class="k">负载</span><span class="v" data-busy><strong>0%</strong></span></div>
+          <div class="gpu-kv"><span class="k">显存</span><span class="v" data-vram><strong>—</strong></span></div>
+          <div class="gpu-kv"><span class="k">结温</span><span class="v" data-temp><strong>—</strong></span></div>
+          <div class="gpu-kv"><span class="k" data-pwr-k>功耗</span><span class="v" data-pwr-v><strong>—</strong></span></div>
+        </div>
+      </div>
+    `).join("");
+  }
+  gpus.forEach((g, i) => {
+    const box = stack.children[i];
+    if (!box) return;
+    const bar = box.querySelector("[data-bar]");
+    const busyGrad = g.busy_pct > 75
+      ? "linear-gradient(90deg,var(--accent),var(--cyan))"
+      : g.busy_pct > 15
+        ? "linear-gradient(90deg,var(--ok),#2dd4bf)"
+        : "var(--text-3)";
+    if (bar) {
+      bar.style.background = busyGrad;
+      setBarRatio(bar, g.busy_pct);
+    }
+    const liveW = g.power_input_w ?? g.power_avg_w;
+    box.querySelector("[data-busy]").innerHTML = `<strong>${g.busy_pct}%</strong>`;
+    box.querySelector("[data-vram]").innerHTML = `<strong>${(g.vram_used_mib / 1024).toFixed(1)}</strong>/${(g.vram_total_mib / 1024).toFixed(0)}G`;
+    box.querySelector("[data-temp]").innerHTML = `<strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong>`;
+    box.querySelector("[data-pwr-k]").textContent = liveW != null ? "功耗" : "限功";
+    box.querySelector("[data-pwr-v]").innerHTML = liveW != null
+      ? `<strong>${Math.round(liveW)}</strong>/${g.power_cap_w ? Math.round(g.power_cap_w) : "—"}W`
+      : `<strong>${g.power_cap_w ?? "—"}W</strong>`;
+  });
+}
+
+function renderDevices(toks, nowTs) {
+  const devListEl = $("dev-list");
+  if (!toks.length) {
+    if (devListEl.dataset.keys !== "__empty__") {
+      devListEl.dataset.keys = "__empty__";
+      devListEl.innerHTML = `<div class="c-dim" style="padding:20px 0;text-align:center">暂无设备记录</div>`;
+      requestAnimationFrame(updateDevScrollCue);
+    }
+    return;
+  }
+  const maxTokSum = Math.max(1, ...toks.map((t) => (t.prompt_tokens || 0) + (t.completion_tokens || 0)));
+  const keys = toks.map((t) => t.name).join("\x1f");
+  if (devListEl.dataset.keys !== keys) {
+    const prevTop = devListEl.scrollTop;
+    devListEl.dataset.keys = keys;
+    devListEl.innerHTML = toks.map((t) => `
+      <div class="dev-item">
+        <div class="dev-top">
+          <span class="dev-name" data-dname>${esc(t.name)}</span>
+          <span class="dev-ago" data-dago>—</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" data-dbar style="--p:0;background:linear-gradient(90deg,var(--accent),var(--ok))"></div></div>
+        <div class="dev-meta">
+          <span data-dreq>—</span>
+          <span data-dtok>—</span>
+        </div>
+      </div>
+    `).join("");
+    devListEl.scrollTop = prevTop;
+    requestAnimationFrame(updateDevScrollCue);
+  }
+  toks.forEach((t, i) => {
+    const row = devListEl.children[i];
+    if (!row) return;
+    const sum = (t.prompt_tokens || 0) + (t.completion_tokens || 0);
+    const pct = Math.max(3, Math.round((sum / maxTokSum) * 100));
+    const nameHtml = `${esc(t.name)}${t.errors_24h ? ` <span class="badge err">${t.errors_24h} 异常</span>` : ""}`;
+    const nameEl = row.querySelector("[data-dname]");
+    if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
+    const agoTxt = fmtAgo(t.last_seen, nowTs);
+    const agoEl = row.querySelector("[data-dago]");
+    if (agoEl.textContent !== agoTxt) agoEl.textContent = agoTxt;
+    setBarRatio(row.querySelector("[data-dbar]"), pct);
+    const reqTxt = `24h ${t.requests_24h} 次 / 总 ${t.requests_total}`;
+    const reqEl = row.querySelector("[data-dreq]");
+    if (reqEl.textContent !== reqTxt) reqEl.textContent = reqTxt;
+    const tokHtml = `入 ${fmtNum(t.prompt_tokens)} · 出 <strong class="c-ok">${fmtNum(t.completion_tokens)}</strong>`;
+    const tokEl = row.querySelector("[data-dtok]");
+    if (tokEl.innerHTML !== tokHtml) tokEl.innerHTML = tokHtml;
+  });
+  requestAnimationFrame(updateDevScrollCue);
 }
 
 function render(data) {
@@ -1650,7 +2130,7 @@ function render(data) {
     chip.className = "tile-chip ok"; chip.textContent = (lq.parallel || 1) > 1 ? `双并发就绪` : "运行正常";
   }
 
-  $("hero-tps").textContent = isBusy && liveAggTps ? liveAggTps.toFixed(1) : (tot.avg_decode_tok_s || 0).toFixed(1);
+  setHeroTps(isBusy && liveAggTps ? liveAggTps : (tot.avg_decode_tok_s || 0));
   $("hero-sub").textContent = isBusy
     ? `${runCnt > 1 ? "当前双路聚合实时速度" : "当前实时速度"} · Prefill 均值 ${tot.avg_prefill_tok_s || 0} tok/s`
     : `本轮引擎均值（${tot.requests || 0} 次请求 · Prefill ${tot.avg_prefill_tok_s || 0} tok/s）`;
@@ -1664,24 +2144,24 @@ function render(data) {
     const stage = taskProgressText(progress) || activeTask.phase || "处理中";
     $("live-phase-txt").textContent = runCnt > 1 ? `${activeTask.lane} · ${stage}` : stage;
     $("live-prog-txt").textContent = taskEtaText(progress);
-    $("live-prog-bar").style.width = `${progress?.percent ?? 0}%`;
+    setBarRatio($("live-prog-bar"), progress?.percent ?? 0);
   } else if (isBusy) {
     lb.classList.add("active");
     $("live-phase-txt").textContent = "推理处理中";
     $("live-prog-txt").textContent = `运行 ${runCnt}/${parSlots} 槽`;
-    $("live-prog-bar").style.width = "100%";
+    setBarRatio($("live-prog-bar"), 100);
   } else {
     lb.classList.remove("active");
     $("live-phase-txt").textContent = strata.online ? "空闲 · 等待请求" : "引擎离线";
     $("live-prog-txt").textContent = strata.online ? `0/${parSlots} 槽活跃` : "—";
-    $("live-prog-bar").style.width = "0%";
+    setBarRatio($("live-prog-bar"), 0);
   }
 
   $("s-reqs").textContent = fmtNum(nas.requests_24h);
   $("s-mtp").textContent = `${tot.draft_accept_pct || 0}%`;
   $("s-hit").textContent = `${tot.avg_hit_pct || 0}%`;
 
-  // Tile 2: Dual MI50
+  // Tile 2: Dual MI50 (In-Place Patching for 120fps Bar Glides)
   const gpus = data.gpus || [];
   const maxJunc = Math.max(...gpus.map((g) => g.temp_junc_c || 0), 0);
   const sumGpuW = gpus.reduce((acc, g) => acc + (g.power_input_w ?? g.power_avg_w ?? 0), 0);
@@ -1689,26 +2169,7 @@ function render(data) {
   $("gpu-chip").textContent = hasGpuW && maxJunc
     ? `${Math.round(sumGpuW)}W · 结温 ${maxJunc}°C`
     : maxJunc ? `最高结温 ${maxJunc}°C` : "32 GiB HBM2";
-  $("gpu-stack").innerHTML = gpus.map((g) => {
-    const busyCol = g.busy_pct > 75 ? "var(--accent)" : g.busy_pct > 15 ? "var(--ok)" : "var(--text-3)";
-    const liveW = g.power_input_w ?? g.power_avg_w;
-    const pwrHtml = liveW != null
-      ? `<div class="gpu-kv"><span class="k">功耗</span><span class="v"><strong>${Math.round(liveW)}</strong>/${g.power_cap_w ? Math.round(g.power_cap_w) : "—"}W</span></div>`
-      : `<div class="gpu-kv"><span class="k">限功</span><span class="v"><strong>${g.power_cap_w ?? "—"}W</strong></span></div>`;
-    return `<div class="gpu-box">
-      <div class="gpu-top">
-        <span class="gpu-name">MI50 #${g.index}</span>
-        <span class="gpu-role">${esc(g.role)}</span>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${g.busy_pct}%;background:${busyCol}"></div></div>
-      <div class="gpu-nums">
-        <div class="gpu-kv"><span class="k">负载</span><span class="v"><strong>${g.busy_pct}%</strong></span></div>
-        <div class="gpu-kv"><span class="k">显存</span><span class="v"><strong>${(g.vram_used_mib / 1024).toFixed(1)}</strong>/${(g.vram_total_mib / 1024).toFixed(0)}G</span></div>
-        <div class="gpu-kv"><span class="k">结温</span><span class="v"><strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong></span></div>
-        ${pwrHtml}
-      </div>
-    </div>`;
-  }).join("");
+  renderGpus(gpus);
 
   // Live Concurrency Slots & Queue Panel
   renderLiveQueue(lq);
@@ -1719,23 +2180,23 @@ function render(data) {
   // Tile 3: Memory & Cache
   $("sys-chip").textContent = `运行 ${fmtUptime(host.uptime_s || 0)}`;
   $("m-ram-val").textContent = `${host.ram_used_gib ?? "—"} / ${host.ram_total_gib ?? "—"} GiB`;
-  $("m-ram-bar").style.width = `${Math.min(100, host.ram_pct || 0)}%`;
+  setBarRatio($("m-ram-bar"), Math.min(100, host.ram_pct || 0));
 
   const ccPct = cc.budget_mib > 0 ? Math.min(100, Math.round((cc.used_mib / cc.budget_mib) * 100)) : 0;
   const ccBudgetG = cc.budget_mib > 0 ? Math.round(cc.budget_mib / 1024) : 0;
   if ($("m-cc-lbl")) $("m-cc-lbl").textContent = ccBudgetG ? `会话缓存 (${ccBudgetG}G / ${cc.slots ?? 0}槽)` : "会话缓存";
   $("m-cc-val").textContent = `${cc.parked ?? 0}/${cc.slots ?? 0} 槽 · ${cc.used_mib ?? 0} MiB`;
-  $("m-cc-bar").style.width = `${ccPct}%`;
+  setBarRatio($("m-cc-bar"), ccPct);
 
   $("m-disk-val").textContent = `余 ${host.disk?.free_gib ?? "—"} GiB`;
-  $("m-disk-bar").style.width = `${Math.min(100, host.disk?.pct || 0)}%`;
+  setBarRatio($("m-disk-bar"), Math.min(100, host.disk?.pct || 0));
 
   const reusePct = tot.prompt_tokens > 0 ? ((tot.reused / tot.prompt_tokens) * 100).toFixed(1) : "0.0";
   $("s-reuse").textContent = `${reusePct}%`;
   $("s-frt").textContent = nas.avg_frt_ms_24h ? `${(nas.avg_frt_ms_24h / 1000).toFixed(2)}s` : "—";
   $("s-cpu").textContent = `${host.cpu_pct ?? 0}%`;
 
-  // Upper Fan & Thermal Strip (CPU + GPU0 + GPU1)
+  // Cooling & Fan Strip
   const fanSvg = (color, durSec, stopped) => `
     <svg class="fan-svg" viewBox="0 0 32 32" aria-hidden="true">
       <circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--divider)" stroke-width="1.2"/>
@@ -1821,36 +2282,12 @@ function render(data) {
     });
   }
 
-  // Chart
+  // Row 2 Chart & Devices
   renderChart(data);
 
-  // Active Devices (all tokens, scrollable within left-chart-matched height)
   const toks = na.tokens || [];
-  const maxTokSum = Math.max(1, ...toks.map((t) => (t.prompt_tokens || 0) + (t.completion_tokens || 0)));
   $("dev-chip").textContent = `${toks.length} 个令牌 · 累计 ${fmtNum(nas.total_requests)} 次`;
-  const devListEl = $("dev-list");
-  const devHtml = toks.map((t) => {
-    const sum = (t.prompt_tokens || 0) + (t.completion_tokens || 0);
-    const pct = Math.max(3, Math.round((sum / maxTokSum) * 100));
-    return `<div class="dev-item">
-      <div class="dev-top">
-        <span class="dev-name">${esc(t.name)}${t.errors_24h ? ` <span class="badge err">${t.errors_24h} 异常</span>` : ""}</span>
-        <span class="dev-ago">${fmtAgo(t.last_seen, data.ts)}</span>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--ok))"></div></div>
-      <div class="dev-meta">
-        <span>24h ${t.requests_24h} 次 / 总 ${t.requests_total}</span>
-        <span>入 ${fmtNum(t.prompt_tokens)} · 出 <strong class="c-ok">${fmtNum(t.completion_tokens)}</strong></span>
-      </div>
-    </div>`;
-  }).join("") || `<div class="c-dim" style="padding:20px 0;text-align:center">暂无设备记录</div>`;
-  if (devListEl.dataset.lastHtml !== devHtml) {
-    const prevTop = devListEl.scrollTop;
-    devListEl.innerHTML = devHtml;
-    devListEl.dataset.lastHtml = devHtml;
-    devListEl.scrollTop = prevTop;
-    requestAnimationFrame(updateDevScrollCue);
-  }
+  renderDevices(toks, data.ts);
 
   // Filter dropdown & logs summary
   const sel = $("flt-tok");
@@ -1861,7 +2298,7 @@ function render(data) {
   $("logs-summary").textContent = `最近 ${(na.recent_logs || []).length} 条 · 已关联 ${matchedCnt} 条引擎实测`;
   renderLogs(data);
 
-  // Collapsible 2: Tailscale Peers (Pinned horizontal status top-right, centered max-width name, bottom params)
+  // Collapsible 3: Tailscale Peers
   const allPeers = [];
   if (ts.self) allPeers.push({ hostname: `${ts.self.hostname} (本机)`, ip: ts.self.ip, os: "linux", online: true, relay: ts.self.relay, isSelf: true });
   for (const p of peers) allPeers.push(p);
@@ -1878,7 +2315,7 @@ function render(data) {
     </div>
   `).join("");
 
-  // Collapsible 3: Engine & Hardware Details (8 clean cards, removed CPU model & fan/temp text cards)
+  // Collapsible 4: Engine & Hardware Details
   $("specs-summary").textContent = `${Math.round((eng.max_context || 0) / 1024)}K · KV ${(eng.kv || "").toUpperCase()} · ${fmtNum(eng.expert_slots)} Experts`;
   const specs = [
     ["模型", eng.model || "—"],
@@ -1914,18 +2351,12 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 function scheduleNextPoll(overrideMs) {
-  if (pollTimer) {
-    clearTimeout(pollTimer);
-    pollTimer = null;
-  }
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   const baseMs = Number($("sel-rate").value);
   if (superseded || baseMs <= 0 || document.hidden) return;
   const backoff = pollFailStreak > 0 ? Math.min(30000, baseMs * Math.pow(2, Math.min(pollFailStreak, 4))) : baseMs;
   const waitMs = overrideMs != null ? overrideMs : backoff;
-  pollTimer = setTimeout(() => {
-    pollTimer = null;
-    poll();
-  }, waitMs);
+  pollTimer = setTimeout(() => { pollTimer = null; poll(); }, waitMs);
 }
 
 async function poll() {
@@ -1939,10 +2370,7 @@ async function poll() {
   const sample = Number($("sel-rate").value) === FAST_SAMPLE_MS ? `&sample=${FAST_SAMPLE_MS}` : "";
   const url = `/api/snapshot?cid=${encodeURIComponent(clientId)}${claiming ? "&claim=1" : ""}${sample}`;
   try {
-    const r = await fetch(url, {
-      cache: "no-store",
-      signal: ac ? ac.signal : undefined,
-    });
+    const r = await fetch(url, { cache: "no-store", signal: ac ? ac.signal : undefined });
     if (r.status === 409) {
       enterSuperseded("已由新窗口接管 · 停止轮询");
       return;
@@ -1978,10 +2406,7 @@ async function poll() {
 }
 
 function resetTimer() {
-  if (pollTimer) {
-    clearTimeout(pollTimer);
-    pollTimer = null;
-  }
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   if (superseded) return;
   pollFailStreak = 0;
   const ms = Number($("sel-rate").value);
@@ -2011,33 +2436,32 @@ $("btn-theme").addEventListener("click", () => {
   localStorage.setItem("x99_theme", next);
   $("btn-theme").textContent = next === "dark" ? "☀︎" : "☾";
 });
-function updateDevScrollCue() {
-  const list = $("dev-list");
-  if (!list) return;
-  const overflow = list.scrollHeight - list.clientHeight > 2;
-  list.classList.toggle("is-scrollable", overflow);
-  list.classList.toggle("fade-top", overflow && list.scrollTop > 4);
-  list.classList.toggle("fade-bottom", overflow && (list.scrollTop + list.clientHeight < list.scrollHeight - 4));
-}
 
 $("dev-list").addEventListener("scroll", updateDevScrollCue, { passive: true });
-window.addEventListener("resize", updateDevScrollCue, { passive: true });
+window.addEventListener("resize", () => {
+  updateDevScrollCue();
+  syncAllSegs(true);
+}, { passive: true });
 
 $("seg-chart").addEventListener("click", (e) => {
-  if (e.target.tagName !== "BUTTON") return;
+  const btn = e.target.closest("button");
+  if (!btn) return;
   $("seg-chart").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-  e.target.classList.add("active");
-  chartMode = e.target.dataset.mode;
+  btn.classList.add("active");
+  syncSegThumb($("seg-chart"), false);
+  chartMode = btn.dataset.mode;
   if (snap) {
     renderChart(snap);
     requestAnimationFrame(updateDevScrollCue);
   }
 });
 $("seg-log").addEventListener("click", (e) => {
-  if (e.target.tagName !== "BUTTON") return;
+  const btn = e.target.closest("button");
+  if (!btn) return;
   $("seg-log").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-  e.target.classList.add("active");
-  logTab = e.target.dataset.tab;
+  btn.classList.add("active");
+  syncSegThumb($("seg-log"), false);
+  logTab = btn.dataset.tab;
   showAllLogs = false;
   if (snap) renderLogs(snap);
 });
@@ -2055,8 +2479,14 @@ document.addEventListener("click", (e) => {
   if (snap) renderChart(snap);
 });
 
-if (!document.hidden) poll();
+initGlassCaustics();
 initPowerChart();
+bindSegRevealSync();
+requestAnimationFrame(() => syncAllSegs(true));
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => syncAllSegs(true));
+}
+if (!document.hidden) poll();
 </script>
 </body>
 </html>
