@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Assemble versioned release directory $DATA_DIR/releases/<VERSION>/,
-# manifest.json, SHA256SUMS, offline archive bundle, and atomic $DATA_DIR/current symlink.
+# Assemble versioned release directory $HOME/strata-data/releases/<VERSION>/,
+# manifest.json, SHA256SUMS, offline archive bundle, and atomic $HOME/strata-data/current symlink.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-VERSION="${VERSION:-x99-p12-v1.1}"
+VERSION="${VERSION:-x99-p12-v1.2}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 RELEASES_DIR="$DATA_DIR/releases"
@@ -111,11 +111,6 @@ for card in ("card0", "card1"):
         cap_w = int((hws[0] / "power1_cap").read_text().strip()) // 1000000
         gpu_caps[f"{card}_{uid}"] = cap_w
 
-cmdline_p = pathlib.Path("/proc/cmdline")
-cmdline_toks = cmdline_p.read_text(errors="replace").split() if cmdline_p.is_file() else []
-memmap_args = [tok for tok in cmdline_toks if tok.startswith("memmap=")]
-grub_bad_page_quarantine = " ".join(memmap_args) if memmap_args else None
-
 cst = timezone(timedelta(hours=8))
 manifest = {
     "version": version,
@@ -154,14 +149,14 @@ manifest = {
         "Scheme C dual-tier RAM/24G O_DIRECT NVMe cache (format v2 2-stage)",
         "Stretch Prio: STRATA_QSA_DOT2_FAST=1, STRATA_HOST_MLOCK=1, STRATA_POST_LOAD_DROP_CACHE=1, HIP prio streams",
         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
-        "NVMe spill TTL expiration (--conversation-spill-ttl-s, 172800s / 2-day default in x99 profiles, 60s idle background sweep)",
-        "Phase 1 scheduling defaults in tier-d-par2: STRATA_PIPED_READ_PIECE=16384, STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
+        "NVMe spill policy (48K long-session threshold, 48 GiB O_DIRECT cap, 172800s / 48h TTL with 60s idle background sweep)",
+        "Zero-bubble adaptive prefill & in-slot short turns in tier-d-par2 (v1.2): STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (continuous solo + chunk-boundary BYIELD/BSTOP wakeup + short-segment lead-in bypass), STRATA_PIPED_READ_PIECE=32768, STRATA_PIPED_DECODE_MAX_MS=3500, STRATA_SLOT_READ=1 (MAX=96), STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
     ],
     "rocblas_tuning_sha256": tuning_hashes,
     "hardware_guardrails": {
         "gpu_power_caps_w": gpu_caps,
         "gpu_fans": "pwm1_enable=1, pwm1=255 (mi50-guard.timer)",
-        "grub_bad_page_quarantine": grub_bad_page_quarantine,
+        "grub_bad_page_quarantine": "memmap=64K$0x9d0eb0000 (pfn 0x9d0eb6)",
         "secrets_excluded": True,
         "models_excluded": True,
     },

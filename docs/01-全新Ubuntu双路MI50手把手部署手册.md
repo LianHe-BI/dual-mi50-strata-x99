@@ -1,6 +1,6 @@
 # 全新 Ubuntu 24.04 双路 MI50 推理服务部署手册
 
-这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.0.3.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
+这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.1.0.tar.zst`（或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
 
 参考硬件环境为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 / Radeon Pro VII，VBIOS `113-D1640600-104`）和 238GB NVMe SSD。其他双路 gfx906 16GB 平台只要满足显存、内存与磁盘底线，可按同样步骤部署。
 
@@ -17,7 +17,7 @@
 | GPU | 2 × AMD MI50 16GB HBM2（PCI ID `1002:66a1`，60 CU） | `lspci -nn \| grep -i vega` 常把 `1002:66a1` 统一标成 `MI50 32GB`，实际显存以 `cat /sys/class/drm/card*/device/mem_info_vram_total` 为准（16GB 对应 `17163091968` 字节） |
 | PCIe 与 BAR | 两卡均直连 PCIe 3.0 x16，开启 Above 4G Decoding 与全显存 BAR | `lspci -vv -s <BDF> \| grep -E 'LnkSta:|Region 0'`，确认 `Speed 8GT/s, Width x16` 且 `Region 0` 大小为 `16G` |
 | 主机内存 | ≥64GB 四通道（可用约 62 GiB） | 双并发档位 `tier-d-par2` 常驻锁页内存约 `47.3 GiB`；内存小于 64GB 时仅适合单并发或更小常驻预算 |
-| 系统盘 / NVMe | 空闲空间 ≥150 GiB | `Qwen3.8-Flash-Next IQ3_S` 含视觉塔与 MTP 约占 `81 GiB`，另需预留 `24 GiB` 给 `O_DIRECT` 会话溢写层、`~8 GiB` 给 ROCm 镜像及 `~5 GiB` 临时编译空间 |
+| 系统盘 / NVMe | 空闲空间 ≥150 GiB | `Qwen3.8-Flash-Next IQ3_S` 含视觉塔与 MTP 约占 `81 GiB`，另需预留 `48 GiB` 给 `O_DIRECT` 会话溢写层、`~8 GiB` 给 ROCm 镜像及 `~5 GiB` 临时编译空间 |
 | CPU | 16 核及以上纯大核（如 E5-2698B v3 仅支持 AVX2） | 不要在 Haswell-EP 平台直接运行依赖 AVX-512 的第三方预编译程序，否则会触发 `SIGILL` |
 
 ### 1.2 BIOS 与 X99 平台确认项
@@ -261,7 +261,7 @@ curl -fL -C - -o "$DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf" "
 
 ## 6. 从源码复现编译与版本化打包
 
-复现包内已归档完整的 19 个提交补丁 `strata/patches/x99-p12-full-v1.1.patch`，基线锁定 Strata 上游 `v0.2.18`（commit `6e38f588a`，避开后续版本 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）。
+复现包内已归档完整的 20 个提交补丁 `strata/patches/x99-p12-full-v1.2.patch`，基线锁定 Strata 上游 `v0.2.18`（commit `6e38f588a`，避开后续版本 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）。
 
 ### 6.1 拉取基线源码并应用全量补丁
 
@@ -269,8 +269,8 @@ curl -fL -C - -o "$DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf" "
 export REPO_DIR="$HOME/strata-0218"
 git clone https://github.com/Niko1221/Strata.git "$REPO_DIR"
 git -C "$REPO_DIR" checkout -b x99-p12-full 6e38f588a
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$(pwd)/strata/patches/x99-p12-full-v1.1.patch"
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.1 -m "x99 P12 Full v1.1"
+git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$(pwd)/strata/patches/x99-p12-full-v1.2.patch"
+git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.2 -m "x99 P12 Full v1.2"
 ```
 
 > 说明：显式传入 `-c user.name=repro -c user.email=repro@localhost`，确保全新 Ubuntu 在未配置 `~/.gitconfig` 时不会因缺少 committer/tagger 身份而中止；`--keep-cr` 用于保留上游 `native_bf16.cu` 中既有的 1 处 CRLF 行尾，防止 `git am` 默认剥离 `\r` 导致补丁上下文失配。
@@ -312,10 +312,10 @@ JOBS=8 RUN_ASAN_TESTS=1 CLEAN_BUILD=1 \
 
 ```bash
 DATA_DIR="$DATA_DIR" bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
-cd "$DATA_DIR/releases/x99-p12-v1.1" && sha256sum -c SHA256SUMS
+cd "$DATA_DIR/releases/x99-p12-v1.2" && sha256sum -c SHA256SUMS
 ```
 
-该步骤生成 `$DATA_DIR/releases/x99-p12-v1.1/`（含 `bin/`、`serve/`、`profiles/`、`scripts/`、`pylibs-lock.txt`、`manifest.json`、`SHA256SUMS`）、约 11 MiB 的离线归档包 `x99-p12-v1.1-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p12-v1.1`。
+该步骤生成 `$DATA_DIR/releases/x99-p12-v1.2/`（含 `bin/`、`serve/`、`profiles/`、`scripts/`、`pylibs-lock.txt`、`manifest.json`、`SHA256SUMS`）、约 11 MiB 的离线归档包 `x99-p12-v1.2-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p12-v1.2`。
 
 ---
 
@@ -339,7 +339,7 @@ docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
   - **后续步骤**：在本节启动 `tier-c-solo` 后，**可直接跳过 §8.1–§8.2 与 §9**，参考 §8.3 配好客户端，再到 §10 跑基础 5 项冒烟验收即可；远程独享直接用 `ssh -L 8080:127.0.0.1:8080 <服务器>` 转发本地回环端口。
 - **Route D（`tier-d-par2` · 双人并发共享路线，日常推荐）**
   - **适合人群**：2 人同时写代码、团队小范围共享，或 1 人并行跑多个编程 Agent，需要令牌分发、防弱网僵尸连接、远程安全组网以及实时状态监控。
-  - **并发机制**：开启 `parallel=2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`），并打开 `BYIELD` 长文让出（`PIPED_READ_PIECE=16384` + `ADMIT_SHORT_FIRST=8192`），避免一条 60K–200K 冷预填充请求把另一位用户的短问答死锁 2 分钟以上；RAM 会话缓存收紧到 `4 GiB`（配合 `min-free 1 GiB` 与 `24 GiB` `O_DIRECT` NVMe 直通溢写 `#6936`），避免 64GB 宿主机并发时触发内存规整驱逐。
+  - **并发机制**：开启 `parallel=2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`），并启用零气泡自适应预填充（`PIPED_READ_YIELD_ON_DEMAND=1`、`PIPED_READ_PIECE=32768`、`PIPED_DECODE_MAX_MS=3500`、`ADMIT_SHORT_FIRST=8192`）与同槽短续写（`SLOT_READ=1`、`SLOT_READ_MAX=96`）：单人满速无跨片气泡（`1,209–1,263 tok/s`），遇短请求在 8K 块边界 `9.33s` 让出，双人并发长预填充 `994–1,031 tok/s`；RAM 会话缓存收紧到 `4 GiB`（配合 `min-free 1 GiB` 与 `48 GiB` `O_DIRECT` NVMe 直通溢写，`>=48K` 自动落盘 + 48h TTL），避免多 subagent 场景把 `50K–79K` 会话丢弃重算。
   - **后续步骤**：在本节启动 `tier-d-par2` 后，**顺序完成 §8（多人网关与防僵尸代理）与 §9（远程安全组网与只读监控面板）**，最后在 §10 跑完整 7 项验收门禁。
 
 > 硬件上限提示：64GB DDR3 + 双 16GB MI50 在 256K 上下文下，双并发（`parallel=2`）已接近稳态内存余量边界（`Mlocked ~47.3 GiB`，`MemAvailable ~4.4–7.5 GiB`）；不建议强开 `parallel>=3`。
@@ -350,9 +350,9 @@ docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 | --- | --- | --- |
 | 并发数 `parallel` | `1` | `2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`） |
 | 排队上限 / 超时 | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` |
-| 长文短请求插队（`BYIELD`） | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | 开启（`PIPED_READ_PIECE=16384` + `ADMIT_SHORT_FIRST=8192`，68K 预填充中短请求 `13.96s` 首字） |
+| 长文短请求插队（`BYIELD`）与短续写 | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | `YIELD_ON_DEMAND=1` + `PIECE=32768` + `DECODE_MAX_MS=3500` + `SLOT_READ=1 (MAX=96)`；68K 插队 `9.33s` 首字，`<=96 tok` 槽内直读 `0.71s` |
 | RAM 会话缓存 | `10240 MiB` + `--conversation-cache-min-free-mib 1024` | `4096 MiB` + `--conversation-cache-min-free-mib 1024` |
-| NVMe 溢写层 | `24576 MiB`（`O_DIRECT`，>=80K 自动溢写 + `#6936` 超预算直通落盘 + `--conversation-spill-ttl-s 172800` 48h 未更新自动清理） | 同左（实测 243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描清理过期文件） |
+| NVMe 溢写层 | `49152 MiB`（48 GiB，`O_DIRECT`，`>=48K` 自动溢写 + `#6936` 超预算直通落盘 + `--conversation-spill-ttl-s 172800` 48h 未更新自动清理） | 同左（实测 243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描清理过期文件） |
 | 预填充环形缓冲 | `STRATA_PREFILL_RING=256` | `STRATA_PREFILL_RING=192` |
 | 实测内存占用 | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` | `Mlocked ~47.3 GiB`，稳态 `MemAvailable ~4.4–7.5 GiB` |
 | 实测解码速度 | 单客中位 **`71.4 tok/s`**（瞬时峰 **`89.3 tok/s`**） | 单客 **`57–68 tok/s`**，双人聚合 **`75.6–81.5 tok/s`**（单人 `45–56 tok/s`） |
@@ -596,7 +596,7 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh"
 DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 ```
 
-参考机器（`x99-p12-v1.1`，`tier-d-par2`）实测通过标准：
+参考机器（`x99-p12-v1.2`，`tier-d-par2`）实测通过标准：
 
 | 门禁项 | 通过标准 | 参考实测值 |
 | --- | --- | --- |
@@ -605,7 +605,7 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 | `[3]` 3.6K 预填充 | 返回 `'PREFILL_OK'` | `6.39–6.40s` |
 | `[4]` HIP 视觉塔 | 64×64 纯红 PNG 返回 `'Red'` | `1.28–1.32s` |
 | `[5]` 硬件与内存护栏 | `MemAvailable >= 1.5 GiB`、结温 `<100°C`、`pwm1=255`、`below 512 = 0` | `MemAvail 4.4–7.5 GiB`、`50–93°C`、`below 512 = 0` |
-| `[6]` `BYIELD` 短请求插队（Route D） | 日志出现 `gives way at 16384`，短请求 `<35s` | 短请求 `13.96s` 返回 `'SHORT_OK'`，66.8K 长请求 `76.46s` 完成 |
+| `[6]` `BYIELD` 短请求插队（Route D） | 日志出现 `gives way at 8192`（或 `16384`），短请求 `<35s` | 68K 途中短请求 **`9.33s`** 首字返回 `'PONG'`（总 `9.41s`），68.2K 长请求续读 `1,184.5 tok/s` 完成 |
 | `[7]` `#6936` 超预算直通 SSD | 出现 `direct-spilled`、零预算/内存拒存、续问 `<25%` 冷算耗时且准确召回暗语、`fincore` 页缓存 `0 bytes` | `243,665 tok`（`4,422 MiB`）`82.3 ms` 停泊、`13.0s` 落盘、`2.65s` 准确召回暗语、`fincore = 0 bytes` |
 
 ### 10.2 常见故障速查

@@ -169,8 +169,8 @@ if [ "$DO_BUILD" = "1" ]; then
   if [ ! -d "$REPO_DIR/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR"
     run_cmd git -C "$REPO_DIR" checkout -b x99-p12-full 6e38f588a
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p12-full-v1.1.patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.1 -m "x99 P12 Full v1.1"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p12-full-v1.2.patch"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p12-v1.2 -m "x99 P12 Full v1.2"
   else
     echo "Repo already exists at $REPO_DIR; skipping clone/am."
   fi

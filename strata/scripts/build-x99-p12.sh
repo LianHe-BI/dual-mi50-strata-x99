@@ -33,11 +33,7 @@ docker run --rm --name "strata-build-x99-full-$$" \
   -e "RUN_ASAN_TESTS=$RUN_ASAN_TESTS" \
   "$ROCM_IMAGE" \
   bash -euo pipefail -c '
-    EXTRA_PATH=""
-    for d in /build-tools/lib/python*/site-packages/cmake/data/bin /build-tools/lib/python*/site-packages/ninja/data/bin; do
-      [ -d "$d" ] && EXTRA_PATH="${EXTRA_PATH:+${EXTRA_PATH}:}$d"
-    done
-    export PATH="${EXTRA_PATH:+${EXTRA_PATH}:}/build-tools/bin:$PATH"
+    export PATH="/build-tools/lib/python3.12/site-packages/cmake/data/bin:/build-tools/bin:$PATH"
     echo "--- Tool versions ---"
     cmake --version | head -n 1
     ninja --version
@@ -52,12 +48,14 @@ docker run --rm --name "strata-build-x99-full-$$" \
       $CXX $FLAGS /work/engine/src/core/conversation_file_test.cpp /work/engine/src/core/conversation_file.cpp -pthread -o /tmp/conv-asan/conversation_file_test
       $CXX $FLAGS /work/engine/src/core/conversation_spill_test.cpp /work/engine/src/core/conversation_file.cpp -pthread -o /tmp/conv-asan/conversation_spill_test
       $CXX $FLAGS /work/engine/src/core/conversation_memory_test.cpp /work/engine/src/core/conversation_memory.cpp -pthread -o /tmp/conv-asan/conversation_memory_test
+      $CXX $FLAGS /work/engine/tests/program/batch_read_test.cpp -o /tmp/conv-asan/batch_read_test
       export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
       export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
       /tmp/conv-asan/conversation_cache_test
       /tmp/conv-asan/conversation_file_test
       /tmp/conv-asan/conversation_spill_test
       /tmp/conv-asan/conversation_memory_test
+      /tmp/conv-asan/batch_read_test
     fi
 
     echo "--- [2/4] Configure & build Strata Engine (gfx906 Release, -j $JOBS) ---"

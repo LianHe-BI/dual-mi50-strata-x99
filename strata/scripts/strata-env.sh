@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unified operations entrypoint for x99-p12-full versioned runtime ($DATA_DIR/current).
+# Unified operations entrypoint for x99-p12-full versioned runtime ($HOME/strata-data/current).
 # Usage:
 #   strata-env.sh switch <tier-d-par2|tier-c-solo>
 #   strata-env.sh start [tier-d-par2|tier-c-solo]
@@ -82,8 +82,26 @@ start_engine() {
   if [ "${PIPED_READ_PIECE:-0}" -gt 0 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_PIPED_READ_PIECE=${PIPED_READ_PIECE}"
   fi
+  if [ "${PIPED_READ_YIELD_ON_DEMAND:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_READ_YIELD_ON_DEMAND=${PIPED_READ_YIELD_ON_DEMAND}"
+  fi
+  if [ "${PIPED_DECODE_MAX_MS:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_DECODE_MAX_MS=${PIPED_DECODE_MAX_MS}"
+  fi
   if [ "${ADMIT_SHORT_FIRST:-0}" -gt 0 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_ADMIT_SHORT_FIRST=${ADMIT_SHORT_FIRST}"
+  fi
+  if [ "${HANDOFF_PIPE:-0}" -gt 1 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_HANDOFF_PIPE=${HANDOFF_PIPE}"
+  fi
+  if [ "${SLOT_READ:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ=1"
+    if [ "${SLOT_READ_MAX:-0}" -gt 0 ]; then
+      SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ_MAX=${SLOT_READ_MAX}"
+    fi
+  fi
+  if [ "${KV_COPY_RESIDENT:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_KV_COPY_RESIDENT=1"
   fi
 
   local SPILL_TTL_LINES=""
@@ -103,7 +121,7 @@ start_engine() {
         "--batch-groups",
         "'"$BATCH_GROUPS"'",'
     PAR_JSON='    "parallel": '"$PARALLEL"','
-    P12_PAR2_ENV="STRATA_PW_WITH_BATCH=1 STRATA_PIPED_MTP=1"
+    P12_PAR2_ENV="STRATA_PW_WITH_BATCH=1 STRATA_PIPED_MTP=${PIPED_MTP:-1}"
   fi
 
   docker exec "$C" mkdir -p /data/config "$CONV_SPILL_DIR"
@@ -206,7 +224,7 @@ JSON
 
   local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P12_PAR2_ENV $SCHED_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
 
-  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
+  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST})"
   for _ in 1 2 3; do
     docker exec -d "$C" bash -c "$LAUNCH"
     local raced=""

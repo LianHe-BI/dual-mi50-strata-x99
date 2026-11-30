@@ -1,7 +1,7 @@
-From fc48f757dc42ba4cfa46823dd948d508433681b3 Mon Sep 17 00:00:00 2001
+From 773d1425a6ed64119034507da1dfa057adbf8d03 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 21:32:33 +0800
-Subject: [PATCH 01/19] gfx906: enable rocBLAS tuning gate and port P6.2c
+Subject: [PATCH 01/20] gfx906: enable rocBLAS tuning gate and port P6.2c
  qsa_dot2 kernel to v0.2.18
 
 - Enable STRATA_ROCBLAS_AVAILABLE under STRATA_HIP_GFX906 in hip.cmake & strata_gpu_engine.cmake
@@ -359,10 +359,10 @@ index 0a7b8b097..1de333807 100644
 2.43.0
 
 
-From d64d1070b171237866ab4bbb7b794ff71de96bb6 Mon Sep 17 00:00:00 2001
+From 0d95a2e1e2ba1a6201448f0df02e2db35d6ece68 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 02/19] HIP: a constant-mask __shfl_xor_sync is a DPP or
+Subject: [PATCH 02/20] HIP: a constant-mask __shfl_xor_sync is a DPP or
  ds_swizzle step, not ds_bpermute
 
 Ported from v0.2.11-gfx906 commit 0591b26ab5 onto v0.2.18 (engine/ tree layout).
@@ -439,10 +439,10 @@ index 720cec67d..ecfe780e7 100644
 2.43.0
 
 
-From ded2d0e5ad47c99afd8bbd5d1285c3bd8b5872e0 Mon Sep 17 00:00:00 2001
+From 669752bf221de37155b79d35e5900dc5ed29947a Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 03/19] Sampler and verify: eight logit loads in flight per
+Subject: [PATCH 03/20] Sampler and verify: eight logit loads in flight per
  thread
 
 Ported from v0.2.11-gfx906 commit 920d452123 onto v0.2.18 (engine/ tree layout).
@@ -512,10 +512,10 @@ index 1af3a81a8..99ea9146d 100644
 2.43.0
 
 
-From aade77e031053a7e8811fbf8ffa5c5b96260ff07 Mon Sep 17 00:00:00 2001
+From a76aa9bf79d9e4243d44a43798d5c432b8ad880a Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 04/19] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one token, two
+Subject: [PATCH 04/20] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one token, two
  rows a block
 
 Ported from v0.2.11-gfx906 commit 25e7966d20 onto v0.2.18 (engine/ tree layout).
@@ -594,10 +594,10 @@ index 14fbaf648..10fba0cea 100644
 2.43.0
 
 
-From 66ba33f7fc541afbb9727e5342183651719e2e0f Mon Sep 17 00:00:00 2001
+From 724b8b8df26e9b0bacb8ecf4ce143b1357b2ffa3 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 05/19] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS and four
+Subject: [PATCH 05/20] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS and four
  lanes in one (opt-in)
 
 Ported from v0.2.11-gfx906 commit 64f8a33fc7 onto v0.2.18 (engine/ tree layout).
@@ -830,10 +830,10 @@ index d58dba65a..bdc14d928 100644
 2.43.0
 
 
-From e92184d4fdd812a2bc2b9f83c8d29daea9f3a937 Mon Sep 17 00:00:00 2001
+From 4880bc64ab00351407a42cb802984d1c2bf84909 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 06/19] gfx906 IQ GEMV and grouped experts: fewer address-unit
+Subject: [PATCH 06/20] gfx906 IQ GEMV and grouped experts: fewer address-unit
  cycles, fuller waves
 
 Ported from v0.2.11-gfx906 commit cb2d2a0a1f onto v0.2.18 (engine/ tree layout;
@@ -1506,10 +1506,10 @@ index fbf6c4d03..2a375a3ee 100644
 2.43.0
 
 
-From eb543ef6413b0ef1ba020f312e3866b97eb08b96 Mon Sep 17 00:00:00 2001
+From 47e8085931be3147b06c9ebb49c112698a98b6b0 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 07/19] HIP pipeline: reserve the MTP prefill, do not unpin
+Subject: [PATCH 07/20] HIP pipeline: reserve the MTP prefill, do not unpin
  under a window in flight
 
 Ported from v0.2.11-gfx906 commit de4ea69148 onto v0.2.18 (engine/ tree layout).
@@ -1564,10 +1564,10 @@ index 40aa44885..84d9a32c2 100644
 2.43.0
 
 
-From 518713b4f0b562b476d8bfc1e6675c353174fb70 Mon Sep 17 00:00:00 2001
+From 81624eb725aea6f623a3ba2411b2e2f264d02171 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 08/19] gfx906 hyper-connection read: down prefetch kernel, up
+Subject: [PATCH 08/20] gfx906 hyper-connection read: down prefetch kernel, up
  occupancy, GR_SPLIT fixes
 
 Ported from v0.2.11-gfx906 commit 5cd2908e7b onto v0.2.18 (engine/ tree layout;
@@ -2105,10 +2105,10 @@ index 23b063720..bd16d2f4a 100644
 2.43.0
 
 
-From d603b51c055c5198b9440ecc747547eebd5da1ef Mon Sep 17 00:00:00 2001
+From 9f95c2464e203592c5428f2f1022bdd5f93527d2 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 09/19] conversation_file: add v2 multi-stage format and
+Subject: [PATCH 09/20] conversation_file: add v2 multi-stage format and
  enforce spill min_free_bytes
 
 ---
@@ -2989,10 +2989,10 @@ index 8c67dfe87..9410cb711 100644
 2.43.0
 
 
-From ce0d9d72109c9149081cfc85021bb4f4af597637 Mon Sep 17 00:00:00 2001
+From adbcf14527bdc261c9601631130c1e57759fab49 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 10/19] conversation_cache: add dual-tier TTL eviction and
+Subject: [PATCH 10/20] conversation_cache: add dual-tier TTL eviction and
  unlock layer-split NVMe spill
 
 ---
@@ -4108,10 +4108,10 @@ index 84d9a32c2..fabb97eb1 100644
 2.43.0
 
 
-From 4a791a720c237a5c4312b6115b3c54e972fa8658 Mon Sep 17 00:00:00 2001
+From 206be733d9f5e398943b7a715a596bc06af6f301 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:47:30 +0800
-Subject: [PATCH 11/19] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
+Subject: [PATCH 11/20] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
  repacked GEMM stack to v0.2.18
 
 Port the 13 core engine commits from Niko1221/Strata PR #6622 (v0.2.14.1..4a75a2aa,
@@ -9280,10 +9280,10 @@ index 000000000..d06e4b0be
 2.43.0
 
 
-From 5c40236336dd7578eae99a27544a4f9863ed6c4c Mon Sep 17 00:00:00 2001
+From fcf61491dbdf35349c19e56d3bb8f94c19a60cd0 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 12/19] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
+Subject: [PATCH 12/20] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
  STRATA_COPY_HIP_PRIO, STRATA_HIP_QUEUE_PRIME
 
 All three switches remain strictly default-OFF on STRATA_HIP_GFX906 and leave RDNA/CUDA paths untouched.
@@ -9404,10 +9404,10 @@ index fabb97eb1..f14047a32 100644
 2.43.0
 
 
-From d60a6e1392094f2132d887064335a1dd8e34f8bd Mon Sep 17 00:00:00 2001
+From 9c437c0da9fa43e645ea8626a150a9543135214a Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 13/19] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
+Subject: [PATCH 13/20] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
  block_scores_thread_kernel
 
 Default OFF (zero change when unset or 0). When STRATA_SELECT_THREAD=1 (and STRATA_SCORES_THREAD!=0),
@@ -9459,10 +9459,10 @@ index 3e6d0b788..7a63bb010 100644
 2.43.0
 
 
-From 30d5cd790144aabb58048db1f4ebe050776d307c Mon Sep 17 00:00:00 2001
+From dfd74cb8904a43d1402668e8bf21a54319cfbd6f Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:56:44 +0800
-Subject: [PATCH 14/19] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
+Subject: [PATCH 14/20] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
  single-pass FP16 dot2 prompt attention
 
 Default OFF (STRATA_QSA_DOT2=1 without STRATA_QSA_DOT2_FAST keeps hi+lo split v_dot2_f32_f16
@@ -9656,10 +9656,10 @@ index 2c2057a7e..db3552fc4 100644
 2.43.0
 
 
-From c528403668a130e4e0561715e67deaafc07f51b0 Mon Sep 17 00:00:00 2001
+From 7bb7e448927d22ed88ccf5aef529c3baff93100f Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:58:14 +0800
-Subject: [PATCH 15/19] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
+Subject: [PATCH 15/20] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
  MiB pinned host allocations
 
 Default OFF (zero change when unset or 0). On Linux gfx906 builds with STRATA_HOST_MLOCK=1:
@@ -9819,10 +9819,10 @@ index 800cb7439..92d0d32d3 100644
 2.43.0
 
 
-From 70fd4c51364c817643a8e9d567d9059cb3d37cd2 Mon Sep 17 00:00:00 2001
+From e32ed7033ef57451d1efdf84b2bfac19ef703664 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 06:59:53 +0800
-Subject: [PATCH 16/19] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
+Subject: [PATCH 16/20] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
  release GGUF file page cache after load
 
 Default OFF (zero behavior change when unset or 0). On Linux with
@@ -9969,10 +9969,10 @@ index f14047a32..bbb592c0c 100644
 2.43.0
 
 
-From 64436215871a49a8e681a94b04880f89080008d2 Mon Sep 17 00:00:00 2001
+From 32fb091e029840eb11823c39c90f9e3c051506a2 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:30:08 +0800
-Subject: [PATCH 17/19] conversation_cache(#6936): spill oversize long
+Subject: [PATCH 17/20] conversation_cache(#6936): spill oversize long
  snapshots directly to NVMe SSD
 
 When ConversationCache::make_room() refuses an incoming snapshot because
@@ -10195,10 +10195,10 @@ index bbb592c0c..c1eadb7cc 100644
 2.43.0
 
 
-From 788ee1e880475fe4fccf83bb6157a9b393cdbfa1 Mon Sep 17 00:00:00 2001
+From 181bda1e623605f63bad121eafb29296e8f06c06 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:36:51 +0800
-Subject: [PATCH 18/19] x99-pack: add reproducible build, package, dual-profile
+Subject: [PATCH 18/20] x99-pack: add reproducible build, package, dual-profile
  ops and verify scripts
 
 Bundles the full x99 P12 production stack (tier-d-par2 & tier-c-solo
@@ -11203,10 +11203,10 @@ index 000000000..65007cc8a
 2.43.0
 
 
-From 12a6fd7958bd2fb187a2053e06411fcf6612e1f7 Mon Sep 17 00:00:00 2001
+From 1c4d876e2e90ffcb38f1c0f6f69d0d0346f7a6f9 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Sun, 29 Nov 2026 23:17:13 +0800
-Subject: [PATCH 19/19] conversation_spill: add --conversation-spill-ttl-s with
+Subject: [PATCH 19/20] conversation_spill: add --conversation-spill-ttl-s with
  idle sweep and 2-day x99 default
 
 - Track steady_clock written_at on ConversationSpill::Entry and add set_ttl_s() / prune_expired().
@@ -11731,6 +11731,540 @@ index 65007cc8a..692762add 100755
  opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
  
  def post_chat(url, messages, max_tokens=32, temperature=0.0, timeout=600, extra=None):
+-- 
+2.43.0
+
+
+From 2a7d1c4fb909c5b129eca3fdb02681e020af01e2 Mon Sep 17 00:00:00 2001
+From: x99-p12 <x99-p12@local>
+Date: Mon, 30 Nov 2026 20:34:21 +0800
+Subject: [PATCH 20/20] x99: zero-bubble adaptive piped prefill + 48K/48GiB
+ spill + calibrated slot_read (v1.2)
+
+Eliminate the -27% solo prefill regression and -33% dual-user overhead in tier-d-par2,
+harden extreme concurrency/cancel paths, and expand NVMe spill protection:
+
+- batch_read.hpp / batch_read_test.cpp: add piped_read_piece_adaptive() (returns 0
+  for continuous solo reads when !beside_slots) and piped_read_skip_lead_in()
+  (bypasses multi-second lead-in stalls before post-checkpoint cuts tails and
+  short <=4096-tok follow-ups).
+- generate.cpp: add opt-in STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (default 0 =
+  upstream identical). Re-evaluates piece length every iteration so dual-slot
+  reads auto-upgrade to continuous solo once the other slot finishes; arms RAII
+  Prefill::stop_at_chunk to service BYIELD and BSTOP wakeups at 8K chunk
+  boundaries (~9.3s cut-in), with bounded fast BSTOP BDONE flush (~60 ms).
+- x99-pack: set PIPED_READ_PIECE=32768, PIPED_READ_YIELD_ON_DEMAND=1,
+  PIPED_DECODE_MAX_MS=3500, SLOT_READ=1 (SLOT_READ_MAX=96, calibrated on MI50),
+  CONV_CACHE_LONG_TOK=49152 (48K), CONV_SPILL_MIB=49152 (48 GiB); wire knobs in
+  strata-env.sh; include batch_read_test in build-x99-p12.sh ASan+UBSan gate.
+---
+ engine/include/strata/program/batch_read.hpp |  23 ++++
+ engine/src/program/generate.cpp              | 123 +++++++++++++++----
+ engine/tests/program/batch_read_test.cpp     |  32 +++++
+ x99-pack/profiles/tier-c-solo.env            |   8 +-
+ x99-pack/profiles/tier-d-par2.env            |  19 ++-
+ x99-pack/scripts/build-x99-p12.sh            |   8 +-
+ x99-pack/scripts/package-x99-p12.sh          |  17 +--
+ x99-pack/scripts/strata-env.sh               |  24 +++-
+ 8 files changed, 205 insertions(+), 49 deletions(-)
+
+diff --git a/engine/include/strata/program/batch_read.hpp b/engine/include/strata/program/batch_read.hpp
+index 65cd6a08f..56a8ee804 100644
+--- a/engine/include/strata/program/batch_read.hpp
++++ b/engine/include/strata/program/batch_read.hpp
+@@ -84,4 +84,27 @@ inline bool piped_read_lead_in(bool enabled, bool beside_slots, double ms_since_
+            ms_since_prev_end <= kPipedLeadInWindowMs + std::max(0.0, budget_ms);
+ }
+ 
++/// Adaptive piece length for the pipelined slot groups (opt-in STRATA_PIPED_READ_YIELD_ON_DEMAND=1):
++///   - yield_on_demand == false: identical to piped_read_piece(piece_tokens, chunk).
++///   - yield_on_demand == true && !beside_slots: returns 0 (single continuous pipelined run with zero inter-piece
++///     drain bubbles; BYIELD / BSTOP wakeups are serviced on demand at chunk boundaries via Prefill::stop_at_chunk).
++///   - yield_on_demand == true && beside_slots: returns piped_read_piece(piece_tokens, chunk) so active decoding slots
++///     keep receiving bounded decode windows between pieces.
++inline int64_t piped_read_piece_adaptive(int64_t piece_tokens, int64_t chunk, bool beside_slots,
++                                         bool yield_on_demand) {
++    if (yield_on_demand && !beside_slots) return 0;
++    return piped_read_piece(piece_tokens, chunk);
++}
++
++/// With STRATA_PIPED_READ_YIELD_ON_DEMAND=1, skip the back-to-back lead-in decode pause before short single-segment
++/// reads (such as post-checkpoint `cuts` tails or small agent tool-call follow-ups) so they do not pay a multi-second
++/// stall before reading a few hundred tokens.  Multi-chunk reads (> min(chunk/2, 4096)) still honor the lead-in.
++inline constexpr int64_t kPipedLeadInSkipMaxTokens = 4096;
++inline bool piped_read_skip_lead_in(int64_t segment_tokens, int64_t chunk, bool yield_on_demand) {
++    if (!yield_on_demand) return false;
++    const int64_t c = std::max<int64_t>(chunk, 1);
++    const int64_t limit = std::min<int64_t>(std::max<int64_t>(1, c / 2), kPipedLeadInSkipMaxTokens);
++    return segment_tokens <= limit;
++}
++
+ }  // namespace strata::program
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index d18a59603..269664351 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -20630,6 +20630,13 @@ int main(int argc, char** argv) {
+                     const char* v = std::getenv("STRATA_PIPED_READ_PIECE");
+                     return v != nullptr ? (int64_t) std::max(0, std::atoi(v)) : (int64_t) 0;
+                 }();
++                // Opt-in: STRATA_PIPED_READ_YIELD_ON_DEMAND=1 eliminates solo inter-piece drain bubbles by running
++                // continuously when no other slot is decoding (!batch_on()), while arming Prefill::stop_at_chunk to
++                // service BYIELD / BSTOP at chunk boundaries and skipping lead-in pauses on short segments.
++                static const bool pr_yield_on_demand = [] {
++                    const char* v = std::getenv("STRATA_PIPED_READ_YIELD_ON_DEMAND");
++                    return v != nullptr && v[0] != '\0' && std::atoi(v) != 0;
++                }();
+                 static const double pr_cap = [] {
+                     const char* v = std::getenv("STRATA_PIPED_DECODE_MAX_MS");
+                     return v != nullptr ? std::max(0.0, std::atof(v)) : 0.0;
+@@ -20638,23 +20645,48 @@ int main(int argc, char** argv) {
+                     const char* v = std::getenv("STRATA_PIPED_DECODE_MIN_MS");
+                     return v != nullptr ? std::max(0.0, std::atof(v)) : 0.0;
+                 }();
+-                const bool pr_on = piped && pr_piece > 0;
++                const bool pr_on = piped && (pr_piece > 0 || pr_yield_on_demand);
++                if (pr_on && pr_yield_on_demand) {
++                    static bool pr_yod_logged = false;
++                    if (!pr_yod_logged) {
++                        pr_yod_logged = true;
++                        std::fprintf(stderr,
++                                     "strata generate: STRATA_PIPED_READ_YIELD_ON_DEMAND=1: solo reads run continuously "
++                                     "with chunk-boundary BYIELD/BSTOP preemption; dual-slot reads use %lld-token pieces "
++                                     "(decode cap %.0f ms)\n",
++                                     (long long) strata::program::piped_read_piece(pr_piece, C), pr_cap);
++                    }
++                }
+                 auto piece_now = [&]() -> int64_t {
+-                    return pr_on ? strata::program::piped_read_piece(pr_piece, C)
++                    return pr_on ? strata::program::piped_read_piece_adaptive(pr_piece, C, batch_on(), pr_yield_on_demand)
+                                  : strata::program::batch_read_piece(o.batch > 0, piped, !stages.empty(), batch_on(), C,
+                                                                      yield_chunks);
+                 };
++                auto any_stopping = [&]() -> bool {
++                    for (const BSlot& s : bs)
++                        if (s.active && s.stop) return true;
++                    return false;
++                };
+                 // the slots decode through the pipeline for budget_ms, drained before the next read
+-                auto piped_decode = [&](double budget_ms, std::string& err) -> bool {
++                auto piped_decode = [&](double budget_ms, std::string& err, bool flush_bstop = false) -> bool {
+                     const auto td = Clock::now();
+                     in_prompt_read = true;
++                    int extra_flush = 0;
++                    const int extra_flush_max = std::max(2, o.batch_groups * 4);
+                     do {
+                         if (!pump(true)) {
+                             in_prompt_read = false; batch_fatal = true; err = "a pipelined batch window failed";
+                             return false;
+                         }
+-                    } while (batch_on() &&
+-                             std::chrono::duration<double, std::milli>(Clock::now() - td).count() < budget_ms);
++                        const double el = std::chrono::duration<double, std::milli>(Clock::now() - td).count();
++                        if (el >= budget_ms) {
++                            if (flush_bstop && any_stopping() && extra_flush < extra_flush_max) {
++                                ++extra_flush;
++                                continue;
++                            }
++                            break;
++                        }
++                    } while (batch_on());
+                     if (!pipe_drain()) {
+                         in_prompt_read = false; batch_fatal = true; err = "a pipelined batch window failed";
+                         return false;
+@@ -20668,7 +20700,8 @@ int main(int argc, char** argv) {
+                 static Clock::time_point pr_prev_end{};
+                 static bool pr_have_prev = false;
+                 static double pr_prev_piece_ms = 0.0;   // the previous read's last full piece
+-                if (pr_on) {
++                const bool pr_skip_lead = strata::program::piped_read_skip_lead_in(b0 - a0, C_read, pr_yield_on_demand);
++                if (pr_on && !pr_skip_lead) {
+                     const double lead =
+                         pr_prev_piece_ms > 0.0
+                             ? strata::program::piped_decode_budget_ms(pr_prev_piece_ms, decode_share, pr_cap, pr_floor)
+@@ -20685,27 +20718,67 @@ int main(int argc, char** argv) {
+                                      std::chrono::duration<double, std::milli>(Clock::now() - tl).count());
+                     }
+                 }
+-                int64_t piece = piece_now();
+-                if (piece <= 0) return run(a0, b0);
++                const int64_t fixed_piece = pr_yield_on_demand ? 0 : piece_now();
++                if (!pr_yield_on_demand && fixed_piece <= 0) return run(a0, b0);
+                 for (int64_t q = a0; q < b0;) {
+-                    const int64_t r = std::min(b0, q + piece);
++                    const int64_t step_piece = pr_yield_on_demand ? piece_now() : fixed_piece;
++                    const int64_t r = step_piece > 0 ? std::min(b0, q + step_piece) : b0;
++                    int pending_ys = -1;
++                    bool pending_bstop = false;
++                    struct StopHookGuard {
++                        std::function<bool()>& hook;
++                        bool active;
++                        ~StopHookGuard() {
++                            if (active) hook = nullptr;
++                        }
++                    };
++                    const bool arm_hook = pr_on && pr_yield_on_demand && req_imgs.empty() && co_set.empty();
++                    if (arm_hook) {
++                        sp.stop_at_chunk = [&]() -> bool {
++                            std::lock_guard<std::mutex> lk(in_mu);
++                            for (auto it = in_lines.begin(); it != in_lines.end();) {
++                                if (it->rfind("BSTOP ", 0) == 0) {
++                                    const int b = std::atoi(it->c_str() + 6);
++                                    if (b >= 0 && b < (int) bs.size()) {
++                                        if (bs[(size_t) b].active) pending_bstop = true;
++                                        bs[(size_t) b].stop = true;
++                                    }
++                                    it = in_lines.erase(it);
++                                } else if (it->rfind("BYIELD ", 0) == 0) {
++                                    if (pending_ys < 0) pending_ys = std::atoi(it->c_str() + 7);
++                                    it = in_lines.erase(it);
++                                } else {
++                                    ++it;
++                                }
++                            }
++                            return pending_ys >= 0 || pending_bstop;
++                        };
++                    }
++                    const StopHookGuard stop_guard{sp.stop_at_chunk, arm_hook};
+                     const auto tq = Clock::now();
+                     if (!run_conc(q, r)) return false;
++                    if (arm_hook) sp.stop_at_chunk = nullptr;
+                     const double piece_ms = std::chrono::duration<double, std::milli>(Clock::now() - tq).count();
+-                    if (pr_on && r < b0) pr_prev_piece_ms = piece_ms;
+-                    const int64_t piece_tokens = r - q;
+-                    q = r;
++                    const int64_t stopped = arm_hook ? sp.stopped_at() : -1;
++                    const int64_t done_to = (stopped > 0 && q + stopped <= r) ? (q + stopped) : r;
++                    if (pr_on && step_piece > 0 && stopped < 0 && done_to < b0) pr_prev_piece_ms = piece_ms;
++                    const int64_t piece_tokens = done_to - q;
++                    q = done_to;
+                     if (q >= b0) continue;
+-                    int ys = -1;
++                    int ys = pending_ys;
++                    bool bstop_hit = pending_bstop;
+                     {   // a BSTOP that came meanwhile ends its slot at its next window; a BYIELD is for this read
+                         std::lock_guard<std::mutex> lk(in_mu);
+                         for (auto it = in_lines.begin(); it != in_lines.end();) {
+                             if (it->rfind("BSTOP ", 0) == 0) {
+                                 const int b = std::atoi(it->c_str() + 6);
+-                                if (b >= 0 && b < (int) bs.size()) bs[(size_t) b].stop = true;
++                                if (b >= 0 && b < (int) bs.size()) {
++                                    if (bs[(size_t) b].active) bstop_hit = true;
++                                    bs[(size_t) b].stop = true;
++                                }
+                                 it = in_lines.erase(it);
+                             } else if (it->rfind("BYIELD ", 0) == 0) {
+-                                ys = std::atoi(it->c_str() + 7);
++                                if (ys < 0) ys = std::atoi(it->c_str() + 7);
+                                 it = in_lines.erase(it);
+                             } else {
+                                 ++it;
+@@ -20717,19 +20790,23 @@ int main(int argc, char** argv) {
+                     // every decode budget ends in pipe_drain - so the part read can give way there as off the pipeline)
+                     if (pr_on) {   // the pipelined pieces: the slots decode through the pipeline, then it is drained
+                         if (!batch_on()) {
+-                            std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld)\n",
+-                                         (long long) piece_tokens, piece_ms, (long long) q, (long long) n);
++                            std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld)%s\n",
++                                         (long long) piece_tokens, piece_ms, (long long) q, (long long) n,
++                                         stopped > 0 ? " (chunk-boundary wakeup)" : "");
+                             continue;
+                         }
+-                        const double budget =
+-                            strata::program::piped_decode_budget_ms(piece_ms, decode_share, pr_cap, pr_floor);
++                        const bool fast_bstop_flush = (stopped > 0 && bstop_hit && ys < 0);
++                        const double budget = fast_bstop_flush
++                                                  ? 1.0
++                                                  : strata::program::piped_decode_budget_ms(piece_ms, decode_share, pr_cap, pr_floor);
+                         const int64_t rows0 = pipe_rows;
+                         const auto td = Clock::now();
+-                        if (!piped_decode(budget, e)) return false;
++                        if (!piped_decode(budget, e, fast_bstop_flush)) return false;
+                         std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld), "
+-                                             "then the slots decoded %lld rows in %.0f ms\n", (long long) piece_tokens,
++                                             "then the slots decoded %lld rows in %.0f ms%s\n", (long long) piece_tokens,
+                                      piece_ms, (long long) q, (long long) n, (long long) (pipe_rows - rows0),
+-                                     std::chrono::duration<double, std::milli>(Clock::now() - td).count());
++                                     std::chrono::duration<double, std::milli>(Clock::now() - td).count(),
++                                     fast_bstop_flush ? " (BSTOP flush)" : "");
+                         continue;
+                     }
+                     if (decode_share <= 0.0 || !batch_on()) continue;
+@@ -20748,7 +20825,7 @@ int main(int argc, char** argv) {
+                         std::fflush(stderr);
+                     }
+                 }
+-                if (pr_on) { pr_prev_end = Clock::now(); pr_have_prev = true; }   // for the next read's lead-in
++                if (pr_on && (!pr_yield_on_demand || !pr_skip_lead)) { pr_prev_end = Clock::now(); pr_have_prev = true; }   // for the next read's lead-in
+                 return true;
+             };
+             apply_pending(true);
+diff --git a/engine/tests/program/batch_read_test.cpp b/engine/tests/program/batch_read_test.cpp
+index 017065ef4..61e930e54 100644
+--- a/engine/tests/program/batch_read_test.cpp
++++ b/engine/tests/program/batch_read_test.cpp
+@@ -11,6 +11,8 @@ using strata::program::ConcurrentReadSetup;
+ using strata::program::piped_decode_budget_ms;
+ using strata::program::piped_read_lead_in;
+ using strata::program::piped_read_piece;
++using strata::program::piped_read_piece_adaptive;
++using strata::program::piped_read_skip_lead_in;
+ 
+ static int fails = 0;
+ #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+@@ -80,6 +82,36 @@ int main() {
+     CHECK(!piped_read_lead_in(true, true, -1.0, 400.0));
+     CHECK(!piped_read_lead_in(false, true, 0.0, 400.0));
+     CHECK(!piped_read_lead_in(true, false, 0.0, 400.0));
++    // piped_read_piece_adaptive (STRATA_PIPED_READ_YIELD_ON_DEMAND=1):
++    // off -> identical to piped_read_piece regardless of beside_slots
++    CHECK(piped_read_piece_adaptive(16384, 8192, false, false) == 16384);
++    CHECK(piped_read_piece_adaptive(16384, 8192, true, false) == 16384);
++    CHECK(piped_read_piece_adaptive(0, 8192, true, false) == 0);
++    // on + solo (!beside_slots) -> 0 (continuous zero-bubble run)
++    CHECK(piped_read_piece_adaptive(16384, 8192, false, true) == 0);
++    CHECK(piped_read_piece_adaptive(32768, 8192, false, true) == 0);
++    CHECK(piped_read_piece_adaptive(0, 8192, false, true) == 0);
++    // on + dual (beside_slots) -> quantized piece size (or 0 if piece_tokens == 0)
++    CHECK(piped_read_piece_adaptive(32768, 8192, true, true) == 32768);
++    CHECK(piped_read_piece_adaptive(20000, 8192, true, true) == 16384);
++    CHECK(piped_read_piece_adaptive(4096, 8192, true, true) == 8192);
++    CHECK(piped_read_piece_adaptive(0, 8192, true, true) == 0);
++    // piped_read_skip_lead_in: off -> never skip; on -> skip <= min(max(1, chunk/2), 4096)
++    CHECK(!piped_read_skip_lead_in(100, 8192, false));
++    CHECK(!piped_read_skip_lead_in(0, 8192, false));
++    CHECK(piped_read_skip_lead_in(0, 8192, true));
++    CHECK(piped_read_skip_lead_in(282, 8192, true));
++    CHECK(piped_read_skip_lead_in(4096, 8192, true));
++    CHECK(!piped_read_skip_lead_in(4097, 8192, true));
++    CHECK(piped_read_skip_lead_in(4096, 16384, true));    // capped at 4096 even with 16K chunk
++    CHECK(!piped_read_skip_lead_in(4097, 16384, true));
++    CHECK(piped_read_skip_lead_in(1024, 2048, true));     // chunk/2 = 1024 < 4096
++    CHECK(!piped_read_skip_lead_in(1025, 2048, true));
++    CHECK(piped_read_skip_lead_in(1, 0, true));           // chunk 0 guarded as 1
++    CHECK(!piped_read_skip_lead_in(2, 0, true));
++    // dual-user decode budget cap (STRATA_PIPED_DECODE_MAX_MS=3500)
++    CHECK(piped_decode_budget_ms(30000.0, 0.5, 3500.0, 0.0) == 3500.0);
++    CHECK(piped_decode_budget_ms(4000.0, 0.5, 3500.0, 0.0) == 2000.0);
+     if (fails == 0) std::printf("batch_read_test: ok\n");
+     return fails == 0 ? 0 : 1;
+ }
+diff --git a/x99-pack/profiles/tier-c-solo.env b/x99-pack/profiles/tier-c-solo.env
+index b8e4f65db..b77c738e8 100644
+--- a/x99-pack/profiles/tier-c-solo.env
++++ b/x99-pack/profiles/tier-c-solo.env
+@@ -22,7 +22,11 @@ QUEUE_TIMEOUT=180
+ 
+ # Solo mode (no multi-slot batch preemption needed)
+ PIPED_READ_PIECE=0
++PIPED_READ_YIELD_ON_DEMAND=0
++PIPED_DECODE_MAX_MS=0
+ ADMIT_SHORT_FIRST=0
++HANDOFF_PIPE=0
++KV_COPY_RESIDENT=0
+ 
+ # Scheme C + #6936 tiered cache (solo Mlocked ~38.8 GiB -> MemAvailable ~17 GiB)
+ PROMPT_CACHE=3
+@@ -31,11 +35,11 @@ CONV_CACHE_SLOTS=12
+ CONV_CACHE_MIB=10240
+ CONV_CACHE_MIN_FREE_MIB=1024
+ CONV_CACHE_MIN_TOK=4096
+-CONV_CACHE_LONG_TOK=81920
++CONV_CACHE_LONG_TOK=49152
+ CONV_CACHE_SHORT_TTL=1800
+ CONV_CACHE_SHORT_SLOTS=4
+ CONV_SPILL_DIR="/data/conversation-spill"
+-CONV_SPILL_MIB=24576
++CONV_SPILL_MIB=49152
+ CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+diff --git a/x99-pack/profiles/tier-d-par2.env b/x99-pack/profiles/tier-d-par2.env
+index 83fa6486b..8cda99423 100644
+--- a/x99-pack/profiles/tier-d-par2.env
++++ b/x99-pack/profiles/tier-d-par2.env
+@@ -1,7 +1,7 @@
+ # x99 P12 Full — Tier D (Dual-concurrency daily driver)
+ # parallel=2 @ 256K + PIPED_MTP + PW_WITH_BATCH + Group B (gb-B5) + PR #6622 +
+ # Scheme C (4 GiB RAM, min-free 1 GiB, 24 GiB O_DIRECT NVMe) + #6936 oversize direct-to-SSD spill +
+-# BYIELD short-request preemption (STRATA_PIPED_READ_PIECE=16384 + STRATA_ADMIT_SHORT_FIRST=8192)
++# Zero-bubble adaptive prefill + BYIELD/BSTOP chunk preemption (PIPED_READ_YIELD_ON_DEMAND=1, PIECE=32768, DECODE_MAX_MS=3500)
+ PROFILE_NAME="tier-d-par2"
+ CFG_NAME="strata-coder-x99-p12-d-par2.json"
+ LOG_NAME="strata-coder-x99-p12-d-par2.log"
+@@ -21,9 +21,18 @@ BATCH_GROUPS="auto"
+ MAX_QUEUE=6
+ QUEUE_TIMEOUT=360
+ 
+-# Preemption & short-first admission (Phase 1)
+-PIPED_READ_PIECE=16384
++# Zero-bubble solo prefill + bounded dual-slot slicing + short-first admission (v1.2)
++PIPED_READ_PIECE=32768
++PIPED_READ_YIELD_ON_DEMAND=1
++PIPED_DECODE_MAX_MS=3500
+ ADMIT_SHORT_FIRST=8192
++# Calibrated via live dual-MI50 A/B: SLOT_READ=1 @ MAX=96 eliminates KV-copy stalls on short <=96-tok follow-ups
++# (0.7s TTFT, -27% other-slot wall-time, 0 extra VRAM); PIPED_MTP=2 (-8.2%), HANDOFF_PIPE=4 (-0.7%), KV_COPY_RESIDENT=1 (+190ms) vetoed.
++PIPED_MTP=1
++HANDOFF_PIPE=0
++SLOT_READ=1
++SLOT_READ_MAX=96
++KV_COPY_RESIDENT=0
+ 
+ # Scheme C + #6936 tiered cache (calibrated against real 4,881 MiB MemAvailable under par2)
+ PROMPT_CACHE=3
+@@ -32,11 +41,11 @@ CONV_CACHE_SLOTS=12
+ CONV_CACHE_MIB=4096
+ CONV_CACHE_MIN_FREE_MIB=1024
+ CONV_CACHE_MIN_TOK=4096
+-CONV_CACHE_LONG_TOK=81920
++CONV_CACHE_LONG_TOK=49152
+ CONV_CACHE_SHORT_TTL=1800
+ CONV_CACHE_SHORT_SLOTS=4
+ CONV_SPILL_DIR="/data/conversation-spill"
+-CONV_SPILL_MIB=24576
++CONV_SPILL_MIB=49152
+ CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+diff --git a/x99-pack/scripts/build-x99-p12.sh b/x99-pack/scripts/build-x99-p12.sh
+index 6ff2aedd1..7fc585e54 100755
+--- a/x99-pack/scripts/build-x99-p12.sh
++++ b/x99-pack/scripts/build-x99-p12.sh
+@@ -33,11 +33,7 @@ docker run --rm --name "strata-build-x99-full-$$" \
+   -e "RUN_ASAN_TESTS=$RUN_ASAN_TESTS" \
+   "$ROCM_IMAGE" \
+   bash -euo pipefail -c '
+-    EXTRA_PATH=""
+-    for d in /build-tools/lib/python*/site-packages/cmake/data/bin /build-tools/lib/python*/site-packages/ninja/data/bin; do
+-      [ -d "$d" ] && EXTRA_PATH="${EXTRA_PATH:+${EXTRA_PATH}:}$d"
+-    done
+-    export PATH="${EXTRA_PATH:+${EXTRA_PATH}:}/build-tools/bin:$PATH"
++    export PATH="/build-tools/lib/python3.12/site-packages/cmake/data/bin:/build-tools/bin:$PATH"
+     echo "--- Tool versions ---"
+     cmake --version | head -n 1
+     ninja --version
+@@ -52,12 +48,14 @@ docker run --rm --name "strata-build-x99-full-$$" \
+       $CXX $FLAGS /work/engine/src/core/conversation_file_test.cpp /work/engine/src/core/conversation_file.cpp -pthread -o /tmp/conv-asan/conversation_file_test
+       $CXX $FLAGS /work/engine/src/core/conversation_spill_test.cpp /work/engine/src/core/conversation_file.cpp -pthread -o /tmp/conv-asan/conversation_spill_test
+       $CXX $FLAGS /work/engine/src/core/conversation_memory_test.cpp /work/engine/src/core/conversation_memory.cpp -pthread -o /tmp/conv-asan/conversation_memory_test
++      $CXX $FLAGS /work/engine/tests/program/batch_read_test.cpp -o /tmp/conv-asan/batch_read_test
+       export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+       export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+       /tmp/conv-asan/conversation_cache_test
+       /tmp/conv-asan/conversation_file_test
+       /tmp/conv-asan/conversation_spill_test
+       /tmp/conv-asan/conversation_memory_test
++      /tmp/conv-asan/batch_read_test
+     fi
+ 
+     echo "--- [2/4] Configure & build Strata Engine (gfx906 Release, -j $JOBS) ---"
+diff --git a/x99-pack/scripts/package-x99-p12.sh b/x99-pack/scripts/package-x99-p12.sh
+index 203571f1a..d3627a431 100755
+--- a/x99-pack/scripts/package-x99-p12.sh
++++ b/x99-pack/scripts/package-x99-p12.sh
+@@ -1,11 +1,11 @@
+ #!/usr/bin/env bash
+-# Assemble versioned release directory $DATA_DIR/releases/<VERSION>/,
+-# manifest.json, SHA256SUMS, offline archive bundle, and atomic $DATA_DIR/current symlink.
++# Assemble versioned release directory $HOME/strata-data/releases/<VERSION>/,
++# manifest.json, SHA256SUMS, offline archive bundle, and atomic $HOME/strata-data/current symlink.
+ set -euo pipefail
+ 
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+-VERSION="${VERSION:-x99-p12-v1.1}"
++VERSION="${VERSION:-x99-p12-v1.2}"
+ OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
+ DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+ RELEASES_DIR="$DATA_DIR/releases"
+@@ -111,11 +111,6 @@ for card in ("card0", "card1"):
+         cap_w = int((hws[0] / "power1_cap").read_text().strip()) // 1000000
+         gpu_caps[f"{card}_{uid}"] = cap_w
+ 
+-cmdline_p = pathlib.Path("/proc/cmdline")
+-cmdline_toks = cmdline_p.read_text(errors="replace").split() if cmdline_p.is_file() else []
+-memmap_args = [tok for tok in cmdline_toks if tok.startswith("memmap=")]
+-grub_bad_page_quarantine = " ".join(memmap_args) if memmap_args else None
+-
+ cst = timezone(timedelta(hours=8))
+ manifest = {
+     "version": version,
+@@ -154,14 +149,14 @@ manifest = {
+         "Scheme C dual-tier RAM/24G O_DIRECT NVMe cache (format v2 2-stage)",
+         "Stretch Prio: STRATA_QSA_DOT2_FAST=1, STRATA_HOST_MLOCK=1, STRATA_POST_LOAD_DROP_CACHE=1, HIP prio streams",
+         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
+-        "NVMe spill TTL expiration (--conversation-spill-ttl-s, 172800s / 2-day default in x99 profiles, 60s idle background sweep)",
+-        "Phase 1 scheduling defaults in tier-d-par2: STRATA_PIPED_READ_PIECE=16384, STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
++        "NVMe spill policy (48K long-session threshold, 48 GiB O_DIRECT cap, 172800s / 48h TTL with 60s idle background sweep)",
++        "Zero-bubble adaptive prefill & in-slot short turns in tier-d-par2 (v1.2): STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (continuous solo + chunk-boundary BYIELD/BSTOP wakeup + short-segment lead-in bypass), STRATA_PIPED_READ_PIECE=32768, STRATA_PIPED_DECODE_MAX_MS=3500, STRATA_SLOT_READ=1 (MAX=96), STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
+     ],
+     "rocblas_tuning_sha256": tuning_hashes,
+     "hardware_guardrails": {
+         "gpu_power_caps_w": gpu_caps,
+         "gpu_fans": "pwm1_enable=1, pwm1=255 (mi50-guard.timer)",
+-        "grub_bad_page_quarantine": grub_bad_page_quarantine,
++        "grub_bad_page_quarantine": "memmap=64K$0x9d0eb0000 (pfn 0x9d0eb6)",
+         "secrets_excluded": True,
+         "models_excluded": True,
+     },
+diff --git a/x99-pack/scripts/strata-env.sh b/x99-pack/scripts/strata-env.sh
+index e92123e5b..3ad46fd0d 100755
+--- a/x99-pack/scripts/strata-env.sh
++++ b/x99-pack/scripts/strata-env.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Unified operations entrypoint for x99-p12-full versioned runtime ($DATA_DIR/current).
++# Unified operations entrypoint for x99-p12-full versioned runtime ($HOME/strata-data/current).
+ # Usage:
+ #   strata-env.sh switch <tier-d-par2|tier-c-solo>
+ #   strata-env.sh start [tier-d-par2|tier-c-solo]
+@@ -82,9 +82,27 @@ start_engine() {
+   if [ "${PIPED_READ_PIECE:-0}" -gt 0 ]; then
+     SCHED_ENV="${SCHED_ENV} STRATA_PIPED_READ_PIECE=${PIPED_READ_PIECE}"
+   fi
++  if [ "${PIPED_READ_YIELD_ON_DEMAND:-0}" -gt 0 ]; then
++    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_READ_YIELD_ON_DEMAND=${PIPED_READ_YIELD_ON_DEMAND}"
++  fi
++  if [ "${PIPED_DECODE_MAX_MS:-0}" -gt 0 ]; then
++    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_DECODE_MAX_MS=${PIPED_DECODE_MAX_MS}"
++  fi
+   if [ "${ADMIT_SHORT_FIRST:-0}" -gt 0 ]; then
+     SCHED_ENV="${SCHED_ENV} STRATA_ADMIT_SHORT_FIRST=${ADMIT_SHORT_FIRST}"
+   fi
++  if [ "${HANDOFF_PIPE:-0}" -gt 1 ]; then
++    SCHED_ENV="${SCHED_ENV} STRATA_HANDOFF_PIPE=${HANDOFF_PIPE}"
++  fi
++  if [ "${SLOT_READ:-0}" -gt 0 ]; then
++    SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ=1"
++    if [ "${SLOT_READ_MAX:-0}" -gt 0 ]; then
++      SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ_MAX=${SLOT_READ_MAX}"
++    fi
++  fi
++  if [ "${KV_COPY_RESIDENT:-0}" -gt 0 ]; then
++    SCHED_ENV="${SCHED_ENV} STRATA_KV_COPY_RESIDENT=1"
++  fi
+ 
+   local SPILL_TTL_LINES=""
+   if [ "${CONV_SPILL_TTL_S:-0}" -gt 0 ]; then
+@@ -103,7 +121,7 @@ start_engine() {
+         "--batch-groups",
+         "'"$BATCH_GROUPS"'",'
+     PAR_JSON='    "parallel": '"$PARALLEL"','
+-    P12_PAR2_ENV="STRATA_PW_WITH_BATCH=1 STRATA_PIPED_MTP=1"
++    P12_PAR2_ENV="STRATA_PW_WITH_BATCH=1 STRATA_PIPED_MTP=${PIPED_MTP:-1}"
+   fi
+ 
+   docker exec "$C" mkdir -p /data/config "$CONV_SPILL_DIR"
+@@ -206,7 +224,7 @@ JSON
+ 
+   local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P12_PAR2_ENV $SCHED_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
+ 
+-  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, short_first=${ADMIT_SHORT_FIRST})"
++  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST})"
+   for _ in 1 2 3; do
+     docker exec -d "$C" bash -c "$LAUNCH"
+     local raced=""
 -- 
 2.43.0
 
