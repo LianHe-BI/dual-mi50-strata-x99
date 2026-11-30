@@ -253,17 +253,25 @@
   .bar-fill { height: 100%; border-radius: 99px; transition: width 0.55s var(--ease); }
 
   /* Dual GPU Compact Blocks */
-  .gpu-stack { display: flex; flex-direction: column; gap: 14px; }
+  .gpu-stack { display: flex; flex-direction: column; gap: 12px; }
   .gpu-box {
-    padding: 13px 15px; border-radius: 15px; background: var(--glass-inner); border: 1px solid var(--divider);
+    padding: 12px 15px; border-radius: 15px; background: var(--glass-inner); border: 1px solid var(--divider);
   }
   .gpu-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; gap: 8px; }
   .gpu-name { font-weight: 650; font-size: 13.5px; }
-  .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); }
+  .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
   .gpu-nums {
-    display: flex; align-items: center; gap: 12px; font-size: 12.5px; font-family: var(--font-mono);
-    margin-top: 9px; color: var(--text-2); flex-wrap: wrap;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px; font-size: 12.5px; font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    margin-top: 10px; color: var(--text-2);
   }
+  .gpu-kv {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 6px; white-space: nowrap; min-width: 0;
+  }
+  .gpu-kv .k { color: var(--text-2); }
+  .gpu-kv .v { color: var(--text-2); }
   .gpu-nums strong { color: var(--text-1); font-weight: 600; }
 
   /* Memory & Cache Stack */
@@ -1595,8 +1603,8 @@ function render(data) {
     const busyCol = g.busy_pct > 75 ? "var(--accent)" : g.busy_pct > 15 ? "var(--ok)" : "var(--text-3)";
     const liveW = g.power_input_w ?? g.power_avg_w;
     const pwrHtml = liveW != null
-      ? `<span>功耗 <strong>${Math.round(liveW)}</strong>/${g.power_cap_w ? Math.round(g.power_cap_w) : "—"}W</span>`
-      : `<span>限功 <strong>${g.power_cap_w ?? "—"}W</strong></span>`;
+      ? `<div class="gpu-kv"><span class="k">功耗</span><span class="v"><strong>${Math.round(liveW)}</strong>/${g.power_cap_w ? Math.round(g.power_cap_w) : "—"}W</span></div>`
+      : `<div class="gpu-kv"><span class="k">限功</span><span class="v"><strong>${g.power_cap_w ?? "—"}W</strong></span></div>`;
     return `<div class="gpu-box">
       <div class="gpu-top">
         <span class="gpu-name">MI50 #${g.index}</span>
@@ -1604,9 +1612,9 @@ function render(data) {
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${g.busy_pct}%;background:${busyCol}"></div></div>
       <div class="gpu-nums">
-        <span>负载 <strong>${g.busy_pct}%</strong></span>
-        <span>显存 <strong>${(g.vram_used_mib / 1024).toFixed(1)}/${(g.vram_total_mib / 1024).toFixed(0)}G</strong></span>
-        <span>结温 <strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong></span>
+        <div class="gpu-kv"><span class="k">负载</span><span class="v"><strong>${g.busy_pct}%</strong></span></div>
+        <div class="gpu-kv"><span class="k">显存</span><span class="v"><strong>${(g.vram_used_mib / 1024).toFixed(1)}</strong>/${(g.vram_total_mib / 1024).toFixed(0)}G</span></div>
+        <div class="gpu-kv"><span class="k">结温</span><span class="v"><strong class="${tempCls(g.temp_junc_c)}">${g.temp_junc_c ?? "—"}°C</strong></span></div>
         ${pwrHtml}
       </div>
     </div>`;
