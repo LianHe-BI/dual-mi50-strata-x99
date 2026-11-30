@@ -196,7 +196,12 @@
   .ctrl svg { display: block; flex-shrink: 0; }
 
   /* Bento Grids */
-  .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+  .bento-3 > .tile { display: flex; flex-direction: column; }
+  .bento-3 .tile-upper {
+    min-height: 142px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
   .bento-2 { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 20px; }
   @media (max-width: 1040px) {
     .bento-3 { grid-template-columns: 1fr; }
@@ -228,32 +233,47 @@
     font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   }
   .hero-unit { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 6px; letter-spacing: 0; }
-  .hero-sub { font-size: 12.5px; color: var(--text-2); margin-top: 8px; }
+  .hero-sub {
+    font-size: 12.5px; color: var(--text-2); margin-top: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 
   .stat-row {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider);
+    margin-top: 16px; padding: 14px 0 4px; border-top: 1px solid var(--divider);
+  }
+  .bento-3 > .tile > .stat-row {
+    flex: 1;
+    align-content: center;
+    padding: 12px 0;
   }
   .stat-cell .k { font-size: 11.5px; color: var(--text-3); }
   .stat-cell .v { font-size: 15px; font-weight: 650; font-family: var(--font-mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
 
-  /* Live Progress Strip inside Hero Tile */
+  /* Live Progress Strip inside Hero Tile (always rendered to keep card height rock-solid) */
   .live-progress {
-    margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm);
-    background: var(--accent-soft); border: 1px solid rgba(96, 165, 250, 0.25);
-    display: none;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--glass-inner); border: 1px solid var(--divider);
+    color: var(--text-3);
+    transition: background 0.24s var(--ease), border-color 0.24s var(--ease), color 0.24s var(--ease);
   }
-  .live-progress.show { display: block; }
+  .live-progress.active {
+    background: var(--accent-soft); border-color: rgba(96, 165, 250, 0.25);
+    color: var(--text-1);
+  }
   .live-progress-top {
-    display: flex; justify-content: space-between; font-size: 12px; font-family: var(--font-mono); margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
   }
+  .live-progress-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Bars */
   .bar-track { height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 99px; transition: width 0.55s var(--ease); }
 
   /* Dual GPU Compact Blocks */
-  .gpu-stack { display: flex; flex-direction: column; gap: 12px; }
+  .gpu-stack { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
   .gpu-box {
     padding: 12px 15px; border-radius: 15px; background: var(--glass-inner); border: 1px solid var(--divider);
   }
@@ -639,17 +659,21 @@
         <span class="tile-label">推理吞吐</span>
         <span class="tile-chip ok" id="hero-chip">就绪</span>
       </div>
-      <div>
-        <span class="hero-num" id="hero-tps">—</span><span class="hero-unit">tok/s</span>
-      </div>
-      <div class="hero-sub" id="hero-sub">本轮引擎平均生成速度</div>
-
-      <div class="live-progress" id="live-box">
-        <div class="live-progress-top">
-          <span id="live-phase-txt">DECODE</span>
-          <span id="live-prog-txt">—</span>
+      <div class="tile-upper">
+        <div>
+          <div>
+            <span class="hero-num" id="hero-tps">—</span><span class="hero-unit">tok/s</span>
+          </div>
+          <div class="hero-sub" id="hero-sub">本轮引擎平均生成速度</div>
         </div>
-        <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="width:0%;background:var(--accent)"></div></div>
+
+        <div class="live-progress" id="live-box">
+          <div class="live-progress-top">
+            <span id="live-phase-txt">空闲 · 等待请求</span>
+            <span id="live-prog-txt">0/2 槽活跃</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="width:0%;background:var(--accent)"></div></div>
+        </div>
       </div>
 
       <div class="stat-row">
@@ -683,7 +707,7 @@
         <span class="tile-label">内存与缓存水位</span>
         <span class="tile-chip" id="sys-chip">—</span>
       </div>
-      <div class="meter-stack">
+      <div class="meter-stack tile-upper">
         <div>
           <div class="meter-hd">
             <span class="lbl">宿主机内存</span>
@@ -1576,15 +1600,24 @@ function render(data) {
 
   const lb = $("live-box");
   const activeTask = (lq.items || []).find((item) => item.kind === "running");
+  const parSlots = lq.parallel || 2;
   if (isBusy && activeTask) {
-    lb.classList.add("show");
+    lb.classList.add("active");
     const progress = activeTask.progress;
     const stage = taskProgressText(progress) || activeTask.phase || "处理中";
     $("live-phase-txt").textContent = runCnt > 1 ? `${activeTask.lane} · ${stage}` : stage;
     $("live-prog-txt").textContent = taskEtaText(progress);
     $("live-prog-bar").style.width = `${progress?.percent ?? 0}%`;
+  } else if (isBusy) {
+    lb.classList.add("active");
+    $("live-phase-txt").textContent = "推理处理中";
+    $("live-prog-txt").textContent = `运行 ${runCnt}/${parSlots} 槽`;
+    $("live-prog-bar").style.width = "100%";
   } else {
-    lb.classList.remove("show");
+    lb.classList.remove("active");
+    $("live-phase-txt").textContent = strata.online ? "空闲 · 等待请求" : "引擎离线";
+    $("live-prog-txt").textContent = strata.online ? `0/${parSlots} 槽活跃` : "—";
+    $("live-prog-bar").style.width = "0%";
   }
 
   $("s-reqs").textContent = fmtNum(nas.requests_24h);
