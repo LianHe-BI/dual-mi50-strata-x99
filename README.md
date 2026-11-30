@@ -108,7 +108,7 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 完整的每一步操作说明、模型下载地址与 `pack-coder/`、`mtp/rt/` 导出命令、C/D 分流细节、远程组网与客户端 `dsh`/`pi` 压缩参数，请直接阅读两份正文文档：
 
 1. **[全新 Ubuntu 24.04 双路 MI50 手把手部署手册](docs/01-全新Ubuntu双路MI50手把手部署手册.md)**（含 §7 C/D 路线分流、§8 多人网关、§9 远程组网与监控面板）
-2. **[双路 MI50（gfx906）全阶段优化与实测基准线](docs/02-双路MI50全阶段优化与实测基准线.md)**（Stage 0 单卡 `27.7 tok/s` 到 Stage 8 完整演进、PPL/KLD 质量基线与 16 项实测否决表）
+2. **[双路 MI50（gfx906）全阶段优化与实测基准线](docs/02-双路MI50全阶段优化与实测基准线.md)**（Stage 0 单卡 `27.7 tok/s` 到 Stage 8 完整演进、PPL/KLD 质量基线与 19 项实测否决表）
 
 ---
 

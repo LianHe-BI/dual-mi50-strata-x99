@@ -169,7 +169,9 @@ bash ./host/bootstrap-container.sh
 3. 复制复现包自带的 196 行 rocBLAS 调优表 `gfx906-rocblas-5.5.0.cd957402309.txt` 至 `$DATA_DIR/tuning/`、复制 `expert-profile.bin`（193 KiB）至 `$STRATA_DIR/data/`、复制 `strata_tokenizer.py` 至 `$DATA_DIR/pylibs/`；
 4. 在容器内通过 pip 将 `pillow`、`regex`、`jinja2`、`markupsafe` 安装到 `$DATA_DIR/pylibs/`。
 
-> 注意：`--ulimit memlock=-1:-1` 是必选项，否则引擎开启 `STRATA_HOST_MLOCK=1` 锁页 `~34 GiB` 权重时会失败。
+> 注意：
+> - `--ulimit memlock=-1:-1` 是必选项，否则引擎开启 `STRATA_HOST_MLOCK=1` 锁页 `~34 GiB` 权重时会失败。
+> - **不要跳过 7.14 容器改用宿主机散装 ROCm 原生编译**：`engine/src/prefill/gemm.cu` 第 475 行（`Gemm::f16_inplace`）写明，`STRATA_ROCBLAS_TUNING` 的 170 条调优 solution **只在 `STRATA_HIP_PROMPT_F16=1` 路径触发**，且调优表文件名严格匹配容器内的 `rocBLAS 5.5.0.cd957402309`。若因宿主机 ROCm 缺 F16 Tensile kernel 而被迫关闭 `STRATA_HIP_PROMPT_F16=1`，会同时丢掉 FP16 矩阵核加速和整张 170 条调优表（双重损失，40K prefill 会跌回 `~760–820 tok/s`）。
 
 ### 5.2 下载模型权重并导出 `pack-coder/` 与 `mtp/rt/`（复现包不含大模型权重）
 
@@ -617,3 +619,6 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 | 引擎冷启动超过 3 分钟触发脚本报错 | 开启 `STRATA_POST_LOAD_DROP_CACHE=1` 后冷启需从 NVMe 读 34 GiB，耗时约 `210–245s` | 保持健康检查等待超时 `>= 360s`（`strata-env.sh` 默认已设 `360s`） |
 | 退出引擎后双卡风扇变慢、满载过热 | `amdgpu` 进程退出时会重置 hwmon 风扇与功耗墙 | 确认 `systemctl is-active mi50-guard.timer` 为 `active` |
 | `dmesg` 反复出现单一页帧 `RAS: Soft-offlining pfn ...` | 对应内存条单页出现可纠正 ECC 坏页 | 在 UEFI GRUB 加入 `memmap=64K\$0x<页对齐物理地址>` 并 `update-grub`，下次重启屏蔽该页 |
+| 宿主机原生编译并关掉 `STRATA_HIP_PROMPT_F16=1` 后，40K prefill 仅 `~760–820 tok/s` | `gemm.cu:475` 的 170 条 `STRATA_ROCBLAS_TUNING` solution 仅在 `f16_inplace`（`STRATA_HIP_PROMPT_F16=1`）路径调用，且绑定容器内 `rocBLAS 5.5.0.cd957402309`；关 F16 属于双重损失 | 严格使用 `mixa3607/rocm-gfx906:7.14-complete` 容器编译并运行，确认日志同时出现 `STRATA_HIP_PROMPT_F16=1` 与 `rocBLAS tuning enabled (196 rows, 170 with a solution ...)` |
+| 宿主机配了静态 HugePages 后可用内存暴跌、E1 直读频繁 major fault 抖动 | Strata 使用常规 4KB 页 + `STRATA_HOST_MLOCK=1`，不消费内核静态 2 MiB HugePages；静态大页被内核预留后不可被普通页缓存使用 | 保持 `vm.nr_hugepages=0`（清掉 `/etc/sysctl.d/` 中的大页条目后执行 `sudo sysctl --system`） |
+| 调高 `--pcie-frac`（如 `0.15–0.50`）想用 CPU 分担 prefill，结果吞吐反而下滑 | 双 MI50 直连 PCIe 3.0 x16 实测 H2D `12.88 / 13.60 GB/s`，DDR3-1600 四通道带宽先于 CPU 算力打满；44 组 ABBA 实测 `--pcie-frac` 增大时吞吐单调下降（`0.50` 掉 `-4.8% / -6.2%`） | 保持默认 `--pcie-frac 0` 全 GPU 执行，无需折腾 CPU 核数分流 |
