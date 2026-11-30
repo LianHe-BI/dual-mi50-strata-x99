@@ -115,7 +115,7 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 ## Route D 补充：远程安全接入与只读监控面板（`x99-monitor`）
 
 - **远程组网（`docs/01` §9.1）**：引擎与网关均不暴露公网端口，推荐全部成员通过 **Tailscale** 虚拟内网访问 `:3000`（API）与 `:8090`（监控）。若跨校园网/对称 NAT 退回海外官方 DERP 导致高延迟丢包，可按 §9.1 在一台国内轻量云主机部署带 `-verify-clients` 防白嫖校验的私有 `derper` 中继。
-- **只读监控面板 `x99-monitor`（`docs/01` §9.2）**：内置单文件前端（86 KB）+ 纯 Python 标准库后端（85 KB），**零构建依赖、零写接口（无 `POST` 路由，只读打开 SQLite 不碰密钥）**。实时呈现推理吞吐与 MTP/Expert 命中、双 MI50 显存/结温/风扇、并发槽位与 `x99-api-tap` 设备归属、`24h/6m` Token 流量趋势、整机墙上估算功耗与电费（配置 `PRICE_PER_KWH` 后开启）、New API ↔ Strata 融合调用流水以及 Tailscale 节点延迟；无 Intel RAPL 的主机自动降级仅隐藏整机估算功耗，其余指标均正常。安装时传入 `MONITOR_BIND=<Tailscale或内网IP>` 即可在浏览器访问 `http://<IP>:8090`。
+- **只读监控面板 `x99-monitor`（`docs/01` §9.2）**：内置单文件液态玻璃前端（110 KB）+ 纯 Python 标准库后端（85 KB），**零构建依赖、零写接口（无 `POST` 路由，只读打开 SQLite 不碰密钥）**。实时呈现推理吞吐与 MTP/Expert 命中、双 MI50 显存/结温/风扇、并发槽位与 `x99-api-tap` 设备归属、`24h/6m` Token 流量趋势、整机墙上估算功耗与电费（配置 `PRICE_PER_KWH` 后开启）、New API ↔ Strata 融合调用流水以及 Tailscale 节点延迟；无 Intel RAPL 的主机自动降级仅隐藏整机估算功耗，其余指标均正常。安装时传入 `MONITOR_BIND=<Tailscale或内网IP>` 即可在浏览器访问 `http://<IP>:8090`。
 
 <details>
 <summary>点击展开：x99-monitor 只读监控面板预览（敏感信息已脱敏）</summary>
