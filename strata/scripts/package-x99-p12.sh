@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-VERSION="${VERSION:-x99-p12-v1.2}"
+VERSION="${VERSION:-x99-p13-v1.0}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 RELEASES_DIR="$DATA_DIR/releases"
@@ -117,9 +117,9 @@ manifest = {
     "built_at": datetime.now(cst).isoformat(timespec="seconds"),
     "git": {
         "repo": repo_dir,
-        "branch": sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo_dir),
-        "commit": sh(["git", "rev-parse", "HEAD"], cwd=repo_dir),
-        "describe": sh(["git", "describe", "--tags", "--always", "--dirty"], cwd=repo_dir),
+        "branch": sh(["git", "-c", "safe.directory=*", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo_dir),
+        "commit": sh(["git", "-c", "safe.directory=*", "rev-parse", "HEAD"], cwd=repo_dir),
+        "describe": sh(["git", "-c", "safe.directory=*", "describe", "--tags", "--always", "--dirty"], cwd=repo_dir),
         "base_tag": "v0.2.18 (6e38f588a)",
     },
     "toolchain": {
@@ -151,6 +151,7 @@ manifest = {
         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
         "NVMe spill policy (48K long-session threshold, 48 GiB O_DIRECT cap, 172800s / 48h TTL with 60s idle background sweep)",
         "Zero-bubble adaptive prefill & in-slot short turns in tier-d-par2 (v1.2): STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (continuous solo + chunk-boundary BYIELD/BSTOP wakeup + short-segment lead-in bypass), STRATA_PIPED_READ_PIECE=32768, STRATA_PIPED_DECODE_MAX_MS=3500, STRATA_SLOT_READ=1 (MAX=96), STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
+        "x99-p13-v1.0 (R2_Exact, 5-domain 4,995-pos decode KL=0.000000): 1-cycle DPP row_ror:8 shfl_xor(8), Q5_K wave4 MMVQ, 1-dp4a nib_sign_nonzero + inline IQ4_NL LUT + hoisted DotG/Split + EXP_GU_OCC (mode 8) + EXP_DOWN_IQ4NL_CUDA=1, carry-free 4-op Q2_0 decode (lshl_or+perm), Wave64 bracketed router_top10, zero-spill gr_up_fast_kernel (T=1..7) + 2-row pipelined gr_down_rows_kernel (GR_DOWN_PIPE=1), AVX2 256-bit vpshufb/vpabsb iq4nl_rows, PF_RP_IQ3=2 + QFUSE/LFUSE/TSUM/ATTN_MERGE_V2/LANECELL",
     ],
     "rocblas_tuning_sha256": tuning_hashes,
     "hardware_guardrails": {

@@ -1,6 +1,6 @@
 {
-  "bundle_version": "dual-mi50-strata-repro-v1.1.0",
-  "created_at": "2026-11-30T20:36:25+08:00",
+  "bundle_version": "dual-mi50-strata-repro-v1.2.0",
+  "created_at": "2026-12-01T18:42:01+08:00",
   "target_platform": {
     "os": "Ubuntu 24.04 LTS",
     "gpu": "2x AMD Instinct MI50 / Radeon Pro VII 16GB HBM2 (Vega 20, gfx906, PCI ID 1002:66a1)",
@@ -11,8 +11,8 @@
     "strata_upstream_repo": "https://github.com/Niko1221/Strata",
     "strata_base_tag": "v0.2.18",
     "strata_base_commit": "6e38f588a",
-    "strata_patch_commits": 20,
-    "strata_release_tag": "x99-p12-v1.2",
+    "strata_patch_commits": 31,
+    "strata_release_tag": "x99-p13-v1.0",
     "rocm_docker_image": "mixa3607/rocm-gfx906:7.14-complete",
     "rocm_docker_digest": "mixa3607/rocm-gfx906@sha256:622c025824d465faa0f5e59eea4f723845032011df273c3b11e25031965fc428",
     "new_api_version": "v1.0.0-rc.51",
@@ -26,11 +26,12 @@
     "pack-coder/{conversions.json,dense.bin,index.txt,native_experts.txt,tokenizer/} (~1.5 GiB, without experts.bin)"
   ],
   "key_artifacts_sha256": {
-    "strata/patches/x99-p12-full-v1.2.patch": "d8a2b66c9e42e6a751506e9895e7d7ac27704baa530400dfa3d302c585885963",
+    "strata/patches/x99-p13-full-v1.0.patch": "bc317efaef9ed1217f27d93bb3c5471e8d7dd0418e7e73b0c8621d7eafa325a5",
     "strata/tuning/gfx906-rocblas-5.5.0.cd957402309.txt": "76ba09b19cec4c24de712143a6d3dedf2babcf0ddff0e37b0c89330e2a540b03",
     "strata/tuning/expert-profile.bin": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
     "services/x99-api-tap/tap.mjs": "3b8f8c4a77048327f2b597c39bf168ba361bc83d1d8814e3cfbfd689fa2b1799",
-    "services/x99-monitor/server.py": "40887dce63220f2710e164928b554240ca37f0ab17ddf4cc6ef91d97160ecf9d"
+    "services/x99-monitor/server.py": "40887dce63220f2710e164928b554240ca37f0ab17ddf4cc6ef91d97160ecf9d",
+    "services/x99-monitor/index.html": "e450009b4c4db8988b3936d0082815f3e5dccaae160c66d304489fdff0673195"
   },
   "hygiene": {
     "secrets_included": false,

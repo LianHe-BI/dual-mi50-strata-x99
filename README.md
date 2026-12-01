@@ -2,6 +2,7 @@
 
 <p>
   <a href="https://github.com/Niko1221/Strata"><img src="https://img.shields.io/badge/Built_on-Niko1221%2FStrata_v0.2.18-0ab887?logo=github" alt="Built on Niko1221/Strata v0.2.18"></a>
+  <img src="https://img.shields.io/badge/Release-x99--p13--v1.0_(R2__Exact)-2563eb" alt="Release x99-p13-v1.0 R2_Exact">
   <img src="https://img.shields.io/badge/GPU-2%C3%97_AMD_MI50_16GB_(gfx906)-ED1C24?logo=amd&logoColor=white" alt="2x AMD MI50 16GB gfx906">
   <img src="https://img.shields.io/badge/ROCm-7.14_Container-4b5563" alt="ROCm 7.14">
   <img src="https://img.shields.io/badge/OS-Ubuntu_24.04_LTS-E95420?logo=ubuntu&logoColor=white" alt="Ubuntu 24.04 LTS">
@@ -9,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6" alt="MIT License"></a>
 </p>
 
-基于上游开源推理引擎 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（锁定稳定版 `v0.2.18` / commit `6e38f588a`），面向**全新安装的 Ubuntu 24.04 LTS 双路 AMD Instinct MI50 16GB（gfx906）** 主机，提供从 BIOS/宿主机初始化、功耗风扇守护、ROCm 7.14 容器、全量 20 提交补丁源码构建、双档位运维切换到 New API 网关、防僵尸透明代理与只读监控面板的完整复现环境与实测阶段基准线。
+基于上游开源推理引擎 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（锁定稳定版 `v0.2.18` / commit `6e38f588a`），面向**全新安装的 Ubuntu 24.04 LTS 双路 AMD Instinct MI50 16GB（gfx906）** 主机，提供从 BIOS/宿主机初始化、功耗风扇守护、ROCm 7.14 容器、全量 **31 提交补丁**（`x99-p13-v1.0` / `R2_Exact`，5 域 4,995 位 decode `KL = 0.000000`）源码构建、双档位运维切换到 New API 网关、防僵尸透明代理与只读监控面板的完整复现环境与实测阶段基准线。
 
 ![双路 AMD MI50 16GB + X99 2500 元整机配置与实测基准](assets/dual-mi50-config-2500rmb.png)
 
@@ -33,20 +34,24 @@
 
 ---
 
-## 性能峰值与日常实测速度
+## 性能峰值与日常实测速度（`x99-p13-v1.0` / `R2_Exact`）
 
-全部数据均来自本机实测（`Qwen3.8-Flash-Next IQ3_S`、`--kv int8`、`--kv-resident 32768`、170W/180W 功耗墙、结温全程 `<100°C`、`below 512 = 0`）：
+全部数据均来自本机实测（`Qwen3.8-Flash-Next IQ3_S`、`--kv int8`、`--kv-resident 32768`、`170W/180W` 功耗墙、`pwm1=255`、`reused=0` 冷启、`below 512 = 0`）：
 
-| 场景 / 指标 | 实测峰值（`tier-c-solo` / 压测） | 日常使用（`tier-d-par2` 双并发） | 相对基线变化 / 说明 |
+| 场景 / 指标 | `x99-p13-v1.0`（`R2_Exact`）实测 | 上一版 `x99-p12-v1.2` 对照 | 说明与测试口径 |
 | --- | ---: | ---: | --- |
-| **单客解码速度** | 中位 **`71.4 tok/s`**（瞬时峰 **`89.3 tok/s`**） | **`57–68 tok/s`**（94–97% 显存专家命中） | 较 `v0.2.18 + dot2` 基线 `+16.7%`；无投机尾窗 `39.0 tok/s` |
-| **双人并发解码** | 持续聚合 **`84.9–85.3 tok/s`** | 单人 **`41–56 tok/s`** | 两槽并发 `batch_test.py` 64/64 逐词全等、零串台 |
-| **Prefill 16K / 40K** | **`927.0` / `1,150.3 tok/s`** | 并发混合中 16K `905.0 tok/s` | 单遍 FP16 QSA（`QSA_DOT2_FAST=1`）+ PR `#6622` 重排 |
-| **64K–114K 长文本预填充** | 88K **`1,241.0 tok/s`**（`71.4s`） | 单人 **`1,208.9–1,262.8 tok/s`** / 双人重叠 **`994.3–1,031.2 tok/s`** | `v1.1.0` 新增零气泡自适应预填充（`YIELD_ON_DEMAND=1`），较 `v1.0.3` 单人 `860.5`（`+46.8%`）、双人 `552`（`+80–87%`） |
-| **长文中短请求插队** | — | **`9.33s`** 首字返回（总 `9.41s`） | 8K 块边界按需 `BYIELD`，快于旧 `16K` 切段 `13.96s`（无抢占前需 `126–146s`） |
-| **243K 超预算冷盘回载** | — | **`2.65s`** 续聊召回暗语 | `#6936` 直通 NVMe（`48K` 起写盘、`48 GiB` 上限、`48h TTL`），较 `312.6s` 冷算快 **`118×`** |
-| **短续写 / 同槽并发续轮** | — | `<=96 tok` 首字 **`0.71s`**；`+329 tok` 首字 **`2.75s`** | `SLOT_READ=1 (MAX=96)` 零 KV 拷贝且让另一槽耗时降 `27%`；短段 `lead-in` 误停顿 `3.5–8.8s → 0 ms` |
-| **HIP 视觉塔编码** | 单图 **`0.25s`**（800×480） | 64×64 端到端 **`1.28–1.32s`** | 较 CPU 版 `78.7s` 提速 **`315×`** |
+| **单客解码（长文贪心 512t）** | **`75.5 tok/s`**（`7.10s`） | `69.2 tok/s`（`7.76s`） | `tier-d-par2` 受控冷启实测，生成 **`+9.1%`** / 墙钟 **`+9.3%`** |
+| **单客解码（C++ 代码贪心 512t）** | **`92.2 tok/s`**（`5.91s`） | `86.3 tok/s`（`6.29s`） | 同口径高 MTP 接受率代码生成 **`+6.8%`** |
+| **单客解码（采样输出 512t）** | **`71.9 tok/s`**（`7.47s`） | `67.2 tok/s`（`7.99s`） | 生产采样参数（`T=0.8, top_p=0.95`）**`+7.0%`** |
+| **双人并发解码（`2×384`）** | 聚合 **`117.0 rows/s`**（`7.09s`） | `107.1 rows/s`（`7.76s`） | `tier-d-par2` 双槽同时生成 765 rows，吞吐 **`+9.2%`** / 墙钟 **`+9.5%`**；24K 长上下文双槽基线 `84.9–85.3 tok/s` |
+| **GPU 窗口周期（X-Ray）** | Stage 1 **`11.93 ms`** / Stage 2 **`14.33 ms`** | `13.10 ms` / `15.48 ms` | 分别缩短 **`-8.93%`** / **`-7.43%`**；CPU `diag-pool` `6,823.5 → 6,521.3 ms`（`-4.4%`） |
+| **Prefill 4K / 8K / 16K / 32K** | **`622–639` / `827–842` / `972–978` / `1,148–1,149 tok/s`** | `594–610` / `769–773` / `934–941` / `1,098–1,100 tok/s` | 14 段自然文本/代码冷算门禁全段 **`+4.0% ~ +8.0%`**（`32K` 即达到原 `40K` `1,150 tok/s` 水平） |
+| **50K–114K 长文本冷预填充** | 50K **`1,144.5`**（续解 `52.4`） / 86.5K **`1,231.6 tok/s`** | 50K `1,136.0`（`50.8`） / 86.5K `1,218.5 tok/s` | 86.5K 暗语召回通过且 `0` major fault；零气泡自适应预填充（`YIELD_ON_DEMAND=1`）114K 单客达 **`1,262.8`**、双人重叠 **`994.3–1,031.2 tok/s`** |
+| **数值质量与位级门禁** | Decode 5 域 **`KL = 0.000000`**（`100.00%` Top-1） | 基准 PPL `4.1022 → 4.1022`（`0.000%`） | 14 段 `2k–32k` 全 `248,320` 词表 Prefill Top-1/Top-5 **`14/14`**、`KL_mean = 0.011646`；`896`-tok 续写 Top-1 `95.31%` |
+| **长文中短请求插队（`BYIELD`）** | 首字 **`9.33s`**（总 `9.41s`） | 旧 `16K` 切段 `13.96s` | 8K 块边界按需 `BYIELD`（无抢占前需 `126–146s`） |
+| **243K 超预算冷盘回载** | **`2.65s`** 续聊召回暗语 | 冷预填充 `312.6s` | `#6936` 直通 NVMe（`48K` 起写盘、`48 GiB` 上限、`48h TTL`），提速 **`118×`** |
+| **短续写 / 同槽并发续轮** | `<=96 tok` 首字 **`0.71s`**；`+329 tok` **`2.75s`** | — | `SLOT_READ=1 (MAX=96)` 零 KV 拷贝且让另一槽耗时降 `27%` |
+| **HIP 视觉塔编码** | 单图 **`0.25s`**（800×480） / 64×64 **`1.28–1.36s`** | CPU 版 `78.7s` | 较 CPU 版提速 **`315×`** |
 
 ---
 
@@ -63,12 +68,12 @@
 
 ## 并发路线分流：先选 Route C 还是 Route D
 
-同一套引擎与模型权重支持两条随时可无损互切的路线，按使用场景选择即可（详见 `docs/01` §7）：
+同一套引擎与模型权重支持两条随时可无损互切的路线，均默认启用 `P13_R2_EXACT=1`（16 项位级一致内核开关），按使用场景选择即可（详见 `docs/01` §7）：
 
 | 路线 | 对应档位 | 适用场景 | 核心配置与性能 | 需要装的组件 |
 | --- | --- | --- | --- | --- |
-| **Route C（单人极速）** | `tier-c-solo` | 仅本人独享（本机或 SSH 隧道转发），追求最高单客速度与更大热缓存 | `parallel=1`、`10 GiB` RAM 缓存 + `48 GiB` SSD 溢写（`>=48K`）；单客中位 **`71.4 tok/s`**（峰 **`89.3 tok/s`**），`MemAvail ~15–16 GiB` | 仅需 `--host`、`--container`、`--build`，可跳过 `--services` 与远程网关 |
-| **Route D（双人共享，推荐）** | `tier-d-par2` | 2 人同时写代码、小团队共享或单人多 Agent 并发，需要令牌分发与远程监控 | `parallel=2` + 零气泡自适应预填充（单人 `1,209–1,263` / 双人 `994–1,031 tok/s`、`9.33s` `BYIELD` 插队）+ `SLOT_READ (MAX=96)` + `4 GiB` RAM + `48 GiB` SSD 直通溢写；双人聚合 **`84.9–85.3 tok/s`** | 在 Route C 基础上追加 `--services`（New API + `x99-api-tap` + `x99-monitor`）与 Tailscale 远程组网 |
+| **Route C（单人极速）** | `tier-c-solo` | 仅本人独享（本机或 SSH 隧道转发），追求更大热缓存与最大空闲内存 | `parallel=1` + `P13_R2_EXACT=1`、`10 GiB` RAM 缓存 + `48 GiB` SSD 溢写（`>=48K`）；`MemAvail ~15–16 GiB`（P12 基线中位 `71.4 / 峰 89.3 tok/s`，同套 P13 内核在双槽档位单客已达 `75.5–92.2 tok/s`） | 仅需 `--host`、`--container`、`--build`，可跳过 `--services` 与远程网关 |
+| **Route D（双人共享，推荐）** | `tier-d-par2` | 2 人同时写代码、小团队共享或单人多 Agent 并发，需要令牌分发与远程监控 | `parallel=2` + `P13_R2_EXACT=1` + 零气泡自适应预填充（50K `1,144.5` / 86.5K `1,231.6` / 114K `1,262.8` tok/s，`9.33s` `BYIELD` 插队）+ `SLOT_READ (MAX=96)` + `4 GiB` RAM + `48 GiB` SSD 溢写；单客 **`71.9–92.2 tok/s`**，双槽 `2×384` 聚合 **`117.0 rows/s`** | 在 Route C 基础上追加 `--services`（New API + `x99-api-tap` + `x99-monitor`）与 Tailscale 远程组网 |
 
 ---
 
@@ -84,7 +89,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
 sudo usermod -aG docker,video,render "$USER"   # 完成后重新登录一次使组权限生效
 
-# 步骤 1：克隆本仓库（或从 Releases 下载 dual-mi50-strata-repro-v1.1.0.tar.zst 解压）
+# 步骤 1：克隆本仓库（或从 Releases 下载 dual-mi50-strata-repro-v1.2.0.tar.zst 解压）
 git clone https://github.com/LianHe-BI/dual-mi50-strata-x99.git
 cd dual-mi50-strata-x99
 
@@ -108,7 +113,7 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 完整的每一步操作说明、模型下载地址与 `pack-coder/`、`mtp/rt/` 导出命令、C/D 分流细节、远程组网与客户端 `dsh`/`pi` 压缩参数，请直接阅读两份正文文档：
 
 1. **[全新 Ubuntu 24.04 双路 MI50 手把手部署手册](docs/01-全新Ubuntu双路MI50手把手部署手册.md)**（含 §7 C/D 路线分流、§8 多人网关、§9 远程组网与监控面板）
-2. **[双路 MI50（gfx906）全阶段优化与实测基准线](docs/02-双路MI50全阶段优化与实测基准线.md)**（Stage 0 单卡 `27.7 tok/s` 到 Stage 9（`v1.1.0`）完整演进、PPL/KLD 质量基线与 23 项实测否决表）
+2. **[双路 MI50（gfx906）全阶段优化与实测基准线](docs/02-双路MI50全阶段优化与实测基准线.md)**（Stage 0 单卡 `27.7 tok/s` 到 Stage 10 `x99-p13-v1.0` 完整演进、PPL/KLD 质量门禁与 28 项实测否决表）
 
 ---
 
@@ -132,8 +137,8 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 | --- | --- |
 | `install-fresh-ubuntu.sh` | 分阶段安装器（`--preflight` / `--host` / `--container` / `--build` / `--services` / `--dry-run`） |
 | `host/` | 参数化功耗风扇守护 `mi50-thermal-guard.sh`（按 `unique_id` 配置）、`mi50-guard.timer`、sysctl、journald、GRUB 样例及 `strata-run` 容器初始化脚本 |
-| `strata/` | 基于 `Niko1221/Strata` `v0.2.18`（`6e38f588a`）的 20 提交线性化补丁 `x99-p12-full-v1.2.patch`、196 行 rocBLAS 调优表、`expert-profile.bin`、Python 依赖清单、Route C/D（`tier-c-solo`/`tier-d-par2`）配置与构建/打包/运维/验收脚本 |
-| `services/` | `new-api`（`v1.0.0-rc.51`）模板、加固版 `x99-api-tap`（保活/90s 上传超时/900s 上游头上限/回环 `/abort/<id>`）、只读监控 `x99-monitor` 与 `rapl.py` |
+| `strata/` | 基于 `Niko1221/Strata` `v0.2.18`（`6e38f588a`）的 31 提交线性化补丁 `x99-p13-full-v1.0.patch`、196 行 rocBLAS 调优表、`expert-profile.bin`、Python 依赖清单、Route C/D（`tier-c-solo`/`tier-d-par2`）配置与构建/打包/运维/验收脚本 |
+| `services/` | `new-api`（`v1.0.0-rc.51`）模板、加固版 `x99-api-tap`（保活/90s 上传超时/900s 上游头上限/回环 `/abort/<id>`）、只读监控 `x99-monitor`（Liquid Glass v2.0）与 `rapl.py` |
 | `docs/` | 手把手部署手册（含 C/D 路线分流、远程组网与监控说明）与全阶段实测基准线 |
 | `assets/` | 整机配置基准图与脱敏监控面板截图 |
 | `manifest.json` / `SHA256SUMS` | 固定组件 digest 与全量校验和 |
@@ -142,5 +147,5 @@ sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.
 
 ## 上游项目与致谢
 
-- 推理引擎核心基于 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（MIT License，`v0.2.18` / `6e38f588a`），本仓库的 20 笔增量补丁（gfx906 Group B decode、PR `#6622`、单遍 FP16 QSA、Scheme C 双阶段 `O_DIRECT` 溢写、`#6936` 超预算直通落盘、NVMe 溢写 48h TTL、零气泡自适应预填充与 KFD 零驱逐优化）均以标准 `git format-patch` 形式提供，遵循上游 MIT 协议。
+- 推理引擎核心基于 **[Niko1221/Strata](https://github.com/Niko1221/Strata)**（MIT License，`v0.2.18` / `6e38f588a`），本仓库的 31 笔增量补丁（gfx906 Group B decode、PR `#6622`、单遍 FP16 QSA、Scheme C 双阶段 `O_DIRECT` 溢写、`#6936` 超预算直通落盘、NVMe 溢写 48h TTL、零气泡自适应预填充、KFD 零驱逐，以及 `x99-p13-v1.0` 1 周期 DPP / `Q5_K` wave4 / `IQ4_NL` 1-`dp4a` / 无进位 4 指令 `Q2_0` / Wave64 `router_top10` / 零溢出 `gr_up` + 2 行流水 `gr_down` / AVX2 256-bit `iq4nl_rows`）均以标准 `git format-patch` 形式提供，遵循上游 MIT 协议。
 - ROCm gfx906 构建与运行容器使用 `mixa3607/rocm-gfx906:7.14-complete`；网关组件采用 [QuantumNous/new-api](https://github.com/QuantumNous/new-api)；量化模型采用 `ISTA-DASLab` 发布的 `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S`。
