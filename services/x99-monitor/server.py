@@ -610,9 +610,23 @@ class TelemetryCollector:
                             cpu_fan_pwm_pct = round(pv / 255.0 * 100.0)
                             break
 
+        cpu_model = ""
+        try:
+            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="replace") as cf:
+                for line in cf:
+                    if line.startswith("model name"):
+                        cpu_model = line.split(":", 1)[1].strip()
+                        break
+        except Exception:
+            cpu_model = ""
+        if cpu_model:
+            cpu_model = f"{cpu_model} ({os.cpu_count() or '?'}T)"
+        else:
+            cpu_model = f"x86_64 CPU ({os.cpu_count() or '?'}T)"
+
         return {
             "hostname": socket.gethostname(),
-            "cpu_model": "Xeon E5-2698B v3 (16C/32T)",
+            "cpu_model": cpu_model,
             "cpu_pct": cpu_pct,
             "cpu_temp_pkg_c": cpu_temp_pkg_c,
             "cpu_temp_core_max_c": cpu_temp_core_max_c,
@@ -633,22 +647,32 @@ class TelemetryCollector:
 
     def _collect_gpus(self):
         gpus = []
+        # Default x99 mapping: GPU_A=1 (CUDA0: Layers 0-22 + Vision), GPU_B=0 (CUDA1: Layers 23-47 + MTP)
         roles = {
-            "card0": "Stage 0 · Layers 0–22",
-            "card1": "Stage 1 · Layers 23–47 + Main",
+            "card1": "CUDA0 · Layers 0–22 + Vision",
+            "card0": "CUDA1 · Layers 23–47 + MTP",
         }
-        for idx, card in enumerate(["card0", "card1"]):
+        drm_cards = sorted(
+            os.path.basename(p)
+            for p in glob.glob("/sys/class/drm/card[0-9]*")
+            if os.path.basename(p)[4:].isdigit()
+        )
+        for card in drm_cards:
             dev = f"/sys/class/drm/{card}/device"
             if not os.path.isdir(dev):
                 continue
+            hw_dirs = sorted(glob.glob(os.path.join(dev, "hwmon/hwmon*")))
+            hw = hw_dirs[0] if hw_dirs else ""
+            # Skip non-compute display/BMC adapters (e.g. AST2500) without VRAM + power cap telemetry
+            if not hw or not os.path.isfile(os.path.join(dev, "mem_info_vram_total")) or not os.path.isfile(os.path.join(hw, "power1_cap")):
+                continue
+            idx = len(gpus)
             busy = _read_int(os.path.join(dev, "gpu_busy_percent"))
             vram_used = _read_int(os.path.join(dev, "mem_info_vram_used")) or 0
             vram_total = _read_int(os.path.join(dev, "mem_info_vram_total")) or 0
             vram_used_mib = round(vram_used / 1048576.0, 0)
             vram_total_mib = round(vram_total / 1048576.0, 0)
             vram_pct = round((vram_used / vram_total) * 100.0, 1) if vram_total > 0 else 0.0
-            hw_dirs = sorted(glob.glob(os.path.join(dev, "hwmon/hwmon*")))
-            hw = hw_dirs[0] if hw_dirs else ""
 
             def mdeg(name):
                 v = _read_int(os.path.join(hw, name)) if hw else None

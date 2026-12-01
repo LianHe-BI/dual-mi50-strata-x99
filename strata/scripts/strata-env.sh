@@ -256,11 +256,12 @@ show_status() {
   echo "active profile  : $(cat "$PROFILE_STATE" 2>/dev/null || echo 'UNSET')"
   echo "health (:8080)  : $(curl -s -m 3 "$URL" 2>/dev/null || echo 'DOWN')"
   grep -E '^(MemAvailable|Mlocked|SwapFree):' /proc/meminfo || true
-  for card in card0 card1; do
-    if [ -r "/sys/class/drm/$card/device/mem_info_vram_used" ]; then
-      used=$(($(cat "/sys/class/drm/$card/device/mem_info_vram_used") / 1048576))
-      tot=$(($(cat "/sys/class/drm/$card/device/mem_info_vram_total") / 1048576))
-      hw=$(ls -d "/sys/class/drm/$card/device/hwmon/hwmon"* 2>/dev/null | head -n 1)
+  for cdir in /sys/class/drm/card[0-9]*; do
+    card="$(basename "$cdir")"
+    hw=$(ls -d "$cdir/device/hwmon/hwmon"* 2>/dev/null | head -n 1 || true)
+    if [ -n "$hw" ] && [ -r "$cdir/device/mem_info_vram_used" ] && [ -r "$hw/power1_cap" ] && [ -r "$hw/pwm1" ]; then
+      used=$(($(cat "$cdir/device/mem_info_vram_used") / 1048576))
+      tot=$(($(cat "$cdir/device/mem_info_vram_total") / 1048576))
       cap=$(($(cat "$hw/power1_cap") / 1000000))
       t2=$(($(cat "$hw/temp2_input") / 1000))
       pwm=$(cat "$hw/pwm1")

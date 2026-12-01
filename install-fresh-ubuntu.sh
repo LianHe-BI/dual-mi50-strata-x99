@@ -5,10 +5,9 @@
 # Usage:
 #   bash ./install-fresh-ubuntu.sh --preflight
 #   sudo bash ./install-fresh-ubuntu.sh --host [--dry-run]
-#   bash ./install-fresh-ubuntu.sh --container [--dry-run]
-#   bash ./install-fresh-ubuntu.sh --build [--dry-run]
-#   sudo bash ./install-fresh-ubuntu.sh --services [--dry-run]
-#   sudo bash ./install-fresh-ubuntu.sh --all [--dry-run]
+#   bash ./install-fresh-ubuntu.sh --container [--dry-run]     # run as regular user (not sudo)
+#   bash ./install-fresh-ubuntu.sh --build [--dry-run]         # run as regular user (not sudo)
+#   sudo MONITOR_BIND=<Tailscale_or_LAN_IP> bash ./install-fresh-ubuntu.sh --services [--dry-run]
 set -euo pipefail
 
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,7 +30,7 @@ DO_BUILD=0
 DO_SERVICES=0
 
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--all] [--dry-run]" >&2
+  echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--dry-run]" >&2
   exit 2
 fi
 
@@ -42,10 +41,14 @@ for arg in "$@"; do
     --container) DO_CONTAINER=1 ;;
     --build) DO_BUILD=1 ;;
     --services) DO_SERVICES=1 ;;
-    --all) DO_PREFLIGHT=1; DO_HOST=1; DO_CONTAINER=1; DO_BUILD=1; DO_SERVICES=1 ;;
+    --all)
+      echo "ERROR: --all is disabled because --host requires sudo + GRUB reboot, while --container and --build must run as a regular user (without sudo) before downloading models and running sudo --services." >&2
+      echo "Run phased steps in order: --preflight -> sudo --host (+ reboot) -> --container -> --build -> download models (docs/01 §6) -> sudo MONITOR_BIND=<IP> --services" >&2
+      exit 2
+      ;;
     --dry-run) DRY_RUN=1 ;;
     -h|--help)
-      echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--all] [--dry-run]"
+      echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--dry-run]"
       exit 0
       ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
@@ -98,12 +101,16 @@ if [ "$DO_PREFLIGHT" = "1" ]; then
   echo "python3  : $(python3 --version 2>/dev/null || echo 'missing')"
 
   PREFLIGHT_FAIL=0
-  for req_cmd in git zstd docker python3; do
+  for req_cmd in git zstd docker python3 curl openssl; do
     if ! command -v "$req_cmd" >/dev/null 2>&1; then
-      echo "ERROR: missing required command '$req_cmd' (install prerequisites from README / docs/01 §3.1 first)" >&2
+      echo "ERROR: missing required command '$req_cmd' (install prerequisites from README / docs/01 §2.1 first)" >&2
       PREFLIGHT_FAIL=1
     fi
   done
+  if command -v docker >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+    echo "ERROR: cannot talk to Docker daemon as '$USER' (re-login after 'usermod -aG docker' or start docker.service)" >&2
+    PREFLIGHT_FAIL=1
+  fi
 
   if ! command -v node >/dev/null 2>&1; then
     echo "ERROR: Node.js >= 22.5 is required for x99-api-tap (built-in node:sqlite), but 'node' is not installed." >&2
@@ -159,12 +166,20 @@ if [ "$DO_HOST" = "1" ]; then
 fi
 
 if [ "$DO_CONTAINER" = "1" ]; then
+  if [ "$(id -u)" -eq 0 ] && [ "$SVC_USER" != "root" ] && [ "$DRY_RUN" != "1" ]; then
+    echo "ERROR: run --container as regular user '$SVC_USER' (without sudo) so $DATA_DIR is not owned by root." >&2
+    exit 1
+  fi
   echo "=== [3/5] ROCm 7.14 container & runtime data layout ==="
   DRY_RUN="$DRY_RUN" DATA_DIR="$DATA_DIR" STRATA_DIR="$STRATA_DIR" \
     bash "$BUNDLE_DIR/host/bootstrap-container.sh"
 fi
 
 if [ "$DO_BUILD" = "1" ]; then
+  if [ "$(id -u)" -eq 0 ] && [ "$SVC_USER" != "root" ] && [ "$DRY_RUN" != "1" ]; then
+    echo "ERROR: run --build as regular user '$SVC_USER' (without sudo) so $REPO_DIR and $DATA_DIR are not owned by root." >&2
+    exit 1
+  fi
   echo "=== [4/5] Source checkout, patch apply, build, and release package ==="
   if [ ! -d "$REPO_DIR/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR"
@@ -223,9 +238,11 @@ ENVEOF
   fi
 
   run_cmd systemctl daemon-reload
-  run_cmd systemctl enable --now x99-monitor-rapl.service x99-monitor.service x99-api-tap.service
+  run_cmd systemctl enable x99-monitor-rapl.service x99-monitor.service x99-api-tap.service
+  run_cmd systemctl restart x99-monitor-rapl.service x99-monitor.service x99-api-tap.service
   if [ -x "$SVC_HOME/services/new-api/new-api" ]; then
-    run_cmd systemctl enable --now new-api.service
+    run_cmd systemctl enable new-api.service
+    run_cmd systemctl restart new-api.service
   else
     echo "Notice: place the official new-api v1.0.0-rc.51 binary at $SVC_HOME/services/new-api/new-api, then run: sudo systemctl enable --now new-api.service"
   fi

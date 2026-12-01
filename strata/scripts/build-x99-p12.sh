@@ -31,9 +31,16 @@ docker run --rm --name "strata-build-x99-full-$$" \
   -e "ENGINE_BUILD_SUBDIR=$ENGINE_BUILD_SUBDIR" \
   -e "VISION_BUILD_SUBDIR=$VISION_BUILD_SUBDIR" \
   -e "RUN_ASAN_TESTS=$RUN_ASAN_TESTS" \
+  -e "CLEAN_BUILD=$CLEAN_BUILD" \
+  -e "HOST_UID=$(id -u)" \
+  -e "HOST_GID=$(id -g)" \
   "$ROCM_IMAGE" \
   bash -euo pipefail -c '
-    export PATH="/build-tools/lib/python3.12/site-packages/cmake/data/bin:/build-tools/bin:$PATH"
+    EXTRA_PATH=""
+    for d in /build-tools/lib/python*/site-packages/cmake/data/bin /build-tools/lib/python*/site-packages/ninja/data/bin; do
+      [ -d "$d" ] && EXTRA_PATH="${EXTRA_PATH:+${EXTRA_PATH}:}$d"
+    done
+    export PATH="${EXTRA_PATH:+${EXTRA_PATH}:}/build-tools/bin:$PATH"
     echo "--- Tool versions ---"
     cmake --version | head -n 1
     ninja --version
@@ -104,11 +111,11 @@ docker run --rm --name "strata-build-x99-full-$$" \
     ldd /out/bin/strata-x99-p12-full | grep -iE "hip|rocblas|amd" || true
     echo "ldd strata-vision-x99-hip (hip/rocblas):"
     ldd /out/bin/strata-vision-x99-hip | grep -iE "hip|rocblas|amd" || true
+    chown -R "${HOST_UID}:${HOST_GID}" /out 2>/dev/null || true
+    if [ "$CLEAN_BUILD" = "1" ]; then
+      echo "--- Cleaning temporary build dirs inside container to preserve host permissions & disk ---"
+      rm -rf "/work/$ENGINE_BUILD_SUBDIR" "/work/$VISION_BUILD_SUBDIR"
+    fi
   '
-
-if [ "$CLEAN_BUILD" = "1" ]; then
-  echo "--- Cleaning temporary build dirs to preserve root disk headroom ---"
-  rm -rf "$REPO_DIR/$ENGINE_BUILD_SUBDIR" "$REPO_DIR/$VISION_BUILD_SUBDIR"
-fi
 
 echo "=== BUILD DONE: $OUT_DIR/bin ==="

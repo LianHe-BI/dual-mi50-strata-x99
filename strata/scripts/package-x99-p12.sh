@@ -53,7 +53,7 @@ chmod 755 "$TMP_REL/scripts/"*.sh
 
 echo "=== [4/6] Freezing pylibs-lock.txt & generating manifest.json ==="
 python3 - "$REPO_DIR" "$DATA_DIR" "$TMP_REL" "$VERSION" "$ROCM_IMAGE" <<'PY'
-import hashlib, json, pathlib, subprocess, sys
+import hashlib, json, os, pathlib, subprocess, sys
 from datetime import datetime, timezone, timedelta
 
 repo_dir, data_dir, rel_dir, version, rocm_image = sys.argv[1:6]
@@ -75,7 +75,7 @@ pylibs_dir = data_p / "pylibs"
 lock_lines = [
     f"# Frozen pylibs manifest for {version}",
     f"# Source: {pylibs_dir}",
-    f"# Container python: {sh(['docker', 'exec', 'strata-run', 'python3', '--version'])}",
+    f"# Container python: {sh(['docker', 'exec', os.environ.get('STRATA_CONTAINER', 'strata-run'), 'python3', '--version'])}",
 ]
 if pylibs_dir.is_dir():
     for dist in sorted(pylibs_dir.glob("*.dist-info")):
@@ -103,13 +103,18 @@ if tuning_dir.is_dir():
         tuning_hashes[f.name] = sha256_file(f)
 
 gpu_caps = {}
-for card in ("card0", "card1"):
-    dev = pathlib.Path(f"/sys/class/drm/{card}/device")
+for card_p in sorted(pathlib.Path("/sys/class/drm").glob("card[0-9]*")):
+    dev = card_p / "device"
     hws = sorted((dev / "hwmon").glob("hwmon*")) if (dev / "hwmon").is_dir() else []
-    if hws and (hws[0] / "power1_cap").is_file():
+    if hws and (hws[0] / "power1_cap").is_file() and (hws[0] / "pwm1").is_file():
         uid = (dev / "unique_id").read_text().strip() if (dev / "unique_id").is_file() else "unknown"
         cap_w = int((hws[0] / "power1_cap").read_text().strip()) // 1000000
-        gpu_caps[f"{card}_{uid}"] = cap_w
+        gpu_caps[f"{card_p.name}_{uid}"] = cap_w
+
+cmdline_p = pathlib.Path("/proc/cmdline")
+cmdline_toks = cmdline_p.read_text(errors="replace").split() if cmdline_p.is_file() else []
+memmap_args = [tok for tok in cmdline_toks if tok.startswith("memmap=")]
+grub_bad_page_quarantine = " ".join(memmap_args) if memmap_args else None
 
 cst = timezone(timedelta(hours=8))
 manifest = {
@@ -146,7 +151,7 @@ manifest = {
         "rocBLAS tuning gate + P6.2c qsa_dot2",
         "Group B gfx906 decode kernels (gb-B5)",
         "PR #6622 repacked prefill GEMM",
-        "Scheme C dual-tier RAM/24G O_DIRECT NVMe cache (format v2 2-stage)",
+        "Scheme C dual-tier RAM/48G O_DIRECT NVMe cache (format v2 2-stage)",
         "Stretch Prio: STRATA_QSA_DOT2_FAST=1, STRATA_HOST_MLOCK=1, STRATA_POST_LOAD_DROP_CACHE=1, HIP prio streams",
         "#6936 oversize long snapshot direct-to-NVMe spill + spill_writer reclaim before RAM eviction",
         "NVMe spill policy (48K long-session threshold, 48 GiB O_DIRECT cap, 172800s / 48h TTL with 60s idle background sweep)",
@@ -157,7 +162,7 @@ manifest = {
     "hardware_guardrails": {
         "gpu_power_caps_w": gpu_caps,
         "gpu_fans": "pwm1_enable=1, pwm1=255 (mi50-guard.timer)",
-        "grub_bad_page_quarantine": "memmap=64K$0x9d0eb0000 (pfn 0x9d0eb6)",
+        "grub_bad_page_quarantine": grub_bad_page_quarantine,
         "secrets_excluded": True,
         "models_excluded": True,
     },

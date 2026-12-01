@@ -123,13 +123,19 @@ for l in open("/proc/meminfo"):
         mem[k] = int(v.strip().split()[0]) // 1024
 print("RAM (MiB):", mem, flush=True)
 assert mem["MemAvailable"] >= 1500, mem
-for card in ("card0", "card1"):
-    hw = sorted(pathlib.Path(f"/sys/class/drm/{card}/device/hwmon").glob("hwmon*"))[0]
+mi50_checked = 0
+for card_p in sorted(pathlib.Path("/sys/class/drm").glob("card[0-9]*")):
+    hws = sorted((card_p / "device" / "hwmon").glob("hwmon*"))
+    if not hws or not (hws[0] / "power1_cap").is_file() or not (hws[0] / "pwm1").is_file():
+        continue
+    hw = hws[0]
     cap = int((hw / "power1_cap").read_text().strip()) // 1000000
     junc = int((hw / "temp2_input").read_text().strip()) // 1000
     pwm = int((hw / "pwm1").read_text().strip())
-    print(f"{card}: cap={cap}W junc={junc}C pwm1={pwm}", flush=True)
-    assert cap in (170, 180) and pwm == 255 and junc < 100, (card, cap, junc, pwm)
+    print(f"{card_p.name}: cap={cap}W junc={junc}C pwm1={pwm}", flush=True)
+    assert cap in (170, 180) and pwm == 255 and junc < 100, (card_p.name, cap, junc, pwm)
+    mi50_checked += 1
+assert mi50_checked >= 2, f"Expected >=2 MI50 cards with hwmon power1_cap+pwm1, found {mi50_checked}"
 
 log_candidates = sorted(data_dir.glob("strata-coder-x99-p12-*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
 log_path = log_candidates[0] if log_candidates else None

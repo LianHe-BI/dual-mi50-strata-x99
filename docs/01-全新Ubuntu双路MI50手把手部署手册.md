@@ -1,181 +1,217 @@
 # 全新 Ubuntu 24.04 双路 MI50 推理服务部署手册
 
-这份手册面向一台刚装好 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.2.0.tar.zst`（对应引擎发布 `x99-p13-v1.0` / `R2_Exact`，或直接克隆仓库），从宿主机初始化、功耗散热护栏、ROCm 容器、Strata 引擎源码构建、单人/双并发路线分流（Route C / Route D）到多人网关、远程组网、只读监控面板与端到端验收，给出完整可执行的部署步骤和验收标准。
+这份手册面向一台全新安装 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，gfx906）服务器，配合复现包 `dual-mi50-strata-repro-v1.2.0.tar.zst`（引擎发布 `x99-p13-v1.0` / `R2_Exact`，也可直接克隆仓库），按**实际依赖顺序**走通硬件核查、宿主机初始化、功耗散热护栏、ROCm 7.14 容器、31 笔补丁源码构建、模型导出、Route C / Route D 启动、多人网关与防火墙、远程组网、只读监控与验收排障。
 
-参考硬件环境为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 / Radeon Pro VII，VBIOS `113-D1640600-104`）和 238GB NVMe SSD。其他双路 gfx906 16GB 平台只要满足显存、内存与磁盘底线，可按同样步骤部署。
+参考硬件为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 / Radeon Pro VII，VBIOS `113-D1640600-104`）和 238.5GB NVMe SSD。其他双路 gfx906 16GB 主机只要满足显存、内存和磁盘底线，均可按本文部署。
+
+---
+
+## 0. 动手前必读：版本锁死、执行顺序与历史命名对照
+
+执行命令前先核对四条前置约束，避免中途踩坑或误判：
+
+1. **四重版本锁死链（不要单独升级任意一环）**：
+   - 上游引擎锁定 `Niko1221/Strata` `v0.2.18`（`6e38f588a`，避开 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）；
+   - 运行与构建容器锁定 `mixa3607/rocm-gfx906:7.14-complete`（内置 Clang 23.0.0 与 `rocBLAS 5.5.0`）；
+   - 调优表 `gfx906-rocblas-5.5.0.cd957402309.txt` 按 rocBLAS 版本号严格匹配，换到 `5.7.0` 等高版本后日志会报 `cannot open ...5.7.0...txt` 并静默回退默认核；
+   - `STRATA_HIP_PROMPT_F16=1` 必须保持开启：`engine/src/prefill/gemm.cu:475` 仅在 `f16_inplace` 路径加载上述 170 条定制 GEMM 解，关掉 F16 会同时失去 FP16 核与全部调优表。
+2. **严格按章节顺序执行**：
+   - 先装 Docker、zstd、Node.js 22 LTS（§2），再跑 `--preflight`；
+   - 先改 GRUB、跑 `--host` 并重启一次（§3），再以**普通用户（不要加 `sudo`）**依次跑 `--container`（§4）和 `--build`（§5）；
+   - 等 §5 拉取 `$HOME/strata-0218` 源码仓库后，再在 §6 用该仓库自带工具导出 `pack-coder/` 和 `mtp/rt/`；
+   - 等模型文件放齐后，再在 §7 启动引擎；走 Route D 时，先在推理机装好 Tailscale 与 `new-api` 二进制，再跑 `--services` 与防火墙收口（§8）。
+3. **历史 `p12` 命名沿用（不要当成旧版本或擅自改名）**：
+   - 发布目录、补丁与 Git 标签已升级为 `releases/x99-p13-v1.0`、`x99-p13-full-v1.0.patch`、`x99-p13-v1.0`；
+   - 为兼容打包与 `verify-x99-p12.sh` 日志门禁，主引擎二进制仍叫 `bin/strata-x99-p12-full`，配置与日志仍叫 `strata-coder-x99-p12-{c-solo,d-par2}.{json,log}`（宿主机位于 `$HOME/strata-data/`，容器内挂载为 `/data/`），辅助脚本仍叫 `build/package/verify-x99-p12.sh`，内部产物均已是 `x99-p13-v1.0`。
+4. **修改档位配置的正确位置**：复现包里的 `strata/{scripts,profiles}/` 是补丁生成物的只读镜像，`--build` 实际使用 `$HOME/strata-0218/x99-pack/`。安装完成后如需微调 `GPU_A`/`GPU_B` 等参数，直接改 `$HOME/strata-data/current/profiles/tier-{c-solo,d-par2}.env` 并重启引擎。
 
 ---
 
 ## 1. 硬件核对与 BIOS 设置
 
-在装完系统后、动手部署前，先逐项核实以下条件。
-
-### 1.1 最低硬件规格与识别注意点
+### 1.1 最低硬件规格与核查命令
 
 | 项目 | 建议规格 | 核查命令与注意点 |
 | --- | --- | --- |
 | GPU | 2 × AMD MI50 16GB HBM2（PCI ID `1002:66a1`，60 CU） | `lspci -nn \| grep -i vega` 常把 `1002:66a1` 统一标成 `MI50 32GB`，实际显存以 `cat /sys/class/drm/card*/device/mem_info_vram_total` 为准（16GB 对应 `17163091968` 字节） |
-| PCIe 与 BAR | 两卡均直连 PCIe 3.0 x16，开启 Above 4G Decoding 与全显存 BAR | `lspci -vv -s <BDF> \| grep -E 'LnkSta:|Region 0'`，确认 `Speed 8GT/s, Width x16` 且 `Region 0` 大小为 `16G` |
-| 主机内存 | ≥64GB 四通道（可用约 62 GiB） | 双并发档位 `tier-d-par2` 常驻锁页内存约 `47.3 GiB`；内存小于 64GB 时仅适合单并发或更小常驻预算 |
-| 系统盘 / NVMe | 空闲空间 ≥150 GiB | `Qwen3.8-Flash-Next IQ3_S` 含视觉塔与 MTP 约占 `81 GiB`，另需预留 `48 GiB` 给 `O_DIRECT` 会话溢写层、`~8 GiB` 给 ROCm 镜像及 `~5 GiB` 临时编译空间 |
-| CPU | 16 核及以上纯大核（如 E5-2698B v3 仅支持 AVX2） | 不要在 Haswell-EP 平台直接运行依赖 AVX-512 的第三方预编译程序，否则会触发 `SIGILL` |
+| PCIe 与 BAR0 | 两卡直连 PCIe 3.0 x16，开启 Above 4G Decoding 与全显存 BAR0（PCIe 基址寄存器，未开时仅 256MB 窗口） | 先从 `lspci -nn \| grep -i vega` 第一列读出设备地址 `<BDF>`（如 `05:00.0`），再执行 `sudo lspci -vv -s <BDF> \| grep -E 'LnkSta:\|Region 0'`（必须加 `sudo`，否则普通用户会报 `<access denied>`），确认 `Speed 8GT/s, Width x16` 且 `Region 0` 为 `16G` |
+| 主机内存 | ≥64GB 四通道（可用约 62 GiB） | 双并发档位 `tier-d-par2` 常驻锁页约 `47.3–48.4 GiB`；不足 64GB 时仅适合单并发或缩小常驻预算 |
+| 系统盘 / NVMe | 根分区或 `$DATA_DIR` 所在分区可用空间 **≥150 GiB** | 模型权重约占 `81 GiB`，另需 `48 GiB` 给 `O_DIRECT`（绕过 OS 页缓存的直写磁盘）溢写层、`~8 GiB` 给 ROCm 镜像及 `~5 GiB` 临时编译空间。**Ubuntu 24.04 Server 默认 LVM 安装器会把 `/` 逻辑卷封顶在 100 GiB**，先执行 `df -h /` 核对，若剩余空间被留在了未分配卷组里，用 `sudo lvextend -l +100%FREE /dev/ubuntu-vg/ubuntu-lv && sudo resize2fs /dev/ubuntu-vg/ubuntu-lv` 扩满 |
+| CPU | 16 核及以上纯大核（如 E5-2698B v3 仅支持 AVX2） | Haswell-EP 无 AVX-512，不要直接运行依赖 AVX-512 的第三方预编译程序，否则会触发 `SIGILL` |
 
 ### 1.2 BIOS 与 X99 平台确认项
 
-- **开启 Above 4G Decoding / Re-Size BAR**：确保双卡 16GB BAR0 完整映射。
-- **关闭主动电源管理（ASPM）**：在 BIOS 与内核参数两端关闭 PCIe ASPM，防止双卡满载切换功耗状态时链路掉线。
-- **UEFI 引导与坏页隔离**：如后续 `dmesg` 反复报告同一物理页帧的 ECC 软下线（例如 `RAS: Soft-offlining pfn 0x9d0eb6`），在 UEFI 模式下不要依赖 `GRUB_BADRAM`，应改用内核参数 `memmap=64K\$0x<对齐地址>` 隔离坏页。
-- **避免残留自动刷机文件**：如果曾用 UEFI Shell 刷过 X99 鸡血 BIOS，刷完后把 `/boot/efi/` 根目录下的 `startup.nsh`、`.efi` 和固件文件移出 ESP 分区，防止误入 Shell 重新触发刷写。
+- **开启 Above 4G Decoding / Re-Size BAR**：确保两张卡的 16GB BAR0 完整映射。
+- **关闭主动电源管理（ASPM）**：在 BIOS 与内核参数两端关闭 PCIe ASPM，防止双卡满载切换功耗状态时掉卡。
+- **UEFI 坏页隔离（仅在出现 ECC 坏页时配置）**：若 `dmesg` 反复报告同一物理页帧软下线（例如 `RAS: Soft-offlining pfn 0x9d0eb6`），UEFI 下不要用 `GRUB_BADRAM`，应在 `/etc/default/grub` 的双引号内使用**三反斜杠**写法 `memmap=64K\\\$0x<64K对齐地址>`（参见 `host/grub-dual-mi50.example`；换算方法：把 4KB 页帧号 `pfn` 左移 12 位再清零低 16 位，如 `0x9d0eb6 << 12 = 0x9d0eb6000` → 对齐得 `0x9d0eb0000`）。执行 `sudo update-grub` 后检查 `grep memmap /boot/grub/grub.cfg` 确认落盘字面为 `memmap=64K\$0x9d0eb0000`（单反斜杠会被剥离导致静默失效）。
+- **清理残留刷机文件**：如果曾用 UEFI Shell 刷过 X99 鸡血 BIOS，刷完后把 `/boot/efi/` 根目录下的 `startup.nsh`、`.efi` 和固件移出 ESP 分区，防止误入 Shell 再次触发刷写。
 
 ---
 
-## 2. 解压复现包与预检
+## 2. 安装宿主机基础软件与复现包预检
 
-将复现包复制到目标服务器并校验完整性：
-
-```bash
-mkdir -p ~/repro && cd ~/repro
-tar --zstd -xf dual-mi50-strata-repro-v1.2.0.tar.zst
-cd dual-mi50-strata-repro-v1.2.0
-sha256sum -c SHA256SUMS
-```
-
-复现包内提供分阶段脚本 `install-fresh-ubuntu.sh`，所有步骤均支持先加 `--dry-run` 预演，也支持按需逐段执行。先跑一次硬件和系统预检：
-
-```bash
-bash ./install-fresh-ubuntu.sh --preflight
-```
-
-该步骤只读检查系统版本、双卡 PCIe/VRAM、`/dev/kfd`、内存总量、根分区余量、Docker、Node.js 与 Python 3 版本，不做任何修改。
-
----
-
-## 3. Ubuntu 24.04 宿主机初始化
-
-### 3.1 基础软件与权限
-
-安装构建和运行所需的宿主机软件（Docker、Python 3 + venv + numpy、zstd、util-linux 等）：
+### 2.1 安装基础包、Docker 与 Node.js 22 LTS
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
-  ca-certificates curl git jq zstd util-linux sqlite3 \
+  ca-certificates curl git jq zstd util-linux sqlite3 pciutils \
   python3 python3-venv python3-pip python3-numpy docker.io
 sudo usermod -aG docker,video,render "$USER"
 ```
 
-安装 **Node.js 22.x LTS（必须 `>= 22.5`）**：Ubuntu 24.04 官方源 `apt install nodejs` 默认只有 `v18.19`，不包含 `x99-api-tap` 所依赖的内置模块 `node:sqlite`，启动代理会直接报错退出。推荐通过 NodeSource 安装 Node 22：
+接着通过 **NodeSource** 安装 **Node.js 22.x LTS（必须 `>= 22.5`）**。Ubuntu 24.04 默认源只有 Node v18.19，缺少 `x99-api-tap` 依赖的内置模块 `node:sqlite`；同时 systemd 服务模板写死了 `/usr/bin/node`，**不要用 `nvm`/`fnm` 安装**，否则预检通过但服务无法启动：
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
-node --version   # 确认输出 >= v22.5.0
+/usr/bin/node --version   # 确认输出 >= v22.5.0
 ```
 
-完成后重新登录一次终端，使 `docker`/`video`/`render` 组权限生效。
+> 说明：即使计划只走 Route C（单人独享，跳过 `--services`），提前装好 Node 22 可以让 `--preflight` 一次性全绿通过。
 
-### 3.2 内核启动参数、内存与日志配置
+完成后**重新登录一次终端**（使 `docker`/`video`/`render` 组权限在当前会话生效）。
 
-1. **内核启动参数**：在 `/etc/default/grub` 的 `GRUB_CMDLINE_LINUX_DEFAULT` 中加入 `intel_iommu=off pcie_aspm=off`（参见 `host/grub-dual-mi50.example`），然后执行：
+### 2.2 获取复现包、校验完整性并运行预检
 
+方式一（克隆 GitHub 仓库）：
+
+```bash
+git clone https://github.com/LianHe-BI/dual-mi50-strata-x99.git ~/dual-mi50-strata-x99
+cd ~/dual-mi50-strata-x99
+```
+
+方式二（从 Releases 下载归档包解压）：
+
+```bash
+mkdir -p ~/repro && cd ~/repro
+curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.2.0/dual-mi50-strata-repro-v1.2.0.tar.zst
+curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.2.0/dual-mi50-strata-repro-v1.2.0.tar.zst.sha256
+sha256sum -c dual-mi50-strata-repro-v1.2.0.tar.zst.sha256
+tar --zstd -xf dual-mi50-strata-repro-v1.2.0.tar.zst
+cd dual-mi50-strata-repro-v1.2.0
+```
+
+*(下文默认复现包目录为 `~/dual-mi50-strata-x99`；走方式二时把路径换成 `~/repro/dual-mi50-strata-repro-v1.2.0`。)*
+
+校验全量文件并运行只读预检（`install-fresh-ubuntu.sh` 全部阶段均支持加 `--dry-run` 预演）：
+
+```bash
+sha256sum -c SHA256SUMS
+bash ./install-fresh-ubuntu.sh --preflight
+```
+
+> 预检边界说明：`--preflight` 会强制断言 `git`/`zstd`/`docker`（含 daemon 权限）/`python3`/`curl`/`openssl`、`node >= 22.5` 和 `SHA256SUMS`；而 OS 版本、GPU 列表、VRAM、`/dev/kfd`、内存和磁盘空间**仅打印输出，不做退出码拦截**，也不检查 PCIe 16G BAR0，请人工核对输出并按 §1.1 验证 `BAR0` 和可用磁盘 `>= 150 GiB`。
+
+---
+
+## 3. 宿主机内核参数、无头化与双卡温控功耗守护
+
+本节全部改完后统一**重启一次**，使 GRUB、无头化与内核参数一起生效。
+
+### 3.1 编辑 GRUB、关闭桌面自启与检查 Swap
+
+1. **内核启动参数**：编辑 `/etc/default/grub`，在 `GRUB_CMDLINE_LINUX_DEFAULT` 中加入 `intel_iommu=off pcie_aspm=off`（参见 `host/grub-dual-mi50.example`），然后更新引导：
    ```bash
    sudo update-grub
    ```
-
-   参考机在开启 VT-d 与 ASPM 时出现过 40k 长预填充黑屏挂死，关闭这两项并配合功耗/风扇护栏后不再复现。修改 GRUB 后需要重启一次生效。
-
-2. **无头化释放显存与后台精简**：如果安装了桌面版 Ubuntu（含 `sddm`/`gdm`/`Xorg`），推理服务器应切为命令行启动，避免桌面进程占用 `120+ MiB` 显存与 DRM 句柄：
-
+   参考机开启 VT-d 与 ASPM 时出现过 40k 预填充黑屏挂死，关闭后未再复现。
+2. **无头化释放显存（桌面版 Ubuntu 必做）**：切为命令行默认目标并禁用桌面显示管理器与无关后台服务（注意**不要加 `--now`**，否则在本地图形终端执行会当场杀掉桌面并中断当前 shell，等本节末重启自动生效即可）：
    ```bash
    sudo systemctl set-default multi-user.target
-   sudo systemctl disable --now sddm.service gdm.service cups.service cups-browsed.service avahi-daemon.service bluetooth.service ModemManager.service 2>/dev/null || true
+   sudo systemctl disable sddm.service gdm.service cups.service cups-browsed.service avahi-daemon.service bluetooth.service ModemManager.service 2>/dev/null || true
    ```
+3. **检查 Swap 与大页**：确认 `vm.nr_hugepages=0`（Strata 用常规 4KB 页与 `mlock`，不消费静态大页）；建议用 `swapon --show` 确认有约 `4 GiB` swapfile 兜底，不必留 12 GiB 以上占盘。
 
-3. **虚拟机内存倾向、异常自恢复与日志限容**（也可直接运行 `sudo bash ./install-fresh-ubuntu.sh --host` 自动写入）：
+### 3.2 写入 sysctl、journald 与 MI50 功耗风扇守护（`--host`）
 
-   ```bash
-   sudo install -m 644 host/99-mi50-vm.conf /etc/sysctl.d/99-mi50-vm.conf
-   sudo install -m 644 host/99-autoreboot.conf /etc/sysctl.d/99-autoreboot.conf
-   sudo sysctl --system
+MI50 为被动/涡轮风道卡，`amdgpu` 驱动在推理进程退出后会重置功耗墙和风扇转速；满载长预填充结温逼近 `107°C` 会触发固件挂死。`mi50-thermal-guard.sh` 按芯片唯一编号 `unique_id` 限功并每 60 秒锁定满速风扇 `pwm1=255`。
 
-   sudo mkdir -p /etc/systemd/journald.conf.d
-   sudo install -m 644 host/99-journald-size.conf /etc/systemd/journald.conf.d/99-journald-size.conf
-   sudo systemctl restart systemd-journald
-   ```
-
-   `99-mi50-vm.conf` 将 `vm.swappiness` 从默认的 `60` 降到 `10`，减少 64GB 宿主机把常驻权重换出到 NVMe 的概率。同时建议配置 `4 GiB` swapfile 作为兜底，不必开到 12 GiB 以上浪费系统盘。
-
----
-
-## 4. 双卡 MI50 功耗墙与风扇守护（必须先配）
-
-MI50 为服务器涡轮/被动风道卡，且 `amdgpu` 驱动在推理进程退出或 Xorg 释放句柄时会把功耗墙和风扇转速重置回默认值。一旦满载长预填充时结温逼近 `107°C`，会直接触发固件挂死黑屏。
-
-复现包中的 `host/mi50-thermal-guard.sh` 按芯片唯一编号 `unique_id` 绑定功耗上限，不受 PCIe 槽位互换或 `card0`/`card1` 编号漂移影响，同时锁定 `pwm1_enable=1` 和 `pwm1=255` 满速风扇，由 `mi50-guard.timer` 每 60 秒重申一次。
-
-### 4.1 查看本机两张卡的 `unique_id`
+先查看两张卡的 `unique_id`，再运行 `--host`：
 
 ```bash
+cd ~/dual-mi50-strata-x99
 for c in /sys/class/drm/card*/device; do
   [ -r "$c/unique_id" ] && echo "$(basename "$(dirname "$c")"): unique_id=$(cat "$c/unique_id")"
 done
+sudo bash ./install-fresh-ubuntu.sh --host
 ```
 
-### 4.2 安装并配置守护服务
+`--host` 默认将 `/etc/mi50-guard.conf` 设为两卡统一 `DEFAULT_CAP_W=180`。若其中一张老卡硅脂老化、满载结温偏高，在 `/etc/mi50-guard.conf` 取消注释并填上老卡的 `CAP_<unique_id>=170`（模板见 `host/mi50-guard.conf.example`），立即触发一次守护并用动态遍历命令核验（兼容带板载 BMC 或第三张亮机卡的 X99 主板）：
 
 ```bash
-sudo install -m 755 host/mi50-thermal-guard.sh /usr/local/sbin/mi50-thermal-guard.sh
-sudo install -m 644 host/mi50-guard.conf.example /etc/mi50-guard.conf
-# 如两张卡散热条件不同（例如老卡硅脂老化），编辑 /etc/mi50-guard.conf 为对应 unique_id 设 170W，另一张保持默认 180W
-sudo install -m 644 host/mi50-guard.service /etc/systemd/system/mi50-guard.service
-sudo install -m 644 host/mi50-guard.timer /etc/systemd/system/mi50-guard.timer
-sudo systemctl daemon-reload
-sudo systemctl enable --now mi50-guard.timer
 sudo systemctl start mi50-guard.service
-```
-
-验证两张卡的功耗上限与风扇读数：
-
-```bash
-for c in card0 card1; do
-  hw=$(ls -d /sys/class/drm/$c/device/hwmon/hwmon* | head -n 1)
-  echo "$c cap=$(($(cat $hw/power1_cap)/1000000))W pwm1=$(cat $hw/pwm1) junc=$(($(cat $hw/temp2_input)/1000))C"
+for cdir in /sys/class/drm/card[0-9]*; do
+  hw=$(ls -d "$cdir/device/hwmon/hwmon"* 2>/dev/null | head -n 1 || true)
+  if [ -n "$hw" ] && [ -r "$hw/power1_cap" ] && [ -r "$hw/pwm1" ]; then
+    echo "$(basename "$cdir"): cap=$(($(cat "$hw/power1_cap")/1000000))W pwm1=$(cat "$hw/pwm1") junc=$(($(cat "$hw/temp2_input")/1000))C"
+  fi
 done
 ```
 
-预期每张卡显示设定的功耗上限（`170W` 或 `180W`）和 `pwm1=255`。如某张 MI50 的 VBIOS 上限低于 `180W`，可参考 `host/mi50-power.service.example` 配合 `upp` 调整 `SocketPowerLimitAc0`。
+预期两张 MI50 均显示 `170W`/`180W` 与 `pwm1=255`。如某张卡的 VBIOS 上限低于 `180W`，可参考 `host/mi50-power.service.example` 配合开源 AMD PowerPlay 修改工具 `upp`（`pip install upp`）调整 `SocketPowerLimitAc0`。
+
+确认无误后执行重启，让 GRUB 参数生效：
+
+```bash
+sudo reboot
+```
 
 ---
 
-## 5. ROCm 运行容器、调优表与模型文件布局
+## 4. ROCm 7.14 运行容器与调优表布局（`--container`）
 
-推理引擎与视觉塔运行在独立的 Docker 容器 `strata-run` 内，避免宿主机装散装 ROCm 库造成版本冲突。
+重启重新登录后，先切回仓库目录，以**普通用户（不要加 `sudo`）**运行 `--container`（底层调用 `host/bootstrap-container.sh`，固定镜像 `mixa3607/rocm-gfx906:7.14-complete`，digest `sha256:622c025824d465faa0f5e59eea4f723845032011df273c3b11e25031965fc428`）：
 
-### 5.1 拉取固定 ROCm 镜像并初始化容器与数据目录
+```bash
+cd ~/dual-mi50-strata-x99
+export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+export STRATA_DIR="${STRATA_DIR:-$HOME/strata}"
+bash ./install-fresh-ubuntu.sh --container
+```
 
-固定使用已验证的 gfx906 镜像 `mixa3607/rocm-gfx906:7.14-complete`（digest `sha256:622c025824d465faa0f5e59eea4f723845032011df273c3b11e25031965fc428`，内置 Clang 23.0.0 与 rocBLAS 5.5.0；不要随意升到更高大版本，否则会破坏 `gfx906-rocblas-5.5.0` 调优表兼容性）。
+脚本会完成四件事：
+1. 创建 `$DATA_DIR/{models/IQ3_S,models/vision,mtp/rt,pack-coder,tuning,pylibs,config,conversation-spill,releases}` 与 `$STRATA_DIR/data`；
+2. 复制 196 行 rocBLAS 5.5.0 调优表 `gfx906-rocblas-5.5.0.cd957402309.txt` 到 `$DATA_DIR/tuning/`、`expert-profile.bin`（`192 KiB`）到 `$STRATA_DIR/data/`、`strata_tokenizer.py` 到 `$DATA_DIR/pylibs/`；
+3. 拉取 ROCm 7.14 镜像并创建常驻容器 `strata-run`（挂载 `/dev/kfd`、`/dev/dri`、`--group-add video`、`--ulimit memlock=-1:-1`、`--ipc=host`、`--network=host`、`--security-opt label=disable`、`$DATA_DIR:/data`、`$STRATA_DIR:/strata`）；
+4. 在容器内将 `pillow==13.0.0`、`regex==2026.9.29`、`jinja2`、`markupsafe` 安装至 `$DATA_DIR/pylibs/`。
 
-一键执行容器与数据目录初始化（默认数据目录为 `$HOME/strata-data`，可通过 `DATA_DIR` 覆盖）：
+> 注意：
+> - `--ulimit memlock=-1:-1` 必须保留。若容器缺少该参数，`STRATA_HOST_MLOCK=1` 锁页约 `34.4 GiB` 补集专家时会以 best-effort 模式打印 `errno=12` 警告而不中止启动，随后在运行期静默退化出 KFD（AMD ROCm 内核计算驱动）2–10 秒驱逐卡顿。
+> - 若宿主机早已存在同名 `strata-run` 容器，`bootstrap-container.sh` 只会 `docker start` 它而不会校验原有挂载和 ulimit，旧容器升级前请先 `docker rm -f strata-run`。
+
+---
+
+## 5. 从源码应用 31 笔补丁、编译与版本化打包（`--build`）
+
+保持在仓库目录，以**普通用户（不要加 `sudo`）**执行 `--build`（脚本默认 `JOBS=6`，空闲机可设 `JOBS=8`，内存紧张时降为 `JOBS=3`；若升级旧版且 `$HOME/strata-0218/.git` 已存在，请先移走或删除旧 `$HOME/strata-0218`，避免脚本跳过 `git am`）：
+
+```bash
+cd ~/dual-mi50-strata-x99
+JOBS=6 bash ./install-fresh-ubuntu.sh --build
+```
+
+该步骤内部依次完成：
+1. 克隆 `Niko1221/Strata` 到 `$HOME/strata-0218`，切出 `6e38f588a`（分支 `x99-p13-full`），以 `--keep-cr` 应用全部 31 笔补丁 `strata/patches/x99-p13-full-v1.0.patch` 并打标签 `x99-p13-v1.0`；
+2. 在独立虚拟环境 `$HOME/strata-build-tools` 安装 `cmake` 与 `ninja`；
+3. 启动一次性构建容器执行 `build-x99-p12.sh`（单独手工跑该脚本时默认 `JOBS=3`）：
+   - 以 `-std=c++20 -fsanitize=address,undefined` 编译并运行 **5 套** 单元测试（`conversation_cache_test`、`conversation_file_test`、`conversation_spill_test`、`conversation_memory_test`、`batch_read_test`）；
+   - 编译 gfx906 Release 版主引擎 `strata-x99-p12-full`、算子自检程序 `qsa_prompt_attn_parity` 与 HIP 视觉塔 `strata-vision-x99-hip`；
+   - 打印 `ldd` 链接信息供人工核对 `libamdhip64`/`librocblas`，并在容器退出前修正产物属主并清理临时编译目录（省约 `4 GiB` 空间）；
+4. 调用 `package-x99-p12.sh` 生成 `$DATA_DIR/releases/x99-p13-v1.0/`、约 `11 MiB` 离线归档 `x99-p13-v1.0-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p13-v1.0`。
+
+编译打包结束后可校验发布目录完整性：
 
 ```bash
 export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-export STRATA_DIR="${STRATA_DIR:-$HOME/strata}"
-bash ./host/bootstrap-container.sh
+(cd "$DATA_DIR/releases/x99-p13-v1.0" && sha256sum -c SHA256SUMS)
 ```
 
-脚本会自动完成以下工作：
-1. 拉取 `mixa3607/rocm-gfx906:7.14-complete`；
-2. 创建常驻容器 `strata-run`（挂载 `/dev/kfd`、`/dev/dri`、`--group-add video`、`--ulimit memlock=-1:-1`、`--ipc=host`、`--network=host`、`--security-opt label=disable`、`$DATA_DIR:/data`、`$STRATA_DIR:/strata`）；
-3. 复制复现包自带的 196 行 rocBLAS 调优表 `gfx906-rocblas-5.5.0.cd957402309.txt` 至 `$DATA_DIR/tuning/`、复制 `expert-profile.bin`（193 KiB）至 `$STRATA_DIR/data/`、复制 `strata_tokenizer.py` 至 `$DATA_DIR/pylibs/`；
-4. 在容器内通过 pip 将 `pillow`、`regex`、`jinja2`、`markupsafe` 安装到 `$DATA_DIR/pylibs/`。
+---
 
-> 注意：
-> - `--ulimit memlock=-1:-1` 是必选项，否则引擎开启 `STRATA_HOST_MLOCK=1` 锁页 `~34 GiB` 权重时会失败。
-> - **不要跳过 7.14 容器改用宿主机散装 ROCm 原生编译**：`engine/src/prefill/gemm.cu` 第 475 行（`Gemm::f16_inplace`）写明，`STRATA_ROCBLAS_TUNING` 的 170 条调优 solution **只在 `STRATA_HIP_PROMPT_F16=1` 路径触发**，且调优表文件名严格匹配容器内的 `rocBLAS 5.5.0.cd957402309`。若因宿主机 ROCm 缺 F16 Tensile kernel 而被迫关闭 `STRATA_HIP_PROMPT_F16=1`，会同时丢掉 FP16 矩阵核加速和整张 170 条调优表（双重损失，40K prefill 会跌回 `~760–820 tok/s`）。
+## 6. 下载模型权重并导出 `pack-coder/` 与 `mtp/rt/`
 
-### 5.2 下载模型权重并导出 `pack-coder/` 与 `mtp/rt/`（复现包不含大模型权重）
-
-本复现包不包含约 `81 GiB` 的外部模型文件。最终需在 `$DATA_DIR` 下准备好以下目录结构：
+本复现包不含约 `81 GiB` 的外部权重。完成 §5 后 `$HOME/strata-0218` 源码已就绪，先用 `df -h` 核实剩余磁盘空间 `>= 135 GiB`（建议在 `tmux` 或 `screen` 中下载），最终目录结构如下：
 
 ```text
 $DATA_DIR/
@@ -193,135 +229,65 @@ $DATA_DIR/
     └── tokenizer/
 ```
 
-#### 第一步：下载 GGUF 主权重与视觉投影权重
+### 6.1 下载 GGUF 主权重与视觉投影并校验 SHA-256
 
-主模型分片与视觉投影均来自 `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF`（Strata `v0.2.18` 锁定提交 `ed59f92082b1e93c0e96d60a8b11aab089b52f09`）：
+权重来自 `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF`（锁定提交 `ed59f92082b1e93c0e96d60a8b11aab089b52f09`）：
 
-- HuggingFace：<https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF>
-- 国内镜像（HF Mirror）：<https://hf-mirror.com/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF>
-- ModelScope（魔搭，同名同路径）：<https://www.modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF>
-
-三个文件的官方大小与 SHA-256 校验值（源自 Strata `v0.2.18` `terminal/setup.py`）：
-
-| 文件 | 目标路径 | 字节数 | SHA-256 |
-| --- | --- | ---: | --- |
-| `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf` | `$DATA_DIR/models/IQ3_S/` | `54,817,524,224` | `4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3` |
-| `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf` | `$DATA_DIR/models/IQ3_S/` | `28,800,138,432` | `316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113` |
-| `mmproj-Qwen3.8-Flash-Next-BF16.gguf` | `$DATA_DIR/models/vision/` | `907,543,008` | `b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0` |
-
-下载示例（可按网络情况将 `BASE_URL` 替换为 `https://hf-mirror.com/...` 或 `https://www.modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/master`）：
+- HuggingFace：`https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/ed59f92082b1e93c0e96d60a8b11aab089b52f09`
+- 国内 HF Mirror：`https://hf-mirror.com/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/ed59f92082b1e93c0e96d60a8b11aab089b52f09`
+- ModelScope：`https://www.modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/master`
 
 ```bash
+export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+df -h "$DATA_DIR"
 BASE_URL="https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/ed59f92082b1e93c0e96d60a8b11aab089b52f09"
 mkdir -p "$DATA_DIR/models/IQ3_S" "$DATA_DIR/models/vision"
+
 curl -fL -C - -o "$DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf" "$BASE_URL/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf"
 curl -fL -C - -o "$DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf" "$BASE_URL/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf"
 curl -fL -C - -o "$DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf" "$BASE_URL/mmproj-Qwen3.8-Flash-Next-BF16.gguf"
+
+# 校验三个下载文件的 SHA-256（全部显示 OK 方可继续）
+sha256sum -c <<EOF
+4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3  $DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113  $DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf
+b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0  $DATA_DIR/models/vision/mmproj-Qwen3.8-Flash-Next-BF16.gguf
+EOF
 ```
 
-#### 第二步：用 Strata 自带工具导出 `$DATA_DIR/pack-coder/` 与 `$DATA_DIR/mtp/rt/`
+### 6.2 导出 `pack-coder/` 与 `mtp/rt/`（MTP 多词投机头）
 
-`pack-coder/` 和 `mtp/rt/` **不是**从模型站直接下载的同名文件夹，而是由 Strata `v0.2.18` 仓库自带的 Python 工具生成的（先完成 §6.1 拉取 `$REPO_DIR`；宿主机仅需 §3.1 已装的 `python3-numpy`，工具自带 `strata_gguf.py`，无需另装 `gguf` 包）：
+宿主机仅需 §2.1 已装的 `python3-numpy`（无需另装 `gguf`）：
 
-1. **生成 `$DATA_DIR/pack-coder/`（约十几秒，不加 `--experts-bin`）**：
+```bash
+export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+export REPO_DIR="${REPO_DIR:-$HOME/strata-0218}"
 
-   ```bash
-   python3 "$REPO_DIR/terminal/tools/iq_pack.py" \
-     --gguf "$DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf" \
-     --out "$DATA_DIR/pack-coder"
-   ```
+# 1) 导出 pack-coder/（约十几秒；不要加 --experts-bin，E1 模式直读 GGUF 省 47 GiB 盘）
+python3 "$REPO_DIR/terminal/tools/iq_pack.py" \
+  --gguf "$DATA_DIR/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf" \
+  --out "$DATA_DIR/pack-coder"
 
-   该命令导出 `conversions.json`、`dense.bin`（~1.43 GiB）、`index.txt`、`native_experts.txt` 与 `tokenizer/`。**不要**加 `--experts-bin`，引擎在 E1（`--mmap-experts` + `--resident-budget-gib 40`）模式下直接映射 `IQ3_S` GGUF 分片，可省下约 `47 GiB` 磁盘空间。
+# 2) 按需抓取 31 个 BF16 mtp.* 张量（~5 GB）并校验 SHA-256
+#    国内可加前缀：HF_ENDPOINT=https://hf-mirror.com 或 STRATA_SOURCE=modelscope
+python3 "$REPO_DIR/terminal/tools/mtp_fetch.py" fetch --out "$DATA_DIR/mtp"
+python3 "$REPO_DIR/terminal/tools/mtp_fetch.py" verify --out "$DATA_DIR/mtp"
 
-2. **按需抓取并打包 `$DATA_DIR/mtp/rt/`（仅拉 ~5 GB MTP 张量，无需下载 360 GB 完整 BF16 权重）**：
+# 3) 量化打包并转换为运行时布局 mtp/rt/（~787 MiB）
+python3 "$REPO_DIR/terminal/tools/mtp_pack.py" \
+  --src "$DATA_DIR/mtp" --experts q2_0 --out "$DATA_DIR/mtp/mtp-q2_0.gguf"
+python3 "$REPO_DIR/terminal/tools/mtp_rt.py" \
+  --gguf "$DATA_DIR/mtp/mtp-q2_0.gguf" --out "$DATA_DIR/mtp/rt"
 
-   GSQ-RCO GGUF 不含 MTP 投机解码头，Strata 自带的 `mtp_fetch.py` 通过 HTTP Range 从官方 `Qwen/Qwen3.8-Flash-Next`（固定提交 `de4b8e4d43b917e7706784d8bb445c9af86a3540`）仅抓取 31 个 `mtp.*` 张量并逐个校验 SHA-256。国内网络可在命令前加 `HF_ENDPOINT=https://hf-mirror.com` 或 `STRATA_SOURCE=modelscope`：
+# 4) 复制含中日韩词表的默认 draft_vocab.bin（纯英文代码可改用 draft_vocab_en.bin）
+cp -p "$REPO_DIR/terminal/data/draft_vocab.bin" "$DATA_DIR/mtp/rt/draft_vocab.bin"
+```
 
-   ```bash
-   # 1) 抓取 31 个 BF16 mtp.* 张量（~5 GB）并校验 SHA-256
-   #    国内可选前缀：HF_ENDPOINT=https://hf-mirror.com 或 STRATA_SOURCE=modelscope
-   python3 "$REPO_DIR/terminal/tools/mtp_fetch.py" fetch --out "$DATA_DIR/mtp"
-   python3 "$REPO_DIR/terminal/tools/mtp_fetch.py" verify --out "$DATA_DIR/mtp"
-
-   # 2) 将 MTP 专家量化打包为 mtp-q2_0.gguf（~889 MiB）
-   python3 "$REPO_DIR/terminal/tools/mtp_pack.py" \
-     --src "$DATA_DIR/mtp" --experts q2_0 --out "$DATA_DIR/mtp/mtp-q2_0.gguf"
-
-   # 3) 转换为引擎运行时布局 mtp/rt/{dense.bin, dense.txt, experts.bin}（~787 MiB）
-   python3 "$REPO_DIR/terminal/tools/mtp_rt.py" \
-     --gguf "$DATA_DIR/mtp/mtp-q2_0.gguf" --out "$DATA_DIR/mtp/rt"
-
-   # 4) 复制含中日韩词表的默认 draft_vocab.bin（Strata 仓库自带；仅英文代码可改用 draft_vocab_en.bin）
-   cp -p "$REPO_DIR/terminal/data/draft_vocab.bin" "$DATA_DIR/mtp/rt/draft_vocab.bin"
-   ```
-
-   确认 `$DATA_DIR/mtp/rt/{dense.bin,dense.txt,draft_vocab.bin,experts.bin}` 齐全后，可按需删除 `$DATA_DIR/mtp/` 下的中间 BF16 裸张量文件与 `mtp-q2_0.gguf`，回收约 `6 GiB` 磁盘空间。
+确认 `$DATA_DIR/mtp/rt/{dense.bin,dense.txt,draft_vocab.bin,experts.bin}` 齐全后，可删除 `$DATA_DIR/mtp/` 下的中间 BF16 张量与 `mtp-q2_0.gguf`，回收约 `6 GiB` 空间。
 
 ---
 
-## 6. 从源码复现编译与版本化打包
-
-复现包内已归档完整的 31 个提交补丁 `strata/patches/x99-p13-full-v1.0.patch`，基线锁定 Strata 上游 `v0.2.18`（commit `6e38f588a`，避开后续版本 `v0.2.20`–`v0.2.22` 的 gfx906 回归 `#6838`）。
-
-### 6.1 拉取基线源码并应用全量补丁
-
-```bash
-export REPO_DIR="$HOME/strata-0218"
-git clone https://github.com/Niko1221/Strata.git "$REPO_DIR"
-git -C "$REPO_DIR" checkout -b x99-p13-full 6e38f588a
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$(pwd)/strata/patches/x99-p13-full-v1.0.patch"
-git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p13-v1.0 -m "x99 P13 Full v1.0 (R2_Exact)"
-```
-
-> 说明：显式传入 `-c user.name=repro -c user.email=repro@localhost`，确保全新 Ubuntu 在未配置 `~/.gitconfig` 时不会因缺少 committer/tagger 身份而中止；`--keep-cr` 用于保留上游 `native_bf16.cu` 中既有的 1 处 CRLF 行尾，防止 `git am` 默认剥离 `\r` 导致补丁上下文失配。
-
-如果本地已有 `strata` 镜像仓库，替换上面的 clone URL 即可。校验应用后的提交树：
-
-```bash
-git -C "$REPO_DIR" log --oneline -n 5
-```
-
-顶端三笔提交应为无进位 4 指令 `Q2_0` 解码（`lshl_or + perm`）、零溢出 `gr_up_fast_kernel` + 2 行流水 `gr_down_rows_kernel`，以及 `x99-pack` 接线 `R2_Exact` 开关与 `x99-p13-v1.0` 打包提交。
-
-### 6.2 准备独立构建工具并编译全套产物
-
-编译在一次性构建容器内执行，不污染生产容器 `strata-run`。先在宿主机使用系统 Python（优先 `/usr/bin/python3`，避免 conda/uv 环境引发解释器耦合；同时构建脚本内部已自动通配 `python*/site-packages/{cmake,ninja}/data/bin`）准备独立的 `cmake` 和 `ninja` 虚拟环境：
-
-```bash
-export BUILD_TOOLS="$HOME/strata-build-tools"
-HOST_PY="/usr/bin/python3"; [ -x "$HOST_PY" ] || HOST_PY="python3"
-"$HOST_PY" -m venv "$BUILD_TOOLS"
-"$BUILD_TOOLS/bin/pip" install --upgrade cmake ninja
-```
-
-随后运行仓库内的构建脚本（空闲机器可用 `JOBS=8`，如果推理引擎已在运行、可用内存紧张则降为 `JOBS=3`）：
-
-```bash
-JOBS=8 RUN_ASAN_TESTS=1 CLEAN_BUILD=1 \
-  BUILD_TOOLS="$BUILD_TOOLS" \
-  bash "$REPO_DIR/x99-pack/scripts/build-x99-p12.sh"
-```
-
-构建脚本会按顺序执行 4 步：
-1. 以 `-std=c++20 -fsanitize=address,undefined` 编译并运行 4 套会话缓存单元测试（参考实测 `14,005 / 14,005` 项检查通过，0 泄漏、0 错误）；
-2. 编译 gfx906 Release 版主引擎 `strata-x99-p12-full` 与位级校验程序 `qsa_prompt_attn_parity`；
-3. 编译 gfx906 Release 版 HIP 视觉塔 `strata-vision-x99-hip`；
-4. 检查 `ldd` 确认均已链接 `libamdhip64` 和 `librocblas`，随后清理 `build-906-full` 等临时编译目录，释放约 4 GiB 磁盘空间。
-
-### 6.3 打包版本化发布目录并建立原子软链
-
-```bash
-DATA_DIR="$DATA_DIR" bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
-cd "$DATA_DIR/releases/x99-p13-v1.0" && sha256sum -c SHA256SUMS
-```
-
-该步骤生成 `$DATA_DIR/releases/x99-p13-v1.0/`（含 `bin/`、`serve/`、`profiles/`、`scripts/`、`pylibs-lock.txt`、`manifest.json`、`SHA256SUMS`；为兼容既有运维与监控脚本，主引擎与日志文件名沿用 `strata-x99-p12-full`）、约 11 MiB 的离线归档包 `x99-p13-v1.0-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p13-v1.0`。
-
----
-
-## 7. 并发路线分流与实机启动（Route C 单人极速 vs Route D 双人共享）
-
-编译打包完成后，同一套引擎二进制与模型权重支持**两条完全可互切的运行路线**：只供单人独享的 **Route C（`tier-c-solo`）**，以及面向两人日常共享或单人多会话并行的 **Route D（`tier-d-par2`）**。请先跑完 GPU 算子自检，再按实际使用场景选择路线。
+## 7. GPU 算子自检与 Route C / Route D 路线启动
 
 ### 7.1 GPU 算子位级自检（需在引擎未启动时运行）
 
@@ -329,64 +295,66 @@ cd "$DATA_DIR/releases/x99-p13-v1.0" && sha256sum -c SHA256SUMS
 docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 ```
 
-预期 3 组 shape 全部 `PASS`，末行输出 `FAILURES: 0`（相对 FP64 误差在 `1.77e-6` 到 `2.34e-6` 之间）。
+预期 3 组 shape 全部 `PASS`，末行输出 `FAILURES: 0`（相对 FP64 误差在 `1.77e-6` 到 `2.34e-6`）。
 
-### 7.2 路线分流决策：选 Route C 还是 Route D
+### 7.2 路线分流决策：Route C vs Route D
 
-- **Route C（`tier-c-solo` · 单人极限吞吐路线）**
-  - **适合人群**：仅自己独享服务（本机调用或 SSH 端口转发），希望拿到最高单客解码速度、留出最大空闲内存与 `10 GiB` RAM 热会话缓存，不需要多人发 Key、队列隔离或网页监控。
-  - **并发机制**：`parallel=1`，关闭多槽批处理与 `BYIELD` 抢占，把全部显存专家槽与 `256` 环形预填充缓冲集中给单条请求。
-  - **后续步骤**：在本节启动 `tier-c-solo` 后，**可直接跳过 §8.1–§8.2 与 §9**，参考 §8.3 配好客户端，再到 §10 跑基础 5 项冒烟验收即可；远程独享直接用 `ssh -L 8080:127.0.0.1:8080 <服务器>` 转发本地回环端口。
-- **Route D（`tier-d-par2` · 双人并发共享路线，日常推荐）**
-  - **适合人群**：2 人同时写代码、团队小范围共享，或 1 人并行跑多个编程 Agent，需要令牌分发、防弱网僵尸连接、远程安全组网以及实时状态监控。
-  - **并发机制**：开启 `parallel=2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`），并启用零气泡自适应预填充（`PIPED_READ_YIELD_ON_DEMAND=1`、`PIPED_READ_PIECE=32768`、`PIPED_DECODE_MAX_MS=3500`、`ADMIT_SHORT_FIRST=8192`）与同槽短续写（`SLOT_READ=1`、`SLOT_READ_MAX=96`）：单人满速无跨片气泡（`1,209–1,263 tok/s`），遇短请求在 8K 块边界 `9.33s` 让出，双人并发长预填充 `994–1,031 tok/s`；RAM 会话缓存收紧到 `4 GiB`（配合 `min-free 1 GiB` 与 `48 GiB` `O_DIRECT` NVMe 直通溢写，`>=48K` 自动落盘 + 48h TTL），避免多 subagent 场景把 `50K–79K` 会话丢弃重算。
-  - **后续步骤**：在本节启动 `tier-d-par2` 后，**顺序完成 §8（多人网关与防僵尸代理）与 §9（远程安全组网与只读监控面板）**，最后在 §10 跑完整 7 项验收门禁。
+同一套二进制与权重支持两条随时无损互切的路线，均默认启用 `P13_R2_EXACT=1`（由 `strata-env.sh` 注入 16 项位级一致开关，5 域 4,995 位 decode `KL = 0.000000`）：
 
-> 硬件上限提示：64GB DDR3 + 双 16GB MI50 在 256K 上下文下，双并发（`parallel=2`）已接近稳态内存余量边界（`Mlocked ~47.3 GiB`，`MemAvailable ~4.4–7.5 GiB`）；不建议强开 `parallel>=3`。
-
-### 7.3 Route C 与 Route D 参数及实测对照
+- **Route C（`tier-c-solo` · 单人极速路线）**：仅本人独享（本机调用或 `ssh -L 8080:127.0.0.1:8080 <服务器>` 隧道转发），想要 `10 GiB` RAM 热缓存与最大空闲内存。本节启动后**跳过 §8.1–§8.2 与 §9**，参考 §8.3 配好客户端，再到 §10.1 跑 Route C 独立 `:8080` `curl` 冒烟即可。
+- **Route D（`tier-d-par2` · 双人并发共享路线，日常推荐）**：2 人写代码、小团队共享或单人多 Agent 并发，需要独立令牌、防僵尸代理、Tailscale 远程访问与监控面板。本节启动后顺序完成 §8、§9，并在 §10.1 跑完整验收。
 
 | 维度 | Route C：`tier-c-solo`（单人极速） | Route D：`tier-d-par2`（双人并发共享） |
 | --- | --- | --- |
 | 并发数 `parallel` | `1` | `2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`） |
 | 排队上限 / 超时 | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` |
-| 长文短请求插队（`BYIELD`）与短续写 | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | `YIELD_ON_DEMAND=1` + `PIECE=32768` + `DECODE_MAX_MS=3500` + `SLOT_READ=1 (MAX=96)`；68K 插队 `9.33s` 首字，`<=96 tok` 槽内直读 `0.71s` |
+| 长文抢占与短续写 | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | `YIELD_ON_DEMAND=1` + `PIECE=32768` + `DECODE_MAX_MS=3500` + `SLOT_READ=1 (MAX=96)`；68K 途中短请求在 8K 边界 `BYIELD` 让出首字 `9.33s`，`<=96 tok` 槽内直读 `0.71s` |
 | RAM 会话缓存 | `10240 MiB` + `--conversation-cache-min-free-mib 1024` | `4096 MiB` + `--conversation-cache-min-free-mib 1024` |
-| NVMe 溢写层 | `49152 MiB`（48 GiB，`O_DIRECT`，`>=48K` 自动溢写 + `#6936` 超预算直通落盘 + `--conversation-spill-ttl-s 172800` 48h 未更新自动清理） | 同左（实测 243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描清理过期文件） |
+| NVMe 溢写层 | `49152 MiB`（48 GiB，`O_DIRECT`，`>=48K` 自动落盘 + `#6936` 超预算直通 + `48h TTL`） | 同左（243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描过期文件） |
 | 预填充环形缓冲 | `STRATA_PREFILL_RING=256` | `STRATA_PREFILL_RING=192` |
-| 算子优化包 | `P13_R2_EXACT=1`（16 项位级一致开关，5 域 decode `KL = 0.000000`） | 同左（`strata-env.sh` 自动注入，不含非位级 `STRATA_IQ_MT_MIN`） |
+| 算子优化包 | `P13_R2_EXACT=1`（16 项位级一致开关） | 同左（不含非位级 `STRATA_IQ_MT_MIN`） |
 | 实测内存占用 | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` | `Mlocked ~47.3–48.4 GiB`，稳态 `MemAvailable ~4.4–8.9 GiB` |
-| 实测解码速度 | 沿用 `P13_R2_EXACT=1` 内核（P12 基线中位 `71.4 / 峰 89.3 tok/s`，同套 P13 内核在双槽档位单客已达 `75.5–92.2 tok/s`） | 单客贪心 **`75.5`**（长文）/ **`92.2`**（代码）/ 采样 **`71.9 tok/s`**；`2×384` 双槽聚合 **`117.0 rows/s`**（24K 长上下文双槽基线 `84.9–85.3 tok/s`） |
-| 推荐配套组件 | 仅需 Strata（`:8080` 回环） | Strata + New API（`:3001`）+ `x99-api-tap`（`:3000`）+ 远程组网 + `x99-monitor`（`:8090`） |
+| 实测速度口径 | 沿用同套 P13 内核（P12 基线中位 `71.4 / 峰 89.3 tok/s`，同套 P13 核在双槽档位单客已达 `75.5–92.2 tok/s`） | 单客贪心 **`75.5`**（长文）/ **`92.2`**（代码）/ 采样 **`71.9 tok/s`**；`2×384` 双槽 **`117.0 rows/s`**（24K 双槽基线 `84.9–85.3 tok/s`） |
 
-### 7.4 启动所选路线与无损互切
+> 双卡槽位映射说明（`GPU_A=1` / `GPU_B=0`）：参考机上物理 `card1`（170W 老卡）跑逻辑 `CUDA0`（Layers `0–22` + 视觉塔），物理 `card0`（180W 新卡）跑逻辑 `CUDA1`（Layers `23–47` + MTP + 输出头）。如果你的两张卡散热相近，保留默认即可；若满载预填充时两卡结温差距过大，编辑 `$HOME/strata-data/current/profiles/tier-{c-solo,d-par2}.env` 对调 `GPU_A` 和 `GPU_B` 为 `0` 和 `1`，再执行 `strata-env.sh restart` 生效（重新运行 `package-x99-p12.sh` 时会被仓库源码覆盖）。
 
-两条路线共用同一套二进制与模型文件，随时可通过 `strata-env.sh` 切换（因开启 `POST_LOAD_DROP_CACHE=1`，每次冷加载约需 `210–245` 秒）：
+### 7.3 启动、无损互切、开机拉起与版本回滚
+
+因开启 `STRATA_POST_LOAD_DROP_CACHE=1`，每次冷启需从 NVMe 读取约 `34.4 GiB` 补集专家，加载耗时 `210–245` 秒（健康等待上限已设 `360s`）：
 
 ```bash
-# 走 Route C（单人极速）
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" switch tier-c-solo
+export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 
-# 走 Route D（双人并发共享）
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" switch tier-d-par2
+# 启动 Route C（单人极速）
+"$DATA_DIR/current/scripts/strata-env.sh" switch tier-c-solo
 
-# 查看当前版本、活跃路线、:8080 健康状态、内存及双卡显存/温度/功耗/风扇
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" status
+# 或启动 Route D（双人并发共享）
+"$DATA_DIR/current/scripts/strata-env.sh" switch tier-d-par2
 
-# 仅启停或重启
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" stop
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" restart
+# 查看当前发布版本、活跃档位、:8080 健康状态、内存及双卡显存/结温/功耗/风扇
+"$DATA_DIR/current/scripts/strata-env.sh" status
+
+# 启停或重启
+"$DATA_DIR/current/scripts/strata-env.sh" stop
+"$DATA_DIR/current/scripts/strata-env.sh" restart
 ```
 
-> 说明：无论选 C 还是 D，Strata 引擎本身都只绑定 `127.0.0.1:8080`，不直接暴露到网卡。Route C 可直接在本机或经 SSH 端口转发访问 `:8080/v1`；Route D 继续按 §8 和 §9 配置网关、远程组网与监控面板。
+- **宿主机重启后的重要提示**：`strata-run` 容器随系统自启后仅运行 `sleep infinity`，**Strata 引擎本身不会自动拉起**（包括 `99-autoreboot.conf` 触发异常重启后）。每次宿主机重启后需执行一次 `"$HOME/strata-data/current/scripts/strata-env.sh" start`（会自动沿用上次激活档位）。
+- **通用版本回滚**：如需回退到上一个 `releases/<旧版本>`，原子切换 `current` 软链并重启即可（`strata-env.sh rollback` 仅用于参考机早期遗留脚本）：
+  ```bash
+  export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+  ln -sfn "releases/<旧版本目录名>" "$DATA_DIR/.current.new"
+  mv -Tf "$DATA_DIR/.current.new" "$DATA_DIR/current"
+  "$DATA_DIR/current/scripts/strata-env.sh" restart
+  ```
+
+> 说明：无论 Route C 还是 Route D，Strata 引擎都只监听 `127.0.0.1:8080`，不直接暴露到外部网卡。
 
 ---
 
-## 8. Route D 多人网关与客户端接入
+## 8. Route D 多人网关、防火墙与客户端参数
 
-走 **Route D（双人共享）** 时，外部客户端不直连 `:8080`，统一经过 `x99-api-tap (:3000) -> new-api (:3001) -> strata (:8080)` 链路，实现独立密钥分发、用量统计与半开僵尸连接回收（仅跑单人 Route C 可跳过 §8.1–§8.2，直接看 §8.3 客户端参数建议）。
-
-整套服务栈的端口关系如下：
+走 **Route D** 时，外部请求统一走 `x99-api-tap (:3000) -> new-api (:3001) -> strata (:8080)` 链路（只走 Route C 可跳过 §8.1–§8.2，直接看 §8.3）：
 
 ```text
 客户端（Tailscale / 局域网）──► x99-api-tap (:3000) ──► new-api (:3001, SQLite) ──► strata (:8080, loopback)
@@ -396,103 +364,98 @@ DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/strata-env.sh" restart
 x99-monitor-rapl (root, /run/x99-monitor-power/rapl.json) ──► x99-monitor (:8090, 仅读)
 ```
 
-### 8.1 部署 New API（`:3001`，本地 SQLite）
+### 8.1 先装 Tailscale 与 New API 二进制，再装常驻服务并配置防火墙
 
-1. 下载官方静态 Linux amd64 二进制（参考验证版本 `v1.0.0-rc.51`，SHA256 `a42f4559790021ffec8a609182cf142b430f822cf420270105422c800c519157`）至 `$HOME/services/new-api/new-api` 并赋可执行权限。
-2. 生成随机密钥写入 `$HOME/services/new-api/new-api.env`（权限 `0600`，模板见 `services/new-api/new-api.env.example`）：
-
+1. **在推理机安装登录 Tailscale 并获取内网 IP**（若仅限局域网内使用，可改用局域网 IP 代替）：
    ```bash
-   mkdir -p "$HOME/services/new-api/data" "$HOME/services/new-api/logs"
-   cat > "$HOME/services/new-api/new-api.env" <<EOF
-   PORT=3001
-   SQLITE_PATH=$HOME/services/new-api/data/one-api.db
-   TZ=Asia/Shanghai
-   SESSION_SECRET=$(openssl rand -hex 32)
-   CRYPTO_SECRET=$(openssl rand -hex 32)
-   EOF
-   chmod 600 "$HOME/services/new-api/new-api.env"
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   tailscale ip -4   # 记录输出的 100.x.y.z 地址
    ```
-
-3. 安装 systemd 单元（或直接运行 `sudo MONITOR_BIND=<内网或Tailscale_IP> bash ./install-fresh-ubuntu.sh --services` 一并渲染安装 `new-api`、`x99-api-tap`、`x99-monitor` 与 `x99-monitor-rapl`）。
-4. 首次打开 `http://<服务器内网IP>:3000` 完成初始化后，在后台新增一条 OpenAI 兼容渠道：
-   - Base URL：`http://127.0.0.1:8080`
-   - 模型：`qwen3.8-flash-next`
-   - API Key：任意非空字符串（Strata 本地回环未启鉴权）
-5. 为每台接入设备/每位成员签发独立的 `sk-...` 令牌，方便在监控面板里按设备区分实时归属和 Token 用量。
+2. **下载官方 `new-api` 静态二进制并校验 SHA-256**（验证版本 `v1.0.0-rc.51`）：
+   ```bash
+   mkdir -p "$HOME/services/new-api"
+   curl -fL -o "$HOME/services/new-api/new-api" \
+     https://github.com/QuantumNous/new-api/releases/download/v1.0.0-rc.51/new-api
+   echo "a42f4559790021ffec8a609182cf142b430f822cf420270105422c800c519157  $HOME/services/new-api/new-api" | sha256sum -c -
+   chmod +x "$HOME/services/new-api/new-api"
+   ```
+   *(若官方 Release 资产文件名或下载镜像不同，请到 <https://github.com/QuantumNous/new-api/releases/tag/v1.0.0-rc.51> 下载 Linux amd64 静态二进制放到 `$HOME/services/new-api/new-api` 并确认上述 SHA-256。)*
+3. **运行 `--services` 渲染安装并启动 4 个 systemd 服务**（会自动生成权限 `0600` 的随机密钥 `$HOME/services/new-api/new-api.env`；修改 `MONITOR_BIND` 重跑 `--services` 会自动重启生效）：
+   ```bash
+   cd ~/dual-mi50-strata-x99
+   sudo MONITOR_BIND="$(tailscale ip -4)" bash ./install-fresh-ubuntu.sh --services
+   systemctl status --no-pager new-api x99-api-tap x99-monitor x99-monitor-rapl
+   ss -tlnp | grep -E ':(3000|3001|3009|8080|8090)\b'
+   ```
+4. **收口网络边界（必做！）**：`x99-api-tap` 默认 `TAP_BIND=0.0.0.0:3000`，`new-api` 默认监听 `0.0.0.0:3001`；若宿主机有公网或不可信局域网接口，**必须用防火墙收口**（禁止公网直连 `:3000`、`:3001` 与 `:8090`，且 `:3001` 仅允许本机回环给 `x99-api-tap` 转发）：
+   ```bash
+   # 示例：仅放行 SSH 与 Tailscale 接口（tailscale0）访问 :3000 和 :8090，阻断外部直连 :3001
+   sudo ufw allow 22/tcp
+   sudo ufw allow in on tailscale0 to any port 3000 proto tcp
+   sudo ufw allow in on tailscale0 to any port 8090 proto tcp
+   sudo ufw deny 3001/tcp
+   sudo ufw enable
+   ```
+   *(若不用 `ufw`，也可编辑 `/etc/systemd/system/x99-api-tap.service` 将 `TAP_BIND` 改为 `<Tailscale_IP>`，但仍需防火墙拦截外部访问 `:3001`。)*
+5. **初始化 New API 渠道与令牌**：
+   - 在已加入同一 Tailnet 的设备上打开 `http://<服务器Tailscale_IP>:3000` 完成首次管理员初始化；
+   - 新增一条 OpenAI 兼容渠道：Base URL 填 `http://127.0.0.1:8080`，模型填 `qwen3.8-flash-next`，API Key 填任意非空字符串；
+   - 为每台设备/成员签发独立 `sk-...` 令牌，监控面板即可按设备区分归属与用量。
 
 ### 8.2 防僵尸透明代理 `x99-api-tap`（`:3000 -> :3001`）
 
-`services/x99-api-tap/tap.mjs` 只做透明转发，不缓存、不窥视请求正文，仅按 `Authorization` 的 SHA-256 哈希查只读 SQLite 做请求归属，并内置 4 层防半开僵尸连接保护：
+`services/x99-api-tap/tap.mjs` 只做透明转发，不缓存正文，支持从 `Authorization`、`x-api-key`、`x-goog-api-key` 提取密钥并按 SHA-256 查只读 SQLite 做设备归属，内置 4 层防半开僵尸连接保护：
 
 | 环境变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| `TAP_CLIENT_KEEPALIVE_MS` | `15000` | 对入站连接开启 TCP keepalive，探测死对端 |
-| `TAP_BODY_IDLE_S` | `90` | 请求体上传期间若连续 90 秒无字节到达，返回 `408 body_idle_timeout` 并释放并发槽；慢速但持续上传的链路每次收包都会重置计时器，不误杀 |
-| `TAP_UPSTREAM_HEADERS_S` | `900` | 请求体发完后若 15 分钟仍无上游响应头，返回 `504 upstream_headers_timeout` 并释放槽位 |
+| `TAP_BIND` / `TAP_PORT` | `0.0.0.0` / `3000` | 对外监听地址与端口（配合 §8.1 防火墙或改为 Tailscale IP） |
+| `TAP_CLIENT_KEEPALIVE_MS` | `15000` | 入站连接开启 TCP keepalive，探测死对端 |
+| `TAP_BODY_IDLE_S` | `90` | 请求体上传期间连续 90 秒无字节到达，返回 `408 body_idle_timeout` 并释放槽位；持续慢传会不断重置计时 |
+| `TAP_UPSTREAM_HEADERS_S` | `900` | 请求体发完后 15 分钟无上游响应头，返回 `504 upstream_headers_timeout` |
 | `TAP_STREAM_IDLE_S` | `600` | SSE 流式输出期间连续 10 分钟无数据则断开回收 |
-| `TAP_PRIORITY_IPS` | 空 | 可选 drop-in 配置高优客户端 IP 与入口排队配额（见 `services/x99-api-tap/inference-priority.conf.example`） |
+| `TAP_PRIORITY_IPS` / `TAP_INFERENCE_*` | 空 / `2`、`6`、`180s` | 可选高优 IP 排队门控（`TAP_INFERENCE_PARALLEL=2`、`TAP_INFERENCE_MAX_QUEUE=6`、`TAP_INFERENCE_WAIT_S=180`；开启时建议把 `TAP_INFERENCE_WAIT_S` 调到 `360` 与 `tier-d-par2` 的 `QUEUE_TIMEOUT=360` 对齐，参见 `services/x99-api-tap/inference-priority.conf.example`） |
 
-遇到人工需要立刻中止某个异常长请求时，直接在宿主机调用回环接口，无需重启服务：
+宿主机查询在途请求或人工中止异常长请求（将 `<id>` 替换为 `/inflight` 返回的实际请求 ID，例如 `tap-11`）：
 
 ```bash
 curl -sS http://127.0.0.1:3009/inflight | jq '.inflight'
-curl -sS -X POST http://127.0.0.1:3009/abort/tap-11
+curl -sS -X POST http://127.0.0.1:3009/abort/<id>
 ```
 
-### 8.3 编程 Agent 客户端接入建议（C / D 路线通用）
+### 8.3 编程 Agent 客户端参数建议（Route C / D 通用）
 
-- **模型上下文窗口**：在 `dsh`、`pi` 等客户端配置中将 `contextWindow` 明确标为 `262144`，`maxTokens` 留足 `65536` 给思考与代码输出。
-- **自动压缩阈值**：建议触发线设为 **`80%–85%`**（约 `205K–220K`），保留尾部 **`10%–15%`**（如 `dsh` 的 `@deepseek-ai/dsh-compaction-basic` 设 `thresholdRatio: 0.80–0.85`、`retainRatio: 0.10–0.15`；或用 `pi` 边界压缩扩展在 `80%` 自动汇总）。不建议把压缩线压到 `140K`——代码代理场景压缩后起步即 `45K–65K`，`140K` 往往撑不到三轮工具调用，频繁压缩会反复清空 Prefix Cache（每次冷算约 50K 耗时 55–65 秒）。在 `x99-p12-v1.0` 已支持 `243K` 直通 NVMe 溢写的前提下，放到 `205K–220K` 既能吃满热缓存，也给思考输出和摘要保留 `40K–55K` 余量。
-- **Agent 通用红线**：不要开启 `preserve_thinking`（把上一轮思考链回灌历史容易诱发死循环）；`presence_penalty` 保持 `0.0`（避免破坏工具调用 XML/JSON 格式）。
+- **上下文与输出上限**：在 OpenAI 兼容编程 Agent 客户端（如 `dsh`、`pi` 等）中，把 `contextWindow` 标为 `262144`，`maxTokens` 留足 `65536` 给思考与代码输出。
+- **自动压缩线**：设为 **`80%–85%`**（约 `205K–220K`），保留尾部 **`10%–15%`**。不要把压缩线压到 `140K`——代码代理压缩后起步常达 `45K–65K`，`140K` 撑不到三轮工具调用就会反复重置前缀缓存。
+- **Agent 红线**：关闭 `preserve_thinking`（回灌上一轮思考链易诱发死循环）；`presence_penalty` 保持 `0.0`（避免破坏工具调用 XML/JSON 格式）。
 
 ---
 
-## 9. Route D 补充：远程安全组网与只读监控面板 `x99-monitor`
+## 9. Route D 远程组网进阶与只读监控面板 `x99-monitor`
 
-多人共享主机通常放在机房、阳台或宿舍等远离桌面的位置，既需要稳定的跨网远程访问，也需要一眼能看清双卡温控、并发归属和电费账单的监控面板。本节给出这套方案的远程实现与内置监控面板完整说明。
+### 9.1 链路核验与可选国内私有 DERP 中继
 
-### 9.1 远程安全组网：Tailscale 内网直连与国内自建私有 DERP 中继
+在客户端和推理机上用 `tailscale status` 与 `tailscale ping <服务器节点名>` 检查链路。输出 `via <公网IP:端口>` 代表已 P2P 打洞直连。若跨校园网或对称 NAT 长期退回海外官方 DERP（Tailscale 中继服务器，如 `lax`/`tok`）且延迟 `>150 ms` 或丢包，可用一台国内低配云主机（2 vCPU / 2 GiB，较高峰值带宽）自建防白嫖私有 `derper`：
 
-**安全红线**：不要把 `:8080`（Strata）、`:3000`（New API / Tap）或 `:8090`（`x99-monitor`）直接暴露在公网 IP 上。推荐所有成员设备加入同一个 **Tailscale** 虚拟内网，通过 `100.x.y.z` 内网 IP 互访。
-
-#### 1. 基础接入（打洞直连即可用）
-
-在推理服务器与所有客户端安装 Tailscale 并登录同一账号（或通过 ACL 共享节点）后，客户端把 Base URL 指向 `http://<服务器Tailscale_IP>:3000/v1` 即可。用下面的命令确认两台机器之间的链路方式：
-
-```bash
-tailscale status
-tailscale ping <服务器节点名>
-```
-
-如果输出 `via <公网IP:端口>` 且延迟低、无丢包，说明已经 P2P 直连，无需额外中转。
-
-#### 2. 跨网痛点与可选自建私有 DERP 中继
-
-国内校园网、双层运营商 NAT 或严格防火墙环境下，P2P 打洞常失败，Tailscale 会退回到海外官方 DERP（如洛杉矶、东京、新加坡）。晚高峰丢包时，客户端上传一个 400–500 KB 的长上下文请求体可能卡住几十秒甚至超时（这正是 §8.2 加入 90 秒上传空闲超时保护的原因之一）。
-
-若 `tailscale ping` 长期显示 `via DERP(lax)` 等海外节点且延迟超过 150 ms 或严重丢包，可以用一台国内同大区低配云主机（2 vCPU / 2 GiB，按流量计费 + 较高带宽峰值，如 50–100 Mbps）搭建**私有防白嫖 DERP 中继**：
-
-1. **云主机防火墙/安全组仅放行两个端口**：自定义 HTTPS/TLS 端口（例如 `TCP 34433`，避开 443 备案限制）与 STUN 探测端口（`UDP 3478`）。
-2. **在云主机同时安装 `tailscaled`（userspace 模式，不改云主机路由表）并登录同一 Tailnet**：
+1. **云主机安全组**放行自定义 TLS 端口（如 `TCP 34433`，避开 443 备案限制）与 STUN（NAT 穿透探测）端口 `UDP 3478`。
+2. **安装 `derper` 并生成带 IP 备用名（SAN）的自签证书**（云主机需已安装 Go `>= 1.22` 与 `openssl`）：
    ```bash
-   tailscaled --tun=userspace-networking --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock
-   tailscale up --hostname=private-derp
+   go install tailscale.com/cmd/derper@latest
+   sudo install -m 755 "$(go env GOPATH)/bin/derper" /usr/local/bin/derper
+   sudo mkdir -p /etc/derper /var/lib/tailscale /run/tailscale
+   PUB_IP="<云主机公网IP>"
+   sudo openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
+     -keyout "/etc/derper/${PUB_IP}.key" -out "/etc/derper/${PUB_IP}.crt" \
+     -subj "/CN=${PUB_IP}" -addext "subjectAltName=IP:${PUB_IP}"
    ```
-3. **部署 `derper` 并强制开启 `-verify-clients`（防公网白嫖中继流量）**：
-   - 有域名时配合正规证书，无域名时可用 `openssl` 生成带 `IP:<云主机公网IP>` SAN 的自签证书放到 `/etc/derper/<公网IP>.{crt,key}`，启动参数示例：
-     ```bash
-     /usr/local/bin/derper \
-       -hostname=<云主机公网IP> \
-       -a=:34433 \
-       -http-port=-1 \
-       -stun \
-       -stun-port=3478 \
-       -certmode=manual \
-       -certdir=/etc/derper \
-       -verify-clients
+3. **用 systemd 常驻运行 userspace `tailscaled`（不改云主机路由表）与带 `-verify-clients` 的 `derper`**（切勿在前台直接阻塞运行）：
+   - `/etc/systemd/system/tailscaled-derp.service` 执行：`/usr/sbin/tailscaled --tun=userspace-networking --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock`，启动后执行一次 `sudo tailscale --socket=/run/tailscale/tailscaled.sock up --hostname=private-derp` 登录同一 Tailnet；
+   - `/etc/systemd/system/derper.service`（`After=tailscaled-derp.service`）执行：
+     ```text
+     /usr/local/bin/derper -hostname=<云主机公网IP> -a=:34433 -http-port=-1 -stun -stun-port=3478 -certmode=manual -certdir=/etc/derper -verify-clients
      ```
-   - 开启 `-verify-clients` 后，`derper` 会通过本机 `tailscaled` 套接字核验连入节点的公钥，非本 Tailnet 设备一律拒绝转发。
-4. **在 Tailscale 控制台 ACL 中加入自定义 `derpMap`**（`RegionID` 取 `900–999` 私有区间；若无 IPv6 务必显式写 `"IPv6": "none"`，使用自签 IP 证书时设 `"InsecureForTests": true`）：
+     `-verify-clients` 会通过本机 `tailscaled.sock` 核验接入节点公钥，非本 Tailnet 设备一律拒绝转发。
+4. **在 Tailscale 控制台 ACL 加入自定义 `derpMap`**（私有 `RegionID` 取 `900–999`，无 IPv6 务必写 `"IPv6": "none"`，自签 IP 证书设 `"InsecureForTests": true`）：
    ```json
    "derpMap": {
      "OmitDefaultRegions": false,
@@ -517,109 +480,91 @@ tailscale ping <服务器节点名>
      }
    }
    ```
-5. **验收**：在推理服务器与客户端分别执行 `tailscale netcheck` 和 `tailscale ping <服务器节点名>`，确认 `cn-private` 成为延迟最低的 Preferred DERP（同省/邻省通常 15–50 ms，0% 丢包）。
+5. 两端执行 `tailscale netcheck` 与 `tailscale ping <服务器节点名>`，确认 `cn-private` 成为 Preferred DERP（同区通常 15–50 ms，0% 丢包）。
 
 ### 9.2 只读监控面板 `x99-monitor`（`:8090`）
 
-复现包 `services/x99-monitor/` 自带一套轻量只读 Web 状态台（单文件 Liquid Glass v2.0 前端 `index.html` 110 KB + 纯 Python 标准库 `server.py` 85 KB + `rapl.py` 2 KB），零前端构建依赖，对推理引擎与 GPU 零额外算力开销。
+`services/x99-monitor/` 由单文件 Liquid Glass v2.0 前端 `index.html`（110 KB）、纯 Python 标准库后端 `server.py`（85 KB）与 `rapl.py`（2 KB）组成，零前端构建依赖，对 GPU 零额外算力开销。
 
-#### 1. 安全与只读边界
+- **只读与安全边界**：仅暴露 3 个只读 GET 路由（`/api/snapshot`、`/api/power`、`/api/health`），无任何 `POST` 写接口；以 `mode=ro` 只读打开 New API SQLite 且仅查字段白名单，不读 API Key 原文；`x99-monitor-rapl.service` 以最小权限采集 Intel RAPL（CPU/内存硬件功耗计数器）写入 `/run/x99-monitor-power/rapl.json`。
+- **8 个展示区块**：顶栏轮询频率与主题切换、三联核心概览（吞吐/MTP/Expert、双卡显存/结温/功耗墙、宿主机内存/缓存/磁盘）、风扇与温度条、实时并发槽位与 `x99-api-tap` 设备归属、`24h/6m` 流量趋势与活跃设备排行、整机墙上估算功耗与可选电费（`1h/1d/7d/30d`）、New API ↔ Strata 融合调用流水、Tailscale 节点延迟与底层规格。
+- **跨平台与时区说明**：无 Intel RAPL 的主机自动隐藏整机估算功耗，双卡 `hwmon`、吞吐、并发与调用流水均正常；`server.py` 内置日切与时间展示固定按 `UTC+8`（`CST`）计算。
 
-- 后端仅提供 3 个只读 GET 接口（`/api/snapshot`、`/api/power`、`/api/health`），**无任何 `POST` 写路由**，不能在网页上重启服务、改参数或中断他人请求。
-- 直接读取 Linux `sysfs`（双卡 `hwmon`/显存/风扇）、`/proc`、`strata :8080/metrics`、`tap :3009/inflight` 和 New API SQLite（`mode=ro` 只读 URI + 字段白名单，不读取任何 API Key 原文）。
-- 配套的 `x99-monitor-rapl.service` 以受限最小权限（`ProtectSystem=strict`、`ProtectHome=true`、`PrivateDevices=true`、`RestrictAddressFamilies=AF_UNIX`）读取 Intel RAPL 能量计数器，并将结果写入 `/run/x99-monitor-power/rapl.json`。
-
-#### 2. 页面包含的 8 个实测监控区块
-
-| 区块 | 展示内容与用途 |
-| --- | --- |
-| 顶栏与控制条 | 轮询频率切换（`0.5s / 2.5s / 5s / 10s / 暂停`）、明暗磨砂主题切换、直达 New API `:3000` 入口 |
-| 三联核心概览 | ① 推理吞吐（实时 `tok/s`、Decode/Prefill 进度条、`24h` 请求数、MTP 接受率、Expert 显存命中率）；② 双 MI50 显卡（显存、负载、结温、功耗与硬墙状态）；③ 内存与缓存水位（宿主机内存、会话缓存、系统盘余量、前缀复用率、均值首字、CPU 负载） |
-| 风扇与温度条 | CPU 与 GPU0 / GPU1 实时温度与满速风扇 `pwm1` 状态 |
-| 实时并发与排队 | 当前活跃槽位（如 `运行 0/2`）、入口排队数、经 `x99-api-tap :3009` 关联出的精确设备归属与单流实时速率 |
-| 趋势图与活跃设备 | `24h` 分时 Token 流量 / `6m` 实时曲线切换，以及各令牌/设备的 Token 用量统计 |
-| 整机用电估算（默认展开） | 综合双卡 `hwmon`、CPU/DRAM RAPL 与杂项功耗，按电源效率折算整机墙上功率；支持 `1h / 1d / 7d / 30d` 柱状图、跨重启累计电量及可选电费估算 |
-| 调用流水（默认展开） | 支持“融合关联（New API ↔ Strata）”与“Strata 原始”双视图，可按设备筛选或勾选“仅看异常” |
-| 组网与底层规格（默认折叠） | Tailscale 同网设备在线与延迟列表、引擎启动参数与硬件底层信息 |
-
-#### 3. 监听地址、访问方式与可调环境变量
-
-`install-fresh-ubuntu.sh --services` 出于安全保守默认将 `MONITOR_BIND` 设为 `127.0.0.1`（仅本机可打开）。如需让同局域网或 Tailscale 内的设备直接浏览器访问 `http://<服务器Tailscale_IP>:8090`，请在安装时显式传入 `MONITOR_BIND`：
-
-```bash
-sudo MONITOR_BIND="<服务器Tailscale或内网IP>" bash ./install-fresh-ubuntu.sh --services
-```
-
-已安装后如需修改监听地址或开启电费估算，编辑 `/etc/systemd/system/x99-monitor.service`（或加 drop-in）并重载重启：
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl restart x99-monitor.service
-```
-
-`server.py` 支持的全部环境变量如下：
+`server.py` 全部 14 项环境变量（修改 `/etc/systemd/system/x99-monitor.service` 后执行 `sudo systemctl daemon-reload && sudo systemctl restart x99-monitor.service`）：
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `MONITOR_BIND` | `127.0.0.1` | 面板监听地址，远程查看请设为 Tailscale 或内网 IP（不要暴露公网 `0.0.0.0`） |
-| `MONITOR_PORT` | `8090` | 面板 HTTP 监听端口 |
+| `MONITOR_BIND` | `127.0.0.1` | 监听地址；远程查看请设为 Tailscale 或内网 IP（勿绑公网 `0.0.0.0`） |
+| `MONITOR_PORT` | `8090` | HTTP 监听端口 |
 | `STRATA_BASE` | `http://127.0.0.1:8080` | Strata 回环地址 |
 | `NEWAPI_BASE` | `http://127.0.0.1:3000` | New API / Tap 状态探测地址 |
-| `TAP_BASE` | `http://127.0.0.1:3009` | `x99-api-tap` 回环归属查询接口 |
+| `TAP_BASE` | `http://127.0.0.1:3009` | `x99-api-tap` 回环归属查询地址 |
 | `NEWAPI_DB` | `~/services/new-api/data/one-api.db` | New API SQLite 路径（只读打开） |
 | `POLL_INTERVAL_S` | `2.5` | 后台采样周期（秒） |
-| `PRICE_PER_KWH` | `0.0` | 电价（元/度）；设为 `0` 时隐藏电费估算，设为如 `0.55` 自动显示今日与累计电费 |
-| `POWER_EXTRA_WATTS` | `30.0` | 主板、风扇、NVMe 等固定杂项功耗估算（瓦） |
-| `POWER_PSU_EFFICIENCY` | `0.85` | 电源转换效率（区间 `(0, 1]`），用于将直流组件功耗折算为墙上交流功耗 |
-| `POWER_WHOLE_MACHINE_STATE_PATH` | `<面板目录>/power-machine-state.json` | 跨重启电量累计状态文件路径 |
+| `PRICE_PER_KWH` | `0.0` | 电价（元/度）；`0` 隐藏电费，设为如 `0.55` 开启电费估算 |
+| `POWER_EXTRA_WATTS` | `30.0` | 主板/风扇/NVMe 杂项估算功耗（瓦） |
+| `POWER_PSU_EFFICIENCY` | `0.85` | 电源转换效率（`(0, 1]`），折算墙上交流功耗 |
+| `POWER_WHOLE_MACHINE_STATE_PATH` | `<面板目录>/power-machine-state.json` | 跨重启电量累计状态文件 |
 | `POWER_SAVE_INTERVAL_S` | `60.0` | 电量累计落盘间隔（秒） |
-| `MONITOR_MAX_CONNS_PER_IP` | `2` | 单客户端 IP 最大并发连接数限制 |
+| `MONITOR_MAX_CONNS_PER_IP` | `2` | 单客户端 IP 最大并发连接数 |
 | `MONITOR_SOCKET_TIMEOUT_S` | `20.0` | 单连接空闲超时（秒） |
-
-#### 4. 非 Intel CPU / 无 RAPL 主机的降级表现
-
-如果宿主机没有 Intel RAPL 传感器（例如 AMD EPYC/Ryzen 平台）或未启动 `x99-monitor-rapl.service`，`/run/x99-monitor-power/rapl.json` 不存在或超时时，`server.py` 会把 `cpu_w`、`dram_w` 与整机估算功耗 `watts_now` 置为 `null`（前端显示 `—`），不会报错崩溃；双卡 `hwmon` 功耗、结温、显存、推理吞吐、并发队列、调用流水与 Tailscale 视图仍全部正常工作。
 
 ---
 
 ## 10. 端到端验收门禁与排障速查
 
-### 10.1 跑通全套自动化验收门禁
+### 10.1 按路线执行验收门禁
 
-- **Route C（`tier-c-solo`）**：运行基础 5 项冒烟即可（无需 `BYIELD` 多槽并发项；若未部署 New API，跳过 `:3000` 检查或先只测 `:8080/health` 与推理）。
-- **Route D（`tier-d-par2`）**：建议跑完整 7 项门禁，覆盖长预填充短请求插队与 243K 超预算直通 SSD 溢写。
+- **Route C（`tier-c-solo`，未安装 `:3000` 网关）**：`verify-x99-p12.sh` 的 `[1]` 项强制探测 `127.0.0.1:3000/api/status`，且 `--byield`/`--oversize`/`--all` 仅适用于 `tier-d-par2`。Route C 直接运行以下 `:8080` 冒烟即可：
+  ```bash
+  export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+  curl -sS http://127.0.0.1:8080/health
+  curl -sS http://127.0.0.1:8080/v1/chat/completions \
+    -H "Content-Type: application/json" \
+    -d '{"model":"qwen3.8-flash-next","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}'
+  "$DATA_DIR/current/scripts/strata-env.sh" status
+  ```
+- **Route D（`tier-d-par2`，已装完整网关）**：先跑 `verify-x99-p12.sh`（默认 5 项约 15 秒，加 `--all` 跑完整 7 项约 7 分钟），再补一条真正走过 `:3000`（`x99-api-tap -> new-api -> strata`）的带令牌端到端测试和 `:8090` 健康检查（因为 `verify-x99-p12.sh` 的聊天请求直连 `:8080`，不测 New API 渠道配错的问题）：
+  ```bash
+  export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+  "$DATA_DIR/current/scripts/verify-x99-p12.sh"
+  # 如需验证 BYIELD 短请求插队与 248K 超预算直通 NVMe 溢写，加 --all：
+  # "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
 
-```bash
-# 基础 5 项冒烟（约 15 秒）：健康检查、New API、短聊、3.6K 预填充、HIP 视觉 64×64 红块、内存/温控/below-512 护栏
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh"
+  # 补充验证网关推理全链路（:3000 -> :3001 -> :8080）与监控接口（:8090）
+  curl -sS http://127.0.0.1:3000/v1/chat/completions \
+    -H "Authorization: Bearer <你在NewAPI签发的sk-...令牌>" \
+    -H "Content-Type: application/json" \
+    -d '{"model":"qwen3.8-flash-next","messages":[{"role":"user","content":"Reply with E2E_OK"}],"max_tokens":16,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}'
+  curl -sS "http://$(tailscale ip -4):8090/api/health"
+  ```
 
-# 完整 7 项门禁（约 7 分钟，Route D 推荐）：追加 [6] BYIELD 68K 短请求插队 + [7] #6936 243K+ 超预算直通 NVMe 溢写与冷盘回读
-DATA_DIR="$DATA_DIR" "$DATA_DIR/current/scripts/verify-x99-p12.sh" --all
-```
+参考机（`x99-p13-v1.0` / `R2_Exact`，`tier-d-par2`）验收项与脚本实际断言值：
 
-参考机器（`x99-p13-v1.0` / `R2_Exact`，`tier-d-par2`）实测通过标准：
-
-| 门禁项 | 通过标准 | 参考实测值 |
+| 门禁项 | 脚本实际断言条件 | 参考实测值与注意点 |
 | --- | --- | --- |
-| `[1]` 服务健康 | `:8080/health` `loaded: true`；`:3000/api/status` `success: true` | 全绿（New API `:3000/v1/chat/completions` 端到端返回通过） |
-| `[2]` 短聊冒烟 | 返回 `'OK'` | `0.30–0.76s` |
-| `[3]` 3.6K 预填充 | 返回 `'PREFILL_OK'` | `6.39–6.58s` |
-| `[4]` HIP 视觉塔 | 64×64 纯红 PNG 返回 `'Red'` | `1.28–1.36s` |
-| `[5]` 硬件与内存护栏 | `MemAvailable >= 1.5 GiB`、结温 `<100°C`、`pwm1=255`、`below 512 = 0` | `MemAvail 4.4–8.9 GiB`、`44–93°C`、`below 512 = 0` |
-| `[6]` `BYIELD` 短请求插队（Route D） | 日志出现 `gives way at 8192`（或 `16384`），短请求 `<35s` | 68K 途中短请求 **`9.33s`** 首字返回 `'PONG'`（总 `9.41s`），68.2K 长请求续读 `1,184.5 tok/s` 完成 |
-| `[7]` `#6936` 超预算直通 SSD | 出现 `direct-spilled`、零预算/内存拒存、续问 `<25%` 冷算耗时且准确召回暗语、`fincore` 页缓存 `0 bytes` | `243,665 tok`（`4,422 MiB`）`82.3 ms` 停泊、`13.0s` 落盘、`2.65s` 准确召回暗语、`fincore = 0 bytes` |
+| `[1]` 服务健康 | `:8080/health` `loaded: true`；`:3000/api/status` `success: true` | 全绿（只测 `:3000` 存活，渠道推理需按上方额外 `curl` 验收） |
+| `[2]` 短聊冒烟（直连 `:8080`） | 返回含 `'ok'` | `0.30–0.76s` |
+| `[3]` 预填充校准（直连 `:8080`） | 80 行标称 `2K prefill`、断言 `prompt_tokens >= 1800`（`Qwen3.8` 分词实际约 `3.6K` tok） | `6.39–6.58s` 返回 `'PREFILL_OK'` |
+| `[4]` HIP 视觉塔（直连 `:8080`） | 64×64 纯红 PNG 返回含 `'red'` | `1.28–1.36s` 返回 `'Red'` |
+| `[5]` 硬件与内存护栏 | `MemAvailable >= 1500 MiB`、双 MI50 `cap in (170, 180)`、`pwm1 == 255`、结温 `<100°C`、日志 `below 512 == 0` | `MemAvail 4.4–8.9 GiB`、`44–93°C`、`below 512 = 0`（自设非 170/180W 功耗墙需同步调整断言；该项扫描整份当前日志，若历史旧日志曾有 `below 512` 需先轮转日志） |
+| `[6]` `BYIELD` 短请求插队（仅 `tier-d-par2`） | `dt_s < dt_l * 0.65` 且 `<35s`，日志含 `gives way at` | 68K 途中短请求 **`9.33s`** 首字，长请求 `1,184.5 tok/s` 续读完成 |
+| `[7]` `#6936` 超预算直通 SSD（仅 `tier-d-par2`） | 出现 `direct-spilled`、零拒存、续问 `<25%` 冷算耗时且召回暗语、`fincore == 0 bytes` | `243,665 tok`（`4,422 MiB`）`82.3 ms` 停泊、`13.0s` 落盘、`2.65s` 准确召回、`fincore = 0 bytes`（`fincore` 来自 `util-linux`，较慢 SSD 若 3.5s 未刷完盘可在脚本第 199 行 `time.sleep(3.5)` 适当加长等待） |
 
 ### 10.2 常见故障速查
 
 | 现象 | 根因 | 处理办法 |
 | --- | --- | --- |
-| 推理中途偶发 2–10 秒整机/双卡卡顿 | `kcompactd0` 迁移页触发 KFD `evict_userptr` | 确认已开启 `STRATA_HOST_MLOCK=1` 与 `STRATA_POST_LOAD_DROP_CACHE=1`，且容器带 `--ulimit memlock=-1:-1` |
-| 200K+ 会话切换后日志报 `skip parking` | 未设 `--conversation-cache-min-free-mib 1024`（默认 `2560`），或未使用含 `#6936` 补丁的引擎 | 确认运行 `/data/current/bin/strata-x99-p12-full` 且配置中显式传入 `--conversation-cache-min-free-mib 1024` |
-| 面板显示 `0/2 槽`，但请求卡在 `网关转发` 数分钟 | 客户端经高延迟/丢包链路慢速上传 400–500 KB 请求体，或半开 TCP 占住网关配额 | 查 `curl -s http://127.0.0.1:3009/inflight` 看 `streamed_req_bytes` 与 `body_done`；僵尸连接由 `tap.mjs` 90 秒自动回收，也可 `POST /abort/<id>` 立刻清除；若跨网常卡顿建议按 §9.1 自建国内私有 DERP |
-| 浏览器打不开 `http://<服务器IP>:8090` | `--services` 默认 `MONITOR_BIND=127.0.0.1` | 改为传入 `MONITOR_BIND=<Tailscale或内网IP>` 重跑 `--services`，或修改 `x99-monitor.service` 后重启 |
-| 引擎冷启动超过 3 分钟触发脚本报错 | 开启 `STRATA_POST_LOAD_DROP_CACHE=1` 后冷启需从 NVMe 读 34 GiB，耗时约 `210–245s` | 保持健康检查等待超时 `>= 360s`（`strata-env.sh` 默认已设 `360s`） |
-| 退出引擎后双卡风扇变慢、满载过热 | `amdgpu` 进程退出时会重置 hwmon 风扇与功耗墙 | 确认 `systemctl is-active mi50-guard.timer` 为 `active` |
-| `dmesg` 反复出现单一页帧 `RAS: Soft-offlining pfn ...` | 对应内存条单页出现可纠正 ECC 坏页 | 在 UEFI GRUB 加入 `memmap=64K\$0x<页对齐物理地址>` 并 `update-grub`，下次重启屏蔽该页 |
-| 宿主机原生编译并关掉 `STRATA_HIP_PROMPT_F16=1` 后，40K prefill 仅 `~760–820 tok/s` | `gemm.cu:475` 的 170 条 `STRATA_ROCBLAS_TUNING` solution 仅在 `f16_inplace`（`STRATA_HIP_PROMPT_F16=1`）路径调用，且绑定容器内 `rocBLAS 5.5.0.cd957402309`；关 F16 属于双重损失 | 严格使用 `mixa3607/rocm-gfx906:7.14-complete` 容器编译并运行，确认日志同时出现 `STRATA_HIP_PROMPT_F16=1` 与 `rocBLAS tuning enabled (196 rows, 170 with a solution ...)` |
-| 宿主机配了静态 HugePages 后可用内存暴跌、E1 直读频繁 major fault 抖动 | Strata 使用常规 4KB 页 + `STRATA_HOST_MLOCK=1`，不消费内核静态 2 MiB HugePages；静态大页被内核预留后不可被普通页缓存使用 | 保持 `vm.nr_hugepages=0`（清掉 `/etc/sysctl.d/` 中的大页条目后执行 `sudo sysctl --system`） |
-| 调高 `--pcie-frac`（如 `0.15–0.50`）想用 CPU 分担 prefill，结果吞吐反而下滑 | 双 MI50 直连 PCIe 3.0 x16 实测 H2D `12.88 / 13.60 GB/s`，DDR3-1600 四通道带宽先于 CPU 算力打满；44 组 ABBA 实测 `--pcie-frac` 增大时吞吐单调下降（`0.50` 掉 `-4.8% / -6.2%`） | 保持默认 `--pcie-frac 0` 全 GPU 执行，无需折腾 CPU 核数分流 |
+| 40K prefill 跌回 `~760–820` 或日志报 `cannot open ...5.7.0...txt` | 脱离 `ROCm 7.14` 容器（内含 `rocBLAS 5.5.0`），或关掉了 `STRATA_HIP_PROMPT_F16=1` | 严格使用 `mixa3607/rocm-gfx906:7.14-complete` 与 `STRATA_HIP_PROMPT_F16=1`，核实引擎日志同时出现 `rocBLAS tuning enabled (196 rows, 170 with a solution ...)` |
+| 找不到 `strata-x99-p13-full` 二进制 | `x99-p13-v1.0` 为兼容打包与验收脚本刻意保留了 `strata-x99-p12-full` 文件名 | 核对 `readlink -f "$HOME/strata-data/current"` 指向 `releases/x99-p13-v1.0` 且 `manifest.json` 为 `x99-p13-v1.0` 即可，勿改名 |
+| 重启服务器后 `:3000` 全部报 `502` | `strata-run` 容器仅运行 `sleep infinity`，Strata 引擎不随系统自启 | 执行 `"$HOME/strata-data/current/scripts/strata-env.sh" start` 重新拉起引擎 |
+| `--preflight` 报缺 `node:sqlite` 或 `x99-api-tap` 启动失败 | Ubuntu 24.04 默认 apt 是 Node v18.19，或用 `nvm` 安装而 systemd 写死 `/usr/bin/node` | 按 §2.1 通过 NodeSource 装系统级 Node 22 LTS（确保 `/usr/bin/node --version >= v22.5`） |
+| 推理中途偶发 2–10 秒卡顿 | `kcompactd0` 迁移页触发 KFD `evict_userptr`，常见于容器漏加 `--ulimit memlock=-1:-1` 导致 `mlock` 打印 `errno=12` 退化 | 确认容器带 `--ulimit memlock=-1:-1`（查 `docker inspect strata-run`）且已开 `STRATA_HOST_MLOCK=1` 与 `STRATA_POST_LOAD_DROP_CACHE=1` |
+| 宿主机配了静态 HugePages 后可用内存暴跌、频繁 major fault | Strata 使用常规 4KB 页 + `mlock`，不消费静态 2 MiB 大页 | 保持 `vm.nr_hugepages=0` 并 `sudo sysctl --system` |
+| 调高 `--pcie-frac` 后吞吐反降 | DDR3-1600 带宽先于 CPU 算力打满（实测 `0.50` 掉 `-4.8% / -6.2%`） | 保持 `--pcie-frac 0` 全 GPU 执行 |
+| 200K+ 会话切换后日志报 `skip parking` | 未设 `--conversation-cache-min-free-mib 1024`（默认 `2560`），或未用含 `#6936` 补丁的引擎 | 确认运行 `/data/current/bin/strata-x99-p12-full` 且配置含 `--conversation-cache-min-free-mib 1024` |
+| 面板显示 `0/2 槽` 但请求卡在网关数分钟 | 跨网慢速上传 400–500 KB 请求体，或半开 TCP 占槽 | 查 `curl -s http://127.0.0.1:3009/inflight`；90s 无字节由 `tap.mjs` 自动回收，或 `POST /abort/<id>` 立刻中止；频繁跨网丢包按 §9.1 建私有 DERP |
+| 浏览器打不开 `http://<IP>:8090` | `--services` 默认 `MONITOR_BIND=127.0.0.1`，或被 `ufw` 拦截 | 传入 `MONITOR_BIND=<Tailscale或内网IP>` 重跑 `--services`（脚本会自动重启服务），并核实 `ufw` 已放行 `tailscale0` 的 `8090/tcp` |
+| 引擎冷启动超 3 分钟触发超时 | `POST_LOAD_DROP_CACHE=1` 下每次冷启从 NVMe 读约 `34.4 GiB` 需 `210–245s` | 保持健康检查超时 `>= 360s`（`strata-env.sh` 默认 `360s`） |
+| 退出引擎后风扇变慢、满载过热 | `amdgpu` 进程退出时会重置 hwmon 风扇与功耗墙 | 核实 `systemctl is-active mi50-guard.timer` 为 `active` |
+| `dmesg` 反复报告同一 `pfn` 的 ECC 软下线 | 单条内存出现可纠正坏页 | 按 §1.2 在 `/etc/default/grub` 加**三反斜杠** `memmap=64K\\\$0x<对齐地址>` 并 `update-grub`，核查 `/boot/grub/grub.cfg` 中保留字面 `\$` |
