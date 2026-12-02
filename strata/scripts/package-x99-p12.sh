@@ -5,12 +5,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-VERSION="${VERSION:-x99-p13-v1.0}"
+VERSION="${VERSION:-x99-p14-v1.0}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 RELEASES_DIR="$DATA_DIR/releases"
 REL_DIR="$RELEASES_DIR/$VERSION"
 ROCM_IMAGE="${ROCM_IMAGE:-mixa3607/rocm-gfx906:7.14-complete}"
+HIP_ARCH="${HIP_ARCH:-gfx906:sramecc+:xnack-}"
 UPDATE_SYMLINK="${UPDATE_SYMLINK:-1}"
 
 for b in strata-x99-p12-full strata-vision-x99-hip qsa_prompt_attn_parity; do
@@ -52,11 +53,11 @@ cp -p "$REPO_DIR/x99-pack/scripts/"*.sh "$TMP_REL/scripts/"
 chmod 755 "$TMP_REL/scripts/"*.sh
 
 echo "=== [4/6] Freezing pylibs-lock.txt & generating manifest.json ==="
-python3 - "$REPO_DIR" "$DATA_DIR" "$TMP_REL" "$VERSION" "$ROCM_IMAGE" <<'PY'
+python3 - "$REPO_DIR" "$DATA_DIR" "$TMP_REL" "$VERSION" "$ROCM_IMAGE" "$HIP_ARCH" <<'PY'
 import hashlib, json, os, pathlib, subprocess, sys
 from datetime import datetime, timezone, timedelta
 
-repo_dir, data_dir, rel_dir, version, rocm_image = sys.argv[1:6]
+repo_dir, data_dir, rel_dir, version, rocm_image, hip_arch = sys.argv[1:7]
 rel_p = pathlib.Path(rel_dir)
 data_p = pathlib.Path(data_dir)
 
@@ -134,7 +135,7 @@ manifest = {
         "cmake_flags_engine": [
             "-DCMAKE_BUILD_TYPE=Release",
             "-DSTRATA_HIP_GFX906=ON",
-            "-DCMAKE_HIP_ARCHITECTURES=gfx906",
+            f"-DCMAKE_HIP_ARCHITECTURES={hip_arch}",
             "-DSTRATA_BUILD_TESTS=ON",
             "-DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang",
             "-DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++",
@@ -157,6 +158,7 @@ manifest = {
         "NVMe spill policy (48K long-session threshold, 48 GiB O_DIRECT cap, 172800s / 48h TTL with 60s idle background sweep)",
         "Zero-bubble adaptive prefill & in-slot short turns in tier-d-par2 (v1.2): STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (continuous solo + chunk-boundary BYIELD/BSTOP wakeup + short-segment lead-in bypass), STRATA_PIPED_READ_PIECE=32768, STRATA_PIPED_DECODE_MAX_MS=3500, STRATA_SLOT_READ=1 (MAX=96), STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
         "x99-p13-v1.0 (R2_Exact, 5-domain 4,995-pos decode KL=0.000000): 1-cycle DPP row_ror:8 shfl_xor(8), Q5_K wave4 MMVQ, 1-dp4a nib_sign_nonzero + inline IQ4_NL LUT + hoisted DotG/Split + EXP_GU_OCC (mode 8) + EXP_DOWN_IQ4NL_CUDA=1, carry-free 4-op Q2_0 decode (lshl_or+perm), Wave64 bracketed router_top10, zero-spill gr_up_fast_kernel (T=1..7) + 2-row pipelined gr_down_rows_kernel (GR_DOWN_PIPE=1), AVX2 256-bit vpshufb/vpabsb iq4nl_rows, PF_RP_IQ3=2 + QFUSE/LFUSE/TSUM/ATTN_MERGE_V2/LANECELL",
+        "x99-p14-v1.0 (gfx906:sramecc+:xnack-, 6-kernel zero-spill/occupancy/NT-load/DPP bundle, 475/475 frozen-cache KL=0.000000): qsa_prompt_attn dot2 141->79 VGPR (Occ 1->3, 2.34x) & SPLIT 256+32B->84V/0B (2.22x), qsa_decode_attn LANECELL 116-123->67-70V (Occ 2->3, 1.57x), fused_gr Occ 2->3 & 0B spill + NT weight loads, router_top10 zero-LDS DPP+ballot+s_ff1 (48->32V, 0B LDS, Occ 4->8, 2.02x), iq_kernels Mode 8 83->63V/0B (Occ 4) & Mode 7 68->64V/0B (Occ 4), native_mmvq Q5_K 4-to-1 vh+mul24 & Q4_K T=3 Occ 4 & multi_kernel 19/19 spillers->0B; E2E 40K prefill +8.18% (1,253.3 tok/s; DOT2_FAST=0 FP32-exact 1,205.9 tok/s), 32K c=1 +4.47%, 32K c=2 +6.26%",
     ],
     "rocblas_tuning_sha256": tuning_hashes,
     "hardware_guardrails": {

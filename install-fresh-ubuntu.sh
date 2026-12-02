@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P13 (x99-p13-v1.0 / R2_Exact) inference server.
+# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P14 (x99-p14-v1.0) inference server.
 # Supports dry-run and independent phases so every step stays auditable.
 #
 # Usage:
@@ -20,6 +20,7 @@ REPO_DIR="${REPO_DIR:-$SVC_HOME/strata-0218}"
 BUILD_TOOLS="${BUILD_TOOLS:-$SVC_HOME/strata-build-tools}"
 REPO_URL="${REPO_URL:-https://github.com/Niko1221/Strata.git}"
 MONITOR_BIND="${MONITOR_BIND:-127.0.0.1}"
+HIP_ARCH="${HIP_ARCH:-gfx906:sramecc+:xnack-}"
 JOBS="${JOBS:-6}"
 DRY_RUN=0
 
@@ -183,9 +184,9 @@ if [ "$DO_BUILD" = "1" ]; then
   echo "=== [4/5] Source checkout, patch apply, build, and release package ==="
   if [ ! -d "$REPO_DIR/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR"
-    run_cmd git -C "$REPO_DIR" checkout -b x99-p13-full 6e38f588a
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p13-full-v1.0.patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p13-v1.0 -m "x99 P13 Full v1.0 (R2_Exact)"
+    run_cmd git -C "$REPO_DIR" checkout -b x99-p14-v1.0 6e38f588a
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p14-full-v1.0.patch"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p14-v1.0 -m "x99 P14 Full v1.0"
   else
     echo "Repo already exists at $REPO_DIR; skipping clone/am."
   fi
@@ -195,9 +196,9 @@ if [ "$DO_BUILD" = "1" ]; then
     run_cmd "$HOST_PY" -m venv "$BUILD_TOOLS"
     run_cmd "$BUILD_TOOLS/bin/pip" install --upgrade cmake ninja
   fi
-  run_cmd env JOBS="$JOBS" RUN_ASAN_TESTS=1 CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
+  run_cmd env JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" RUN_ASAN_TESTS=1 CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
     bash "$REPO_DIR/x99-pack/scripts/build-x99-p12.sh"
-  run_cmd env DATA_DIR="$DATA_DIR" \
+  run_cmd env DATA_DIR="$DATA_DIR" VERSION="x99-p14-v1.0" HIP_ARCH="$HIP_ARCH" \
     bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
 fi
 

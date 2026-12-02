@@ -8,6 +8,7 @@ REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 BUILD_TOOLS="${BUILD_TOOLS:-$HOME/strata-build-tools}"
 ROCM_IMAGE="${ROCM_IMAGE:-mixa3607/rocm-gfx906:7.14-complete}"
+HIP_ARCH="${HIP_ARCH:-gfx906:sramecc+:xnack-}"
 ENGINE_BUILD_SUBDIR="${ENGINE_BUILD_SUBDIR:-build-906-full}"
 VISION_BUILD_SUBDIR="${VISION_BUILD_SUBDIR:-build-vision-906-full}"
 JOBS="${JOBS:-3}"
@@ -20,13 +21,14 @@ echo "=== [x99-p12 build] ==="
 echo "REPO_DIR=$REPO_DIR"
 echo "OUT_DIR=$OUT_DIR"
 echo "ROCM_IMAGE=$ROCM_IMAGE"
-echo "JOBS=$JOBS RUN_ASAN_TESTS=$RUN_ASAN_TESTS CLEAN_BUILD=$CLEAN_BUILD"
+echo "HIP_ARCH=$HIP_ARCH JOBS=$JOBS RUN_ASAN_TESTS=$RUN_ASAN_TESTS CLEAN_BUILD=$CLEAN_BUILD"
 
 docker run --rm --name "strata-build-x99-full-$$" \
   --cap-add=SYS_PTRACE \
   -v "$REPO_DIR:/work" \
   -v "$BUILD_TOOLS:/build-tools:ro" \
   -v "$OUT_DIR:/out" \
+  -e "HIP_ARCH=$HIP_ARCH" \
   -e "JOBS=$JOBS" \
   -e "ENGINE_BUILD_SUBDIR=$ENGINE_BUILD_SUBDIR" \
   -e "VISION_BUILD_SUBDIR=$VISION_BUILD_SUBDIR" \
@@ -65,11 +67,11 @@ docker run --rm --name "strata-build-x99-full-$$" \
       /tmp/conv-asan/batch_read_test
     fi
 
-    echo "--- [2/4] Configure & build Strata Engine (gfx906 Release, -j $JOBS) ---"
+    echo "--- [2/4] Configure & build Strata Engine ($HIP_ARCH Release, -j $JOBS) ---"
     cmake -S /work/engine -B "/work/$ENGINE_BUILD_SUBDIR" -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DSTRATA_HIP_GFX906=ON \
-      -DCMAKE_HIP_ARCHITECTURES=gfx906 \
+      -DCMAKE_HIP_ARCHITECTURES="$HIP_ARCH" \
       -DSTRATA_BUILD_TESTS=ON \
       -DSTRATA_BUILD_CONVERSATION_TESTS=OFF \
       -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
