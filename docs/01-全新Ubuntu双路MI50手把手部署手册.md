@@ -1,6 +1,6 @@
 # 全新 Ubuntu 24.04 双路 MI50 推理服务部署手册
 
-这份手册面向全新安装 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，`gfx906`）服务器，配合复现包 `dual-mi50-strata-repro-v1.3.0.tar.zst`（引擎发布 `x99-p14-v1.0`，33 笔补丁，也可直接克隆仓库）。全文按物理依赖顺序编排，依次完成硬件核查、宿主机护栏、ROCm 7.14 容器、源码构建、模型导出、Route C / Route D 启动、多人网关与防火墙、远程组网、只读监控与验收排障。
+这份手册面向全新安装 Ubuntu 24.04 LTS 的双卡 AMD Radeon Instinct MI50（16GB HBM2，`gfx906`）服务器，配合复现包 `dual-mi50-strata-repro-v1.4.0.tar.zst`（引擎发布 `x99-p17-v1.0`，35 笔补丁，也可直接克隆仓库）。全文按物理依赖顺序编排，依次完成硬件核查、宿主机护栏、ROCm 7.14 容器、源码构建、模型导出、Route C / Route D 启动、多人网关与防火墙、远程组网、只读监控与验收排障。
 
 参考硬件为华南 X99-AD3 主板、Xeon E5-2698B v3（16C32T）、64GB DDR3-1600 四通道内存、两张 AMD Vega 20 16GB HBM2（MI50 刷入 Radeon Pro VII VBIOS `113-D1640600-104` 以启用 miniDP 输出，算力频顶 `1,700 MHz`）和 238.5GB NVMe SSD。其他双路 `gfx906` 16GB 主机只要满足显存、内存和磁盘底线，均可按本文部署。
 
@@ -19,9 +19,9 @@
    - 等 §5 拉取 `$HOME/strata-0218` 源码仓库后，再在 §6 用仓库自带工具导出 `pack-coder/` 和 `mtp/rt/`；
    - 等模型文件放齐后，再在 §7 启动引擎；走 Route D 时，先装好 Tailscale 与 `new-api` 二进制，再跑 `--services` 与防火墙收口（§8）。
 3. **历史 `p12` 命名沿用（不要当成旧版本或擅自改名）**：
-   - 发布目录、补丁与 Git 标签已升级为 `releases/x99-p14-v1.0`、`x99-p14-full-v1.0.patch`、`x99-p14-v1.0`；
-   - 为兼容打包与 `verify-x99-p12.sh` 日志门禁，主引擎二进制仍叫 `bin/strata-x99-p12-full`，配置与日志仍叫 `strata-coder-x99-p12-{c-solo,d-par2}.{json,log}`（宿主机在 `$HOME/strata-data/`，容器内挂载为 `/data/`），辅助脚本仍叫 `build/package/verify-x99-p12.sh`，实际产物已是 `x99-p14-v1.0`。
-4. **修改档位配置的正确位置**：复现包里的 `strata/{scripts,profiles}/` 是补丁生成物的只读镜像，`--build` 实际使用 `$HOME/strata-0218/x99-pack/`。安装完成后如需微调 `GPU_A`/`GPU_B` 或切换 `QSA_DOT2_FAST=0`（全 FP32 QSA），直接改 `$HOME/strata-data/current/profiles/tier-{c-solo,d-par2}.env` 并重启引擎。
+   - 发布目录、补丁与 Git 标签已升级为 `releases/x99-p17-v1.0`、`x99-p17-full-v1.0.patch`、`x99-p17-v1.0`；
+   - 为兼容打包与 `verify-x99-p12.sh` 日志门禁，主引擎二进制仍叫 `bin/strata-x99-p12-full`，配置与日志仍叫 `strata-coder-x99-p12-{c-solo,d-par2}.{json,log}`（宿主机在 `$HOME/strata-data/`，容器内挂载为 `/data/`），辅助脚本仍叫 `build/package/verify-x99-p12.sh`，实际产物已是 `x99-p17-v1.0`。
+4. **修改档位配置的正确位置**：复现包里的 `strata/{scripts,profiles}/` 是补丁生成物的只读镜像，`--build` 实际使用 `$HOME/strata-0218/x99-pack/`。安装完成后如需微调 `GPU_A`/`GPU_B`、将 `P17_SH_STREAM` 从默认 `0` 改为 `1`（偏向双并发短请求批处理），或将 `QSA_DOT2_FAST` 改为 `0`（全 FP32 QSA），直接改 `$HOME/strata-data/current/profiles/tier-{c-solo,d-par2}.env` 并重启引擎。不要手动重新打开 `STRATA_L2_PF=1` 或 `STRATA_MTP_SHARED_BRANCH=1`（见 `docs/02` §4.6 与 §6.4）。
 
 ---
 
@@ -83,14 +83,14 @@ cd ~/dual-mi50-strata-x99
 
 ```bash
 mkdir -p ~/repro && cd ~/repro
-curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.3.0/dual-mi50-strata-repro-v1.3.0.tar.zst
-curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.3.0/dual-mi50-strata-repro-v1.3.0.tar.zst.sha256
-sha256sum -c dual-mi50-strata-repro-v1.3.0.tar.zst.sha256
-tar --zstd -xf dual-mi50-strata-repro-v1.3.0.tar.zst
-cd dual-mi50-strata-repro-v1.3.0
+curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.4.0/dual-mi50-strata-repro-v1.4.0.tar.zst
+curl -fLO https://github.com/LianHe-BI/dual-mi50-strata-x99/releases/download/v1.4.0/dual-mi50-strata-repro-v1.4.0.tar.zst.sha256
+sha256sum -c dual-mi50-strata-repro-v1.4.0.tar.zst.sha256
+tar --zstd -xf dual-mi50-strata-repro-v1.4.0.tar.zst
+cd dual-mi50-strata-repro-v1.4.0
 ```
 
-*(下文默认复现包目录为 `~/dual-mi50-strata-x99`；走方式二时把路径换成 `~/repro/dual-mi50-strata-repro-v1.3.0`。)*
+*(下文默认复现包目录为 `~/dual-mi50-strata-x99`；走方式二时把路径换成 `~/repro/dual-mi50-strata-repro-v1.4.0`。)*
 
 校验全量文件并运行只读预检（`install-fresh-ubuntu.sh` 全部阶段均支持加 `--dry-run` 预演）：
 
@@ -180,7 +180,7 @@ bash ./install-fresh-ubuntu.sh --container
 
 ---
 
-## 5. 从源码应用 33 笔补丁、编译与版本化打包（`--build`）
+## 5. 从源码应用 35 笔补丁、编译与版本化打包（`--build`）
 
 保持在仓库目录，以普通用户（不要加 `sudo`）执行 `--build`（脚本默认 `JOBS=6`、`HIP_ARCH=gfx906:sramecc+:xnack-`；空闲机可设 `JOBS=8`，内存紧张或旧服务运行中先停引擎或降为 `JOBS=3`；无 ECC 的消费级 Radeon VII 传 `HIP_ARCH=gfx906:sramecc-:xnack-`；若升级旧版且 `$HOME/strata-0218/.git` 已存在，先移走旧目录避免脚本跳过 `git am`）：
 
@@ -190,19 +190,19 @@ JOBS=6 bash ./install-fresh-ubuntu.sh --build
 ```
 
 该步骤依次完成：
-1. 克隆 `Niko1221/Strata` 到 `$HOME/strata-0218`，切出 `6e38f588a`（分支 `x99-p14-v1.0`），以 `--keep-cr` 应用全部 33 笔补丁 `strata/patches/x99-p14-full-v1.0.patch` 并打标签 `x99-p14-v1.0`；
+1. 克隆 `Niko1221/Strata` 到 `$HOME/strata-0218`，切出 `6e38f588a`（分支 `x99-p17-v1.0`），以 `--keep-cr` 应用全部 35 笔补丁 `strata/patches/x99-p17-full-v1.0.patch` 并打标签 `x99-p17-v1.0`；
 2. 在独立虚拟环境 `$HOME/strata-build-tools` 安装 `cmake` 与 `ninja`；
 3. 启动一次性构建容器执行 `build-x99-p12.sh`（单独手工跑默认 `JOBS=3`）：
    - 以 `-std=c++20 -fsanitize=address,undefined` 编译并运行 5 套单元测试（`conversation_cache_test`、`conversation_file_test`、`conversation_spill_test`、`conversation_memory_test`、`batch_read_test`）；
    - 以 `-DCMAKE_HIP_ARCHITECTURES="$HIP_ARCH"`（默认 `gfx906:sramecc+:xnack-`）编译 Release 版主引擎 `strata-x99-p12-full` 与算子自检程序 `qsa_prompt_attn_parity`，并以裸 `gfx906` 编译 HIP 视觉塔 `strata-vision-x99-hip`；
    - 打印 `ldd` 链接信息供核对 `libamdhip64`/`librocblas`，并在容器退出前修正产物属主、清理临时编译目录（省约 `4 GiB` 空间）；
-4. 调用 `package-x99-p12.sh` 生成 `$DATA_DIR/releases/x99-p14-v1.0/`、约 `11 MiB` 离线归档 `x99-p14-v1.0-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p14-v1.0`。
+4. 调用 `package-x99-p12.sh` 生成 `$DATA_DIR/releases/x99-p17-v1.0/`、约 `11.3 MiB` 离线归档 `x99-p17-v1.0-bundle.tar.zst`，并原子更新软链 `$DATA_DIR/current -> releases/x99-p17-v1.0`。
 
 编译打包结束后校验发布目录完整性：
 
 ```bash
 export DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-(cd "$DATA_DIR/releases/x99-p14-v1.0" && sha256sum -c SHA256SUMS)
+(cd "$DATA_DIR/releases/x99-p17-v1.0" && sha256sum -c SHA256SUMS)
 ```
 
 ---
@@ -293,11 +293,11 @@ cp -p "$REPO_DIR/terminal/data/draft_vocab.bin" "$DATA_DIR/mtp/rt/draft_vocab.bi
 docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 ```
 
-预期 3 组 shape 全部 `PASS`，末行输出 `FAILURES: 0`（`x99-p14-v1.0` 实测相对 FP64 误差 `1.77e-6` 到 `2.34e-6`，每块加速 `1.68×–2.15×`）。
+预期 3 组 shape 全部 `PASS`，末行输出 `FAILURES: 0`（`x99-p17-v1.0` 实测相对 FP64 误差 `1.77e-6` 到 `2.34e-6`，每块加速 `1.68×–2.15×`）。
 
 ### 7.2 路线分流决策：Route C vs Route D
 
-同一套二进制与权重支持两条随时无损互切的路线，均默认启用 `P13_R2_EXACT=1`（由 `strata-env.sh` 注入 16 项位级一致开关）并内置 `x99-p14-v1.0` 六核零溢出优化（冻结缓存 5 域 `475 / 475` 逐字全等，`KL = 0.00000000`；如需全 FP32 QSA 可在档位文件中将 `QSA_DOT2_FAST` 改为 `0`，40K 预填充仍达 `1,205.9 tok/s`）：
+同一套二进制与权重支持两条随时无损互切的路线，均默认启用 `P13_R2_EXACT=1`（16 项开关）+ P14 六核零溢出 + `P17_V1_EXACT=1`（由 `strata-env.sh` 排在 `$SCHED_ENV` 之后注入 30 项开关，以 `STRATA_L2_PF=0` 与 `STRATA_MTP_SHARED_BRANCH=0` 覆盖旧 HIP 空核路径，115/115 P16+P17 核 `0 B` 溢出，冻结缓存 5 域 `448 / 448` 全 top-5 `max|d_lp| = 0.000000`、`KL = 0.00000000`）。档位默认 `P17_SH_STREAM=0`（全部 5 项单路负载领先，双并发 16K `rows/s` 持平；偏重双并发短请求批处理时可改为 `1`），如需全 FP32 QSA 可将 `QSA_DOT2_FAST` 改为 `0`：
 
 - **Route C（`tier-c-solo` · 单人极速路线）**：仅本人独享（本机调用或 `ssh -L 8080:127.0.0.1:8080 <服务器>` 隧道转发），想要 `10 GiB` RAM 热缓存与最大空闲内存。本节启动后跳过 §8.1–§8.2 与 §9，参考 §8.3 配好客户端，再到 §10.1 跑 Route C 独立 `:8080` `curl` 冒烟即可。
 - **Route D（`tier-d-par2` · 双人并发共享路线，日常推荐）**：2 人写代码、小团队共享或单人多 Agent 并发，需要独立令牌、防僵尸代理、Tailscale 远程访问与监控面板。本节启动后顺序完成 §8、§9，并在 §10.1 跑完整验收。
@@ -306,13 +306,13 @@ docker exec strata-run /data/current/bin/qsa_prompt_attn_parity
 | --- | --- | --- |
 | 并发数 `parallel` | `1` | `2`（`--batch-mtp --batch-groups auto` + `STRATA_PIPED_MTP=1` + `STRATA_PW_WITH_BATCH=1`） |
 | 排队上限 / 超时 | `MAX_QUEUE=2` / `QUEUE_TIMEOUT=180s` | `MAX_QUEUE=6` / `QUEUE_TIMEOUT=360s` |
-| 长文抢占与短续写 | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | `YIELD_ON_DEMAND=1` + `PIECE=32768` + `DECODE_MAX_MS=3500` + `SLOT_READ=1 (MAX=96)`；68K 途中短请求在 8K 边界 `BYIELD` 让出首字 `9.33s`，`<=96 tok` 槽内直读 `0.71s` |
+| 长文抢占与短续写 | 关闭（`PIPED_READ_PIECE=0`、`ADMIT_SHORT_FIRST=0`） | `YIELD_ON_DEMAND=1` + `PIECE=32768` + `DECODE_MAX_MS=3500` + `SLOT_READ=1 (MAX=96)`；66.8K 途中短请求在 8K 边界 `BYIELD` 让出完成 `7.22s`，`<=96 tok` 槽内直读 `0.71s` |
 | RAM 会话缓存 | `10240 MiB` + `--conversation-cache-min-free-mib 1024` | `4096 MiB` + `--conversation-cache-min-free-mib 1024` |
 | NVMe 溢写层 | `49152 MiB`（48 GiB，`O_DIRECT`，`>=48K` 自动落盘 + `#6936` 超预算直通 + `48h TTL`） | 同左（243K 冷盘续聊 `2.65s`，空闲每 60s 自动扫描过期文件） |
 | 预填充环形缓冲 | `STRATA_PREFILL_RING=256` | `STRATA_PREFILL_RING=192` |
-| 算子优化包 | `P13_R2_EXACT=1`（16 开关）+ P14 六核零溢出 | 同左（不含非位级 `STRATA_IQ_MT_MIN`） |
+| 算子优化包 | `P13_R2_EXACT=1`（16 开关）+ P14 六核 + `P17_V1_EXACT=1`（30 开关，`P17_SH_STREAM=0`） | 同左（自动覆盖 `L2_PF=0` / `MTP_SHARED_BRANCH=0`，不含非位级 `STRATA_IQ_MT_MIN`） |
 | 实测内存占用 | `Mlocked ~38.8 GiB`，稳态 `MemAvailable ~15.1–16.2 GiB` | `Mlocked ~47.3–48.4 GiB`，稳态 `MemAvailable ~4.4–8.9 GiB` |
-| 实测速度口径 | `x99-p14-v1.0` 单路 32K 解码（`par=1, TAIL_SKIP=0`）`63.2 tok/s`（较 P13 `+8.59%`） | `x99-p14-v1.0`（`A1→B1→A2`）：40K 预填充 **`1,253.3`** / 32K `1,209.8 tok/s`；短文解码 `79.67`（`c=1`）/ `126.60`（`c=2`）；32K 解码 `71.25`（`c=1`）/ **`95.10 tok/s`**（`c=2`） |
+| 实测速度口径 | `x99-p14-v1.0` 单路 32K 解码基线（`par=1, TAIL_SKIP=0`）`63.2 tok/s`；P17 完整套用于两档位 | `x99-p17-v1.0`（无 profile 对称 `A/B/A` vs P14，`SH=0`）：冷预填充 32K `1,220.9` / 64K **`1,332.3 tok/s`**；单路解码 `code 84.1`（`+17.1%`）/ `sys 95.4`（`+27.5%`）/ `algo 124.5`（`+30.4%`）/ 32K `75.8`（`+23.1%`）/ 64K **`87.3 tok/s`**（`+20.1%`）；双并发 `short_c2 116.1/114.1 r/s`（`SH=1 118.5/115.8`）、`ctx16k_c2 210.3 tok/s`（`+14.5%`） |
 
 > 双卡槽位映射说明（`GPU_A=1` / `GPU_B=0`）：参考机上物理 `card1`（170W 老卡）跑逻辑 `CUDA0`（Layers `0–22` + 视觉塔），物理 `card0`（180W 新卡）跑逻辑 `CUDA1`（Layers `23–47` + MTP + 输出头）。如果你的两张卡散热相近，保留默认即可；若满载预填充时两卡结温差距过大，编辑 `$HOME/strata-data/current/profiles/tier-{c-solo,d-par2}.env` 对调 `GPU_A` 和 `GPU_B` 为 `0` 和 `1`，再执行 `strata-env.sh restart` 生效（重新运行 `package-x99-p12.sh` 时会被仓库源码覆盖）。
 
@@ -537,16 +537,16 @@ curl -sS -X POST http://127.0.0.1:3009/abort/<id>
   curl -sS "http://$(tailscale ip -4):8090/api/health"
   ```
 
-参考机（`x99-p14-v1.0`，`tier-d-par2`，2026-12-02 上线实测）验收项与脚本断言值：
+参考机（`x99-p17-v1.0`，`tier-d-par2`，2026-12-03 上线实测）验收项与脚本断言值：
 
 | 门禁项 | 脚本实际断言条件 | 参考实测值与注意点 |
 | --- | --- | --- |
 | `[1]` 服务健康 | `:8080/health` `loaded: true`；`:3000/api/status` `success: true` | 全绿（只测 `:3000` 存活，渠道推理需按上方额外 `curl` 验收） |
-| `[2]` 短聊冒烟（直连 `:8080`） | 返回含 `'ok'` | `0.76s` |
-| `[3]` 预填充校准（直连 `:8080`） | 80 行标称 `2K prefill`、断言 `prompt_tokens >= 1800`（`Qwen3.8` 分词实际约 `3.6K` tok） | `6.39s` 返回 `'PREFILL_OK'` |
-| `[4]` HIP 视觉塔（直连 `:8080`） | 64×64 纯红 PNG 返回含 `'red'` | `1.35s` 返回 `'Red'`（GPU 常驻 `956 MiB`） |
-| `[5]` 硬件与内存护栏 | `MemAvailable >= 1500 MiB`、双 MI50 `cap in (170, 180)`、`pwm1 == 255`、结温 `<100°C`、日志 `below 512 == 0` | `MemAvail 8,751 MiB`、`Mlocked 48,440 MiB`、`45/50°C`、`below 512 = 0`（自设非 170/180W 功耗墙需同步调整断言；该项扫描整份当前日志，若历史旧日志曾有 `below 512` 需先轮转日志） |
-| `[6]` `BYIELD` 短请求插队（仅 `tier-d-par2`） | `dt_s < dt_l * 0.65` 且 `<35s`，日志含 `gives way at` | 同调度器实测：68K 途中短请求 `9.33s` 首字，长请求 `1,184.5 tok/s` 续读完成 |
+| `[2]` 短聊冒烟（直连 `:8080`） | 返回含 `'ok'` | `0.25s` |
+| `[3]` 预填充校准（直连 `:8080`） | 80 行标称 `2K prefill`、断言 `prompt_tokens >= 1800`（`Qwen3.8` 分词实际约 `3.6K` tok） | `6.07s` 返回 `'PREFILL_OK'` |
+| `[4]` HIP 视觉塔（直连 `:8080`） | 64×64 纯红 PNG 返回含 `'red'` | `1.23s` 返回 `'Red'`（GPU 常驻 `956 MiB`） |
+| `[5]` 硬件与内存护栏 | `MemAvailable >= 1500 MiB`、双 MI50 `cap in (170, 180)`、`pwm1 == 255`、结温 `<100°C`、日志 `below 512 == 0` | `MemAvail 8,586 MiB`、`Mlocked 48,438 MiB`、`48/55°C`、`below 512 = 0`（自设非 170/180W 功耗墙需同步调整断言；该项扫描整份当前日志，若历史旧日志曾有 `below 512` 需先轮转日志） |
+| `[6]` `BYIELD` 短请求插队（仅 `tier-d-par2`） | `dt_s < dt_l * 0.65` 且 `<35s`，日志含 `gives way at` | `2026-12-03` 实测：66.8K 途中短请求在 `8,192 tok` 边界让出，`7.22s` 完成返回，长请求 `60.21s` 续读完成（需在空闲窗跑，另一槽若被其他会话占满会排队等待） |
 | `[7]` `#6936` 超预算直通 SSD（仅 `tier-d-par2`） | 出现 `direct-spilled`、零拒存、续问 `<25%` 冷算耗时且召回暗语、`fincore == 0 bytes` | 同存储层实测：`243,665 tok`（`4,422 MiB`）`82.3 ms` 停泊、`13.0s` 落盘、`2.65s` 准确召回、`fincore = 0 bytes`（`fincore` 来自 `util-linux`，较慢 SSD 若 3.5s 未刷完盘可在脚本第 199 行 `time.sleep(3.5)` 适当加长等待） |
 
 ### 10.2 常见故障速查
@@ -555,7 +555,8 @@ curl -sS -X POST http://127.0.0.1:3009/abort/<id>
 | --- | --- | --- |
 | 40K prefill 跌回 `~760–820` 或日志报 `cannot open ...5.7.0...txt` | 脱离 `ROCm 7.14` 容器（内含 `rocBLAS 5.5.0`），或关掉了 `STRATA_HIP_PROMPT_F16=1` | 使用 `mixa3607/rocm-gfx906:7.14-complete` 与 `STRATA_HIP_PROMPT_F16=1`，核实引擎日志双卡均打印 `rocBLAS tuning enabled (196 rows, 170 with a solution ...)` |
 | 视觉请求突然慢到几十秒（退回 CPU 编码） | 编译 `strata-vision` 时误把 `STRATA_VISION_HIP_ARCHS` 设为 `gfx906:sramecc+:xnack-`；`gpu_arch.h` 仅按裸 `gfx906` 匹配 | 引擎保持 `HIP_ARCH=gfx906:sramecc+:xnack-`，视觉塔保持 `-DSTRATA_VISION_HIP_ARCHS=gfx906` 重编，并确认日志出现 `loaded ... on the GPU` |
-| 找不到 `strata-x99-p14-full` 二进制 | `x99-p14-v1.0` 为兼容打包与验收脚本保留了 `strata-x99-p12-full` 文件名 | 核对 `readlink -f "$HOME/strata-data/current"` 指向 `releases/x99-p14-v1.0` 且 `manifest.json` 为 `x99-p14-v1.0` 即可，勿改名 |
+| 找不到 `strata-x99-p17-full` 二进制 | `x99-p17-v1.0` 为兼容打包与验收脚本保留了 `strata-x99-p12-full` 文件名 | 核对 `readlink -f "$HOME/strata-data/current"` 指向 `releases/x99-p17-v1.0` 且 `manifest.json` 为 `x99-p17-v1.0` 即可，勿改名 |
+| `tier-d-par2` 长上下文反比旧版慢 `+1–2 ms/w` 或预填充跌 `-7%` | 在 `P17_V1_EXACT=1` 之外手动打开了 `STRATA_L2_PF=1` / `STRATA_MTP_SHARED_BRANCH=1`（HIP 下发射 48 空核 + 48 屏障），或关掉 `STRATA_P17_HOST_PIPE=1` 同时开 `STRATA_AUX_CPUS=auto`（把 7 个预填充线程压在单核 `CPU 16` 上） | 保持档位默认 `P17_V1_EXACT=1`（由 `strata-env.sh` 排在 `$SCHED_ENV` 之后注入 `L2_PF=0`、`MTP_SHARED_BRANCH=0`、`P17_HOST_PIPE=1`），检查 `/proc/<pid>/environ` 确认未覆写 |
 | 重启服务器后 `:3000` 全部报 `502` | `strata-run` 容器仅运行 `sleep infinity`，Strata 引擎不随系统自启 | 执行 `"$HOME/strata-data/current/scripts/strata-env.sh" start` 重新拉起引擎 |
 | `--preflight` 报缺 `node:sqlite` 或 `x99-api-tap` 启动失败 | Ubuntu 24.04 默认 apt 是 Node v18.19，或用 `nvm` 安装而 systemd 写死 `/usr/bin/node` | 按 §2.1 通过 NodeSource 装系统级 Node 22 LTS（确保 `/usr/bin/node --version >= v22.5`） |
 | 推理中途偶发 2–10 秒卡顿 | `kcompactd0` 迁移页触发 KFD `evict_userptr`，常见于容器漏加 `--ulimit memlock=-1:-1` 导致 `mlock` 打印 `errno=12` 退化 | 确认容器带 `--ulimit memlock=-1:-1`（查 `docker inspect strata-run`）且已开 `STRATA_HOST_MLOCK=1` 与 `STRATA_POST_LOAD_DROP_CACHE=1` |

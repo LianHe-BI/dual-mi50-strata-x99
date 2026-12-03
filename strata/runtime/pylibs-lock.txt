@@ -1,4 +1,4 @@
-# Frozen pylibs manifest for x99-p14-v1.0
+# Frozen pylibs manifest for x99-p17-v1.0
 # Source: $DATA_DIR/pylibs
 # Container python: Python 3.12.3
 pillow==13.0.0

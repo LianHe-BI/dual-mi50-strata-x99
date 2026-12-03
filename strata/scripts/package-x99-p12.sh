@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-VERSION="${VERSION:-x99-p14-v1.0}"
+VERSION="${VERSION:-x99-p17-v1.0}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 RELEASES_DIR="$DATA_DIR/releases"
@@ -159,6 +159,7 @@ manifest = {
         "Zero-bubble adaptive prefill & in-slot short turns in tier-d-par2 (v1.2): STRATA_PIPED_READ_YIELD_ON_DEMAND=1 (continuous solo + chunk-boundary BYIELD/BSTOP wakeup + short-segment lead-in bypass), STRATA_PIPED_READ_PIECE=32768, STRATA_PIPED_DECODE_MAX_MS=3500, STRATA_SLOT_READ=1 (MAX=96), STRATA_ADMIT_SHORT_FIRST=8192, QUEUE_TIMEOUT=360, --conversation-cache-min-free-mib 1024",
         "x99-p13-v1.0 (R2_Exact, 5-domain 4,995-pos decode KL=0.000000): 1-cycle DPP row_ror:8 shfl_xor(8), Q5_K wave4 MMVQ, 1-dp4a nib_sign_nonzero + inline IQ4_NL LUT + hoisted DotG/Split + EXP_GU_OCC (mode 8) + EXP_DOWN_IQ4NL_CUDA=1, carry-free 4-op Q2_0 decode (lshl_or+perm), Wave64 bracketed router_top10, zero-spill gr_up_fast_kernel (T=1..7) + 2-row pipelined gr_down_rows_kernel (GR_DOWN_PIPE=1), AVX2 256-bit vpshufb/vpabsb iq4nl_rows, PF_RP_IQ3=2 + QFUSE/LFUSE/TSUM/ATTN_MERGE_V2/LANECELL",
         "x99-p14-v1.0 (gfx906:sramecc+:xnack-, 6-kernel zero-spill/occupancy/NT-load/DPP bundle, 475/475 frozen-cache KL=0.000000): qsa_prompt_attn dot2 141->79 VGPR (Occ 1->3, 2.34x) & SPLIT 256+32B->84V/0B (2.22x), qsa_decode_attn LANECELL 116-123->67-70V (Occ 2->3, 1.57x), fused_gr Occ 2->3 & 0B spill + NT weight loads, router_top10 zero-LDS DPP+ballot+s_ff1 (48->32V, 0B LDS, Occ 4->8, 2.02x), iq_kernels Mode 8 83->63V/0B (Occ 4) & Mode 7 68->64V/0B (Occ 4), native_mmvq Q5_K 4-to-1 vh+mul24 & Q4_K T=3 Occ 4 & multi_kernel 19/19 spillers->0B; E2E 40K prefill +8.18% (1,253.3 tok/s; DOT2_FAST=0 FP32-exact 1,205.9 tok/s), 32K c=1 +4.47%, 32K c=2 +6.26%",
+        "x99-p17-v1.0 (115/115 P16+P17 gfx906 kernels 0-spill, 448/448 frozen-cache top-5 KL=0.000000): surgical STRATA_HIP_GFX906 guards (L2_PF=0, MTP_SHARED_BRANCH=0), HC v2 + fused shared-expert GU+SwiGLU+Q8_1 + C3 combine, SDWA-free Q6_K single/pair (explicit fmaf order), gdn_conv_ab_fused (exact log1pf) + commit + rec, QSA swizzle+merge_v2+gate_q8_1, Wave64 0-barrier route_p17_w64 (1.67x-1.73x, 250/250 exact), --pcie-frac 0 no_pcie skip (240 dead launches/w), host pipe + AVX2 CPU experts (54/54 memcmp=0) + batch-2-safe P17PrefillAuxGuard; E2E symmetric A/B/A vs P14 (SH_STREAM=0): prefill +0.1%..+0.2%, solo decode +17.1%..+30.4% (-13.1%..-21.0% ms/w), c=2 batch +7.7%..+14.5%",
     ],
     "rocblas_tuning_sha256": tuning_hashes,
     "hardware_guardrails": {
