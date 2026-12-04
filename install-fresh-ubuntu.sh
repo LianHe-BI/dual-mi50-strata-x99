@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P17 (x99-p17-v1.0) inference server.
+# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P18 (x99-p18-v1.0) inference server.
 # Supports dry-run and independent phases so every step stays auditable.
 #
 # Usage:
@@ -184,9 +184,9 @@ if [ "$DO_BUILD" = "1" ]; then
   echo "=== [4/5] Source checkout, patch apply, build, and release package ==="
   if [ ! -d "$REPO_DIR/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR"
-    run_cmd git -C "$REPO_DIR" checkout -b x99-p17-v1.0 6e38f588a
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p17-full-v1.0.patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p17-v1.0 -m "x99 P17 Full v1.0"
+    run_cmd git -C "$REPO_DIR" checkout -b x99-p18-v1.0 6e38f588a
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p18-full-v1.0.patch"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-v1.0 -m "x99 P18 Full v1.0"
   else
     echo "Repo already exists at $REPO_DIR; skipping clone/am."
   fi
@@ -198,7 +198,7 @@ if [ "$DO_BUILD" = "1" ]; then
   fi
   run_cmd env JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" RUN_ASAN_TESTS=1 CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
     bash "$REPO_DIR/x99-pack/scripts/build-x99-p12.sh"
-  run_cmd env DATA_DIR="$DATA_DIR" VERSION="x99-p17-v1.0" HIP_ARCH="$HIP_ARCH" \
+  run_cmd env DATA_DIR="$DATA_DIR" VERSION="x99-p18-v1.0" HIP_ARCH="$HIP_ARCH" \
     bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
 fi
 

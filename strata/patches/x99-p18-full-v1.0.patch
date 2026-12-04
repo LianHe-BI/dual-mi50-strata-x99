@@ -1,7 +1,7 @@
-From 767d71bb22633e668131d6246b4877c86df955d1 Mon Sep 17 00:00:00 2001
+From af46bbca3bcf200bde688f0b32e5abf5eb784ca3 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 21:32:33 +0800
-Subject: [PATCH 01/35] gfx906: enable rocBLAS tuning gate and port P6.2c
+Subject: [PATCH 01/37] gfx906: enable rocBLAS tuning gate and port P6.2c
  qsa_dot2 kernel to v0.2.18
 
 - Enable STRATA_ROCBLAS_AVAILABLE under STRATA_HIP_GFX906 in hip.cmake & strata_gpu_engine.cmake
@@ -359,10 +359,10 @@ index 0a7b8b097..1de333807 100644
 2.43.0
 
 
-From a28ae6669f4eb488394929aab06c1fe979485629 Mon Sep 17 00:00:00 2001
+From abcf79ded508f1ab2b2eafa13f04e16fceb78e23 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 02/35] HIP: a constant-mask __shfl_xor_sync is a DPP or
+Subject: [PATCH 02/37] HIP: a constant-mask __shfl_xor_sync is a DPP or
  ds_swizzle step, not ds_bpermute
 
 Ported from v0.2.11-gfx906 commit 0591b26ab5 onto v0.2.18 (engine/ tree layout).
@@ -439,10 +439,10 @@ index 720cec67d..ecfe780e7 100644
 2.43.0
 
 
-From 754427fb93f1573cfd652c967ee3685c0ec04011 Mon Sep 17 00:00:00 2001
+From 1291d87e6dec077711de597ce0ae7dac1703ea3d Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 03/35] Sampler and verify: eight logit loads in flight per
+Subject: [PATCH 03/37] Sampler and verify: eight logit loads in flight per
  thread
 
 Ported from v0.2.11-gfx906 commit 920d452123 onto v0.2.18 (engine/ tree layout).
@@ -512,10 +512,10 @@ index 1af3a81a8..99ea9146d 100644
 2.43.0
 
 
-From 8632ccc21a591e8365fc702942dfe372cb9ad0df Mon Sep 17 00:00:00 2001
+From 503f688e3035bc82e06bf96dcb09c3b56ef484b7 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 04/35] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one token, two
+Subject: [PATCH 04/37] BF16 GEMV: STRATA_MMVF_ROWS=1 also takes one token, two
  rows a block
 
 Ported from v0.2.11-gfx906 commit 25e7966d20 onto v0.2.18 (engine/ tree layout).
@@ -594,10 +594,10 @@ index 14fbaf648..10fba0cea 100644
 2.43.0
 
 
-From 9a03722faba130ae9857d7286865341a481add5f Mon Sep 17 00:00:00 2001
+From a8ead8a29e9d755146a4a089257233d673e01bcc Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 05/35] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS and four
+Subject: [PATCH 05/37] gfx906 MMVQ (Q4_K, Q6_K): activations in LDS and four
  lanes in one (opt-in)
 
 Ported from v0.2.11-gfx906 commit 64f8a33fc7 onto v0.2.18 (engine/ tree layout).
@@ -830,10 +830,10 @@ index d58dba65a..bdc14d928 100644
 2.43.0
 
 
-From 627a2bb66e3802659292d41b3e468efa149019d4 Mon Sep 17 00:00:00 2001
+From 62dec8bee11281fdc542da063d08c923675df384 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 06/35] gfx906 IQ GEMV and grouped experts: fewer address-unit
+Subject: [PATCH 06/37] gfx906 IQ GEMV and grouped experts: fewer address-unit
  cycles, fuller waves
 
 Ported from v0.2.11-gfx906 commit cb2d2a0a1f onto v0.2.18 (engine/ tree layout;
@@ -1506,10 +1506,10 @@ index fbf6c4d03..2a375a3ee 100644
 2.43.0
 
 
-From 861bbc73d78410086c18a9a2363b2b2444419ab0 Mon Sep 17 00:00:00 2001
+From ec2843a91ab83e29025fb9569ba8b8a1eea8d8a3 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 07/35] HIP pipeline: reserve the MTP prefill, do not unpin
+Subject: [PATCH 07/37] HIP pipeline: reserve the MTP prefill, do not unpin
  under a window in flight
 
 Ported from v0.2.11-gfx906 commit de4ea69148 onto v0.2.18 (engine/ tree layout).
@@ -1564,10 +1564,10 @@ index 40aa44885..84d9a32c2 100644
 2.43.0
 
 
-From 93d02b73569971277643ac168b36060faa56ee08 Mon Sep 17 00:00:00 2001
+From 1a20a0ae7be9ab92c3d0a9cef65becf7483e9670 Mon Sep 17 00:00:00 2001
 From: freapsy <212416078+freapsy@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:23:58 +0800
-Subject: [PATCH 08/35] gfx906 hyper-connection read: down prefetch kernel, up
+Subject: [PATCH 08/37] gfx906 hyper-connection read: down prefetch kernel, up
  occupancy, GR_SPLIT fixes
 
 Ported from v0.2.11-gfx906 commit 5cd2908e7b onto v0.2.18 (engine/ tree layout;
@@ -2105,10 +2105,10 @@ index 23b063720..bd16d2f4a 100644
 2.43.0
 
 
-From d7db36ad5bb9d6f0b732dad58eaad8b9ef5ef5f9 Mon Sep 17 00:00:00 2001
+From af2e960be1a80f24604596b8afb24a711b78c564 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 09/35] conversation_file: add v2 multi-stage format and
+Subject: [PATCH 09/37] conversation_file: add v2 multi-stage format and
  enforce spill min_free_bytes
 
 ---
@@ -2989,10 +2989,10 @@ index 8c67dfe87..9410cb711 100644
 2.43.0
 
 
-From 48004365da11fb1b59c3b3acb3a1dd93c9c8a712 Mon Sep 17 00:00:00 2001
+From b90c4e976ffa157ae95d7fc599b8acd09c5653b4 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:38:08 +0800
-Subject: [PATCH 10/35] conversation_cache: add dual-tier TTL eviction and
+Subject: [PATCH 10/37] conversation_cache: add dual-tier TTL eviction and
  unlock layer-split NVMe spill
 
 ---
@@ -4108,10 +4108,10 @@ index 84d9a32c2..fabb97eb1 100644
 2.43.0
 
 
-From 16cbe88e03781f54a0c2bfa06bdf7b49a07d44dc Mon Sep 17 00:00:00 2001
+From 46e453173266553005cf62636631dcddf1cc9787 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 01:47:30 +0800
-Subject: [PATCH 11/35] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
+Subject: [PATCH 11/37] gfx906 prefill: port PR #6622 (rp-graft) opt-in MMQ +
  repacked GEMM stack to v0.2.18
 
 Port the 13 core engine commits from Niko1221/Strata PR #6622 (v0.2.14.1..4a75a2aa,
@@ -9280,10 +9280,10 @@ index 000000000..d06e4b0be
 2.43.0
 
 
-From 61439a04c97cf0667a5a9348956dfd623c2f9151 Mon Sep 17 00:00:00 2001
+From 6c002106b0a84fbd180f86befc8a739a53ea59fc Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 12/35] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
+Subject: [PATCH 12/37] hip(gfx906): opt-in STRATA_MTP_HIP_PRIO,
  STRATA_COPY_HIP_PRIO, STRATA_HIP_QUEUE_PRIME
 
 All three switches remain strictly default-OFF on STRATA_HIP_GFX906 and leave RDNA/CUDA paths untouched.
@@ -9404,10 +9404,10 @@ index fabb97eb1..f14047a32 100644
 2.43.0
 
 
-From 9cfc6e03df4f2729f44b2173fe9eb8fc2ad08ab9 Mon Sep 17 00:00:00 2001
+From 8872566cd2ffaeb819e4779166a20833b416dc1a Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 04:40:47 +0800
-Subject: [PATCH 13/35] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
+Subject: [PATCH 13/37] qsa(hip): add opt-in STRATA_SELECT_THREAD=1 for
  block_scores_thread_kernel
 
 Default OFF (zero change when unset or 0). When STRATA_SELECT_THREAD=1 (and STRATA_SCORES_THREAD!=0),
@@ -9459,10 +9459,10 @@ index 3e6d0b788..7a63bb010 100644
 2.43.0
 
 
-From f6e65a270f188cd574f811774d2a470f03963164 Mon Sep 17 00:00:00 2001
+From fdd20cb2377ceee1f8af747fb6530e7b1b9af809 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:56:44 +0800
-Subject: [PATCH 14/35] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
+Subject: [PATCH 14/37] qsa(gfx906): add opt-in STRATA_QSA_DOT2_FAST=1
  single-pass FP16 dot2 prompt attention
 
 Default OFF (STRATA_QSA_DOT2=1 without STRATA_QSA_DOT2_FAST keeps hi+lo split v_dot2_f32_f16
@@ -9656,10 +9656,10 @@ index 2c2057a7e..db3552fc4 100644
 2.43.0
 
 
-From 313f58c7f0f88e23fb67ab918656f7a4955c082b Mon Sep 17 00:00:00 2001
+From aadb68659453bafffe9dfc4acddf5f86aa0e6ff1 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 05:58:14 +0800
-Subject: [PATCH 15/35] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
+Subject: [PATCH 15/37] hip(gfx906): add opt-in STRATA_HOST_MLOCK=1 for >=64
  MiB pinned host allocations
 
 Default OFF (zero change when unset or 0). On Linux gfx906 builds with STRATA_HOST_MLOCK=1:
@@ -9819,10 +9819,10 @@ index 800cb7439..92d0d32d3 100644
 2.43.0
 
 
-From eb1a886971675477f67ee2461e9e96ad23dd4aa1 Mon Sep 17 00:00:00 2001
+From f85a7719f70c3fcc1fcaefdca21fb64b2632c26e Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 06:59:53 +0800
-Subject: [PATCH 16/35] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
+Subject: [PATCH 16/37] linux(mm): add opt-in STRATA_POST_LOAD_DROP_CACHE=1 to
  release GGUF file page cache after load
 
 Default OFF (zero behavior change when unset or 0). On Linux with
@@ -9969,10 +9969,10 @@ index f14047a32..bbb592c0c 100644
 2.43.0
 
 
-From 1e74538cf722306c4a4bb9ed4ab6825989fb5495 Mon Sep 17 00:00:00 2001
+From 0812b4e9b053a02458e23022dd7ffed2bda0d6ac Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:30:08 +0800
-Subject: [PATCH 17/35] conversation_cache(#6936): spill oversize long
+Subject: [PATCH 17/37] conversation_cache(#6936): spill oversize long
  snapshots directly to NVMe SSD
 
 When ConversationCache::make_room() refuses an incoming snapshot because
@@ -10195,10 +10195,10 @@ index bbb592c0c..c1eadb7cc 100644
 2.43.0
 
 
-From 0433130e02c58f52eeba16b345a0771695e93129 Mon Sep 17 00:00:00 2001
+From 10e6e306470cb910e1b1dd63b05595ecaa1a8bd3 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 21:36:51 +0800
-Subject: [PATCH 18/35] x99-pack: add reproducible build, package, dual-profile
+Subject: [PATCH 18/37] x99-pack: add reproducible build, package, dual-profile
  ops and verify scripts
 
 Bundles the full x99 P12 production stack (tier-d-par2 & tier-c-solo
@@ -11203,10 +11203,10 @@ index 000000000..65007cc8a
 2.43.0
 
 
-From 3a2b6f617f1666b4f901892b2e7b017fa9052569 Mon Sep 17 00:00:00 2001
+From 2aa06d1047439c7da030d1d87ad483f2726eddca Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Sun, 29 Nov 2026 23:17:13 +0800
-Subject: [PATCH 19/35] conversation_spill: add --conversation-spill-ttl-s with
+Subject: [PATCH 19/37] conversation_spill: add --conversation-spill-ttl-s with
  idle sweep and 2-day x99 default
 
 - Track steady_clock written_at on ConversationSpill::Entry and add set_ttl_s() / prune_expired().
@@ -11735,10 +11735,10 @@ index 65007cc8a..692762add 100755
 2.43.0
 
 
-From 2b551e474593bfeca5c73c091f97ab5234f85c52 Mon Sep 17 00:00:00 2001
+From 4cd87b35995f0270c32374bcae37f9830654f6ac Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Mon, 30 Nov 2026 20:34:21 +0800
-Subject: [PATCH 20/35] x99: zero-bubble adaptive piped prefill + 48K/48GiB
+Subject: [PATCH 20/37] x99: zero-bubble adaptive piped prefill + 48K/48GiB
  spill + calibrated slot_read (v1.2)
 
 Eliminate the -27% solo prefill regression and -33% dual-user overhead in tier-d-par2,
@@ -12269,10 +12269,10 @@ index e92123e5b..3ad46fd0d 100755
 2.43.0
 
 
-From f3b3c4a30870ee70afd73bbe7c47bda806f93d6a Mon Sep 17 00:00:00 2001
+From 2458a3ceed6a22958e461729cb5683cbafa39599 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:21:32 +0800
-Subject: [PATCH 21/35] hip(gfx906): use 1-cycle DPP row_ror:8 for
+Subject: [PATCH 21/37] hip(gfx906): use 1-cycle DPP row_ror:8 for
  strata_shfl_xor lanemask 8
 
 ---
@@ -12296,10 +12296,10 @@ index fa1d7ea4b..052056a6e 100644
 2.43.0
 
 
-From b3e8ca69ac510b21ede25d946d4c6344680a7369 Mon Sep 17 00:00:00 2001
+From 7eb2de6f46d18791e54c46bbf3c4a4de97b16a80 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:21:32 +0800
-Subject: [PATCH 22/35] hip(gfx906): inline iq4nl LUT constants and add opt-in
+Subject: [PATCH 22/37] hip(gfx906): inline iq4nl LUT constants and add opt-in
  Q5_K/IQ4_XS/IQ4_NL wave4 MMVQ kernels
 
 ---
@@ -12570,10 +12570,10 @@ index bdc14d928..d548688a5 100644
 2.43.0
 
 
-From b30001736d98f15391f8ee9a0e59c82eec378605 Mon Sep 17 00:00:00 2001
+From 295ed689c1d09f16d3b989a6fb306c97f40f9f16 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:21:32 +0800
-Subject: [PATCH 23/35] hip(gfx906): 1-dp4a nib_sign_nonzero, inline iq4nl LUT,
+Subject: [PATCH 23/37] hip(gfx906): 1-dp4a nib_sign_nonzero, inline iq4nl LUT,
  and hoisted DotG/Split expert loads
 
 ---
@@ -13081,10 +13081,10 @@ index 7df84326f..691c9a5a1 100644
 2.43.0
 
 
-From d19cf825879a3cec37356756b8413c8b1bff58c4 Mon Sep 17 00:00:00 2001
+From eefcbe90d9df7919206b97c3eb325a38c09b20a5 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:21:32 +0800
-Subject: [PATCH 24/35] hip(gfx906): add opt-in Wave64 bracketed router_top10
+Subject: [PATCH 24/37] hip(gfx906): add opt-in Wave64 bracketed router_top10
  kernels (STRATA_HIP_ROUTER_W64)
 
 ---
@@ -13487,10 +13487,10 @@ index d0db85e59..e8d4a4650 100644
 2.43.0
 
 
-From 2e7239bd8c84ca2e4da3d58d99e25067435834d3 Mon Sep 17 00:00:00 2001
+From fb6a8e9f8f3f10ef47655de93715bd8d08fb50b8 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:21:32 +0800
-Subject: [PATCH 25/35] cpu(avx2): 256-bit vpshufb/vpabsb + hoisted dy in
+Subject: [PATCH 25/37] cpu(avx2): 256-bit vpshufb/vpabsb + hoisted dy in
  iq4nl_rows and opt-in STRATA_POOL_GRAIN
 
 ---
@@ -13572,10 +13572,10 @@ index 6abac16da..e9a98e46d 100644
 2.43.0
 
 
-From b7593a2a535acb2123dd2cfe32245de45588efa1 Mon Sep 17 00:00:00 2001
+From 313b0f8a9495f8ecb49a3f41fd8ccb8bd412abdb Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:23:31 +0800
-Subject: [PATCH 26/35] fix(router_top10): escape newline in error printf
+Subject: [PATCH 26/37] fix(router_top10): escape newline in error printf
 
 ---
  engine/src/kernels/cuda/router_top10.cu | 3 +--
@@ -13599,10 +13599,10 @@ index 950b2403b..1d082fe52 100644
 2.43.0
 
 
-From fcee14a7a0ae08814979f316c22d22fd16051db9 Mon Sep 17 00:00:00 2001
+From fd36af0ffab245d9d3fc9627d63d4059a536a7c4 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:27:13 +0800
-Subject: [PATCH 27/35] fix(iq_kernels): guard Split<TD> instantiation when
+Subject: [PATCH 27/37] fix(iq_kernels): guard Split<TD> instantiation when
  TD==6 in native_down_lds_kernel
 
 ---
@@ -13640,10 +13640,10 @@ index 691c9a5a1..d27649712 100644
 2.43.0
 
 
-From 2eddd4b905bd93495b53248c7d0d0a42094806e0 Mon Sep 17 00:00:00 2001
+From 4ec1aac21d0c69c43ae7862e8dd0d8795033824c Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 15:46:12 +0800
-Subject: [PATCH 28/35] hip(gfx906): drop regressive IQ4_XS/IQ4_NL wave4, add
+Subject: [PATCH 28/37] hip(gfx906): drop regressive IQ4_XS/IQ4_NL wave4, add
  EXP_GU_OCC to mode 8 and opt-in STRATA_EXP_DOWN_IQ4NL_CUDA=1
 
 ---
@@ -13838,10 +13838,10 @@ index d548688a5..35c7f4e46 100644
 2.43.0
 
 
-From bb1c2e966d67e276f597160627c0052bf24311aa Mon Sep 17 00:00:00 2001
+From 43d2c3e4a58f05b5f4af225926a456819f429836 Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 16:54:55 +0800
-Subject: [PATCH 29/35] hip(gfx906): carry-free 4-op Q2_0 decode (lshl_or +
+Subject: [PATCH 29/37] hip(gfx906): carry-free 4-op Q2_0 decode (lshl_or +
  perm)
 
 ---
@@ -13933,10 +13933,10 @@ index 35c7f4e46..209af972e 100644
 2.43.0
 
 
-From fc9e4a8c8b8232f287f301b89b21a14abf8ae194 Mon Sep 17 00:00:00 2001
+From a941159dc7780546a79fb1d7251d1a7876e3117f Mon Sep 17 00:00:00 2001
 From: x99-p12 <x99-p12@local>
 Date: Tue, 1 Dec 2026 16:54:55 +0800
-Subject: [PATCH 30/35] hip(gfx906): zero-spill gr_up_fast_kernel (T=1..7) and
+Subject: [PATCH 30/37] hip(gfx906): zero-spill gr_up_fast_kernel (T=1..7) and
  opt-in 2-row pipelined gr_down_rows_kernel
 
 ---
@@ -14156,10 +14156,10 @@ index bd16d2f4a..724334020 100644
 2.43.0
 
 
-From 4d34895636c01a0adbfbbe6447428d43933e905e Mon Sep 17 00:00:00 2001
+From effcb38e653aa311c4a6eba79b08502ae13e243f Mon Sep 17 00:00:00 2001
 From: repro <repro@localhost>
 Date: Tue, 1 Dec 2026 18:32:35 +0800
-Subject: [PATCH 31/35] x99-pack: wire R2_Exact switches, fix build/package
+Subject: [PATCH 31/37] x99-pack: wire R2_Exact switches, fix build/package
  portability, and package x99-p13-v1.0
 
 ---
@@ -14428,10 +14428,10 @@ index 692762add..8e505c2f7 100755
 2.43.0
 
 
-From ca620fe32d0885dfa241814dc8e93cf07ed7d7de Mon Sep 17 00:00:00 2001
+From f06e93b46fef5865e324fc79fe7eebb70ac5c1c1 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 10:15:40 +0800
-Subject: [PATCH 32/35] engine: x99-p14-v1.0 gfx906 occupancy, zero-spill,
+Subject: [PATCH 32/37] engine: x99-p14-v1.0 gfx906 occupancy, zero-spill,
  NT-load & DPP kernel bundle
 
 Verified on dual AMD Instinct MI50 32GB (gfx906:sramecc+:xnack-, ROCm 7.14 / Clang 23):
@@ -16413,10 +16413,10 @@ index 1d082fe52..133ef14e9 100644
 2.43.0
 
 
-From 5f3dfa842169926b5f9a74702d8c690bbf14badf Mon Sep 17 00:00:00 2001
+From a68233d83625dd8d5a694c1e00ccfb0f2ea45ea7 Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 10:15:40 +0800
-Subject: [PATCH 33/35] x99-pack: set gfx906:sramecc+:xnack- engine arch and
+Subject: [PATCH 33/37] x99-pack: set gfx906:sramecc+:xnack- engine arch and
  package x99-p14-v1.0
 
 ---
@@ -16558,10 +16558,10 @@ index ba0907209..88ffe4a7d 100755
 2.43.0
 
 
-From a86e818bfd3d68c95aa7f06d23258a804861ce81 Mon Sep 17 00:00:00 2001
+From f810370898242d737984a01fc328733b02ce2bcf Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 09:48:11 +0800
-Subject: [PATCH 34/35] engine: x99-p17-v1.0 gfx906 HIP guards, zero-spill
+Subject: [PATCH 34/37] engine: x99-p17-v1.0 gfx906 HIP guards, zero-spill
  kernels, Wave64 router, no_pcie & host/AVX2 bundle
 
 Verified on dual AMD Instinct MI50 32GB (gfx906:sramecc+:xnack-, ROCm 7.14 / Clang 23):
@@ -22681,10 +22681,10 @@ index 269664351..89a8bed3c 100644
 2.43.0
 
 
-From 698f88013e05c596231e4cff6609626831eb8c62 Mon Sep 17 00:00:00 2001
+From 284c8cbca14c7b145c20ae57e566f19e365410ca Mon Sep 17 00:00:00 2001
 From: LianHe-BI <LianHe-BI@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 09:48:11 +0800
-Subject: [PATCH 35/35] x99-pack: inject P17_V1_ENV (30 verified flags,
+Subject: [PATCH 35/37] x99-pack: inject P17_V1_ENV (30 verified flags,
  L2_PF=0) and package x99-p17-v1.0
 
 ---
@@ -22783,6 +22783,1010 @@ index 86a55c61a..beaeb673e 100755
  
 -  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST}, p13_exact=${P13_R2_EXACT:-1})"
 +  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST}, p13_exact=${P13_R2_EXACT:-1}, p17=${P17_V1_EXACT:-1}, sh=${P17_SH_STREAM:-0})"
+   for _ in 1 2 3; do
+     docker exec -d "$C" bash -c "$LAUNCH"
+     local raced=""
+-- 
+2.43.0
+
+
+From 068f5ae5fd41f0aa44acf1a08741adcdd220f352 Mon Sep 17 00:00:00 2001
+From: LianHe-BI <LianHe-BI@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 20:55:05 +0800
+Subject: [PATCH 36/37] engine: x99-p18-v1.0 bit-exact FP16-output no-widen
+ prefill path (6 dense projections)
+
+Verified on dual AMD Instinct MI50 16GB (gfx906:sramecc+:xnack-, ROCm 7.14 / Clang 23):
+- Add Gemm::bf16_f16out() and Gemm::native_f16out() (single-slice N*K <= 32M GEMM_SCRATCH,
+  f16_io_ == true, side_scratch_ == nullptr) writing FP16 directly at pitch 2*ldy and skipping
+  widen_rows_f16.
+- Add 6 runtime-gated (default 0) bit-exact FP16-input consumers reading __half2float() at 2*stride:
+  * STRATA_HC_MIX_H16=1: wu -> gr_mix_r_h16_kernel
+  * STRATA_GDN_Z_H16=1: wg -> gdn_out_norm_loop_kernel<WY, true>
+  * STRATA_PF_QKV_H16=1: wqkv -> gdn_conv{,_tiled,_l2,_w,_hist}_kernel<true>
+  * STRATA_PF_BO_H16=1: GDN/QSA wo -> gr_write_norm_rs_kernel<true> / gr_write_kernel<true>
+  * STRATA_PF_SHEXP_H16=1: wsg/wsu -> swiglu_pair_kernel<true>
+  * STRATA_PF_LO_H16=1: wd -> gr_silu_kernel<true>
+  Eliminates ~1.28 TB of redundant HBM2 traffic and 456 widen_rows_f16 launches per 80K prompt.
+
+Gates: 20/20 P18 prefill H16 kernels 0 B Scratch across 66 .hip_fatbin bundles; 5 ASan/UBSan
+suites + qsa_prompt_attn_parity (0 failures); 5-domain 448-token frozen-cache exact parity
+(448/448 exact, max|d_lp|=0.000000, KL=0.00000000); same-split prefill +1.75% (32K) / +1.91% (64K).
+---
+ engine/include/strata/prefill/gemm.hpp    |   3 +
+ engine/include/strata/prefill/kernels.hpp |  14 +-
+ engine/src/prefill/gemm.cu                |  28 ++++
+ engine/src/prefill/kernels.cu             | 195 ++++++++++++++++------
+ engine/src/prefill/prefill.cpp            | 156 +++++++++++++----
+ 5 files changed, 308 insertions(+), 88 deletions(-)
+
+diff --git a/engine/include/strata/prefill/gemm.hpp b/engine/include/strata/prefill/gemm.hpp
+index f0cd53260..94414235a 100644
+--- a/engine/include/strata/prefill/gemm.hpp
++++ b/engine/include/strata/prefill/gemm.hpp
+@@ -64,6 +64,8 @@ public:
+     /// and bf16() / f16() / native() run the GEMM with FP16 out (rocBLAS's tuned kernels there), widened in place in
+     /// Y's own rows.  Off (default): every call is what it was.  Set by Prefill::init, together with set_act_f16.
+     void set_f16_io(bool on) { f16_io_ = on; }
++    bool bf16_f16out(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy = 0);
++    bool native_f16out(const uint16_t* X, int ggml_type, const void* W_blocks, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy = 0);
+ 
+     /// Caller-owned buffers only: the scratch and workspace moved (the prompt path laid its buffers out again).
+     void rebind(uint16_t* scratch, int64_t scratch_elems, void* workspace, size_t ws_bytes);
+@@ -149,6 +151,7 @@ private:
+     size_t rp_w_bytes_ = 0;
+     /// Y = X . W^T with FP16 out, written into Y's own rows and widened there (no buffer): prompt_f16() only.
+     void f16_inplace(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy);
++    void f16_inplace_core(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy, bool widen);
+ };
+ 
+ /// Pascal, opt-in: Gemm::f16's large dense shapes as cublasSgemm on FP32 copies (gemm.cu; bitwise the FP16 call's
+diff --git a/engine/include/strata/prefill/kernels.hpp b/engine/include/strata/prefill/kernels.hpp
+index c47cb277c..0ecee5245 100644
+--- a/engine/include/strata/prefill/kernels.hpp
++++ b/engine/include/strata/prefill/kernels.hpp
+@@ -23,6 +23,8 @@ void gr_norm_rs(const float* R, const float* w_norm, float eps, float* rs, uint1
+ /// gr_mix with xn recomputed from R, rs and w_norm exactly as gr_norm computes it (the same bits).
+ void gr_mix_r(const float* R, const float* rs, const float* w_norm, const float* gated, float* mixed, uint16_t* mixed16,
+               int64_t T, void* stream, uint16_t* mixed_h = nullptr, uint16_t* mixed16_lo = nullptr);
++void gr_mix_r_h16(const float* R, const float* rs, const float* w_norm, const float* gated_h16, float* mixed, uint16_t* mixed16,
++                  int64_t T, void* stream, uint16_t* mixed_h = nullptr, uint16_t* mixed16_lo = nullptr);
+ /// F-2: gr_write, then gr_norm_rs of the next half (its norm weights) over the rows just written - the same bits as
+ /// the two calls, without reading R back.
+ /// S23 (opt-in STRATA_HC_UPMIX=1): the up projection (lo16 x w_up^T, BF16, FP32 accumulate) with gr_mix_r as its
+@@ -31,7 +33,7 @@ bool gr_upmix(const uint16_t* lo16, const uint16_t* w_up, const float* R, const
+               float* mixed, uint16_t* mixed16, uint16_t* mixed_h, int64_t T, void* stream);
+ void gr_write_norm_rs(float* R, const float* bo, const float* inj, int64_t inj_ld, const float* w_norm_next, float eps,
+                       float* rs, uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo = nullptr,
+-                      int64_t ldx = 0, bool f16img = false);
++                      int64_t ldx = 0, bool f16img = false, bool bo_h16 = false);
+ /// S23 (STRATA_CVEC_FUSE=1): gr_write, then the control vector (v_l = layer l's direction row, *s_l its scale,
+ /// *on the request flag, mode 0 project / 1 add; cvec_kernel's arithmetic), then gr_norm_rs with the next half's
+ /// norm - one pass over R, the same bits as the three kernels.
+@@ -39,7 +41,7 @@ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t
+                            const float* s_l, const int* on, int mode, const float* w_norm_next, float eps, float* rs,
+                            uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo = nullptr, int64_t ldx = 0, bool f16img = false);
+ /// lo16[t, k] = bf16(silu(lo[t, k] / hc))
+-void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo = nullptr);
++void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo = nullptr, bool lo_h16 = false);
+ /// The BF16-weight GEMMs' activation image (gr_* kernels, to_bf16) in FP16 instead of BF16, on the current device.
+ void set_act_f16(bool on);
+ /// STRATA_F16_RANGE: count what the activation images convert to FP16 on this device (hf_sat): the largest |value| and
+@@ -51,7 +53,7 @@ bool f16_range_read(float& max_abs, unsigned long long& over, bool reset);
+ void gr_mix(const float* xn, const float* gated, float* mixed, uint16_t* mixed16, int64_t T, void* stream,
+             uint16_t* mixed_h = nullptr, uint16_t* mixed16_lo = nullptr);
+ /// R[t, c, d] += bo[t, d] * 2 sigmoid(inj[t, c] / hc)   (inj has row stride inj_ld)
+-void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64_t T, void* stream);
++void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64_t T, void* stream, bool bo_h16 = false);
+ /// R[t, c, :] = e[t, :] for all four streams (the embedding broadcast).
+ void gr_broadcast(const float* e, float* R, int64_t T, void* stream);
+ 
+@@ -60,12 +62,12 @@ void gr_broadcast(const float* e, float* R, int64_t T, void* stream);
+ void gdn_gates(const float* ab, const float* dt, const float* ssm_a, float* gate, float* beta, int64_t T, void* stream);
+ /// The 4-tap causal conv + SiLU over the chunk (history [C][3] in, updated to the chunk's last three inputs), then
+ /// the L2 norm of the q and k heads of every token.  h: [T, C].
+-void gdn_conv(float* history, const float* qkv, const float* conv_w, float* h, int64_t T, float eps, void* stream);
++void gdn_conv(float* history, const float* qkv, const float* conv_w, float* h, int64_t T, float eps, void* stream, bool qkv_h16 = false);
+ /// The recurrence over the chunk, state in registers; y16[t] = rmsnorm(o) * gamma * sigmoid(z) in FP16 (what the
+ /// out projection reads); y is FP32 scratch.
+ void gdn_recurrence(float* state, const float* h, const float* gate, const float* beta, const float* z,
+                     const float* gamma, float eps, float* y, uint16_t* y16, int64_t T, void* stream,
+-                    int64_t ld16 = 0);   // ld16: y16's row stride (0 = 6144; S23 STRATA_PF_PAD pads it)
++                    int64_t ld16 = 0, bool z_h16 = false);   // ld16: y16's row stride (0 = 6144; S23 STRATA_PF_PAD pads it)
+ /// The kernels behind gdn_recurrence, for the parity test: 0 = the column-split kernels + the norm kernel (or the
+ /// one-block-per-head kernel under STRATA_GDN_REC_HEADS), 1 = four lanes per column (no barrier per token) + the grid-stride norm, 2 = the
+ /// one-block-per-head kernel (its fused norm rounds differently).  0 and 1 give the same bits.  On HIP, 0 and 1 run the opt-in
+@@ -98,7 +100,7 @@ void swiglu_interleaved(const float* gu, uint16_t* h16, int64_t n, void* stream)
+ /// the Volta prompt experts: SwiGLU of gate/up rows (gate first, or interleaved) to FP16, saturated like swiglu_interleaved
+ void swiglu_split_f16(const float* gu, uint16_t* h16, int64_t rows, int n_ff, bool interleaved, void* stream);
+ /// h16[n, r] = fp16(silu(g[n, r]) * u[n, r])   (the shared expert, gate and up separate, width 640)
+-void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream);
++void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream, bool gu_h16 = false);
+ /// dst[i] = src[i] for n int32s, as a kernel: either side may be mapped host memory, and the copy never waits
+ /// behind the copy engine's queue (the prompt path's grouping tables, while the expert stream fills it).
+ void copy_i32(int32_t* dst, const int32_t* src, int64_t n, void* stream);
+diff --git a/engine/src/prefill/gemm.cu b/engine/src/prefill/gemm.cu
+index b25026dcc..3e362a372 100644
+--- a/engine/src/prefill/gemm.cu
++++ b/engine/src/prefill/gemm.cu
+@@ -1417,7 +1417,34 @@ bool Gemm::native_mmq(const uint16_t* X, int type, const void* W, float* Y, int6
+     return true;
+ }
+ #endif
++bool Gemm::bf16_f16out(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy) {
++#if defined(__HIPCC__)
++    if (!f16_io_ || T <= 0 || N <= 0 || N * K > scratch_elems_) return false;
++    if (ldy <= 0) ldy = N;
++    bf16_to_f16_rows<<<1024, 256, 0, (cudaStream_t) stream_>>>(W, (__half*) scratch_, N * K);
++    f16_inplace_core(X, scratch_, Y, T, N, K, ldy, false);
++    return true;
++#else
++    (void) X; (void) W; (void) Y; (void) T; (void) N; (void) K; (void) ldy;
++    return false;
++#endif
++}
++bool Gemm::native_f16out(const uint16_t* X, int ggml_type, const void* W_blocks, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy) {
++#if defined(__HIPCC__)
++    if (!f16_io_ || T <= 0 || N <= 0 || N * K > scratch_elems_ || side_scratch_ != nullptr) return false;
++    if (ldy <= 0) ldy = N;
++    strata::kernels::dequant_f16(ggml_type, W_blocks, 0, N, K, scratch_, stream_);
++    f16_inplace_core(X, scratch_, Y, T, N, K, ldy, false);
++    return true;
++#else
++    (void) X; (void) ggml_type; (void) W_blocks; (void) Y; (void) T; (void) N; (void) K; (void) ldy;
++    return false;
++#endif
++}
+ void Gemm::f16_inplace(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy) {
++    f16_inplace_core(X, W, Y, T, N, K, ldy, true);
++}
++void Gemm::f16_inplace_core(const uint16_t* X, const uint16_t* W, float* Y, int64_t T, int64_t N, int64_t K, int64_t ldy, bool widen) {
+ #if defined(__HIPCC__)
+     const float one = 1.0f, zero = 0.0f;
+     bool done = false;
+@@ -1430,6 +1457,7 @@ void Gemm::f16_inplace(const uint16_t* X, const uint16_t* W, float* Y, int64_t T
+                         CUBLAS_COMPUTE_32F, CUBLAS_GEMM_DEFAULT),
+            "cublasGemmEx f16 out");
+     }
++    if (!widen) return;
+     static const bool dbg_nan = std::getenv("STRATA_DBG_NAN") != nullptr;
+     widen_rows_f16<<<(unsigned) T, 256, 0, (cudaStream_t) stream_>>>(Y, N, ldy, dbg_nan ? 1 : 0);
+     if (dbg_nan) {   // debug only: a sync per GEMM
+diff --git a/engine/src/prefill/kernels.cu b/engine/src/prefill/kernels.cu
+index 05863b384..cdb08cdb5 100644
+--- a/engine/src/prefill/kernels.cu
++++ b/engine/src/prefill/kernels.cu
+@@ -179,10 +179,34 @@ __global__ void gr_mix_r_kernel(const float* __restrict__ R, const float* __rest
+     }
+     if (mixed_h) mixed_h[i] = hf(s);
+ }
++__global__ void gr_mix_r_h16_kernel(const float* __restrict__ R, const float* __restrict__ rs, const float* __restrict__ w,
++                                    const __half* __restrict__ g_h, float* __restrict__ mixed, uint16_t* __restrict__ mixed16,
++                                    int64_t T, uint16_t* __restrict__ mixed_h, uint16_t* __restrict__ mixed16_lo) {
++    const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
++    if (i >= T * N) return;
++    const int64_t t = i / N, d = i % N;
++    float s = 0.0f;
++#pragma unroll
++    for (int c = 0; c < HC; ++c) {
++        const int64_t j = t * D + c * N + d;
++        const float x = R[j] * rs[t * HC + c] * w[c * N + d];
++        const float gj = __half2float(g_h[t * (2 * D) + c * N + d]);
++        s = fmaf(x, sigm(gj), s);
++    }
++    s /= (float) HC;
++    mixed[i] = s;
++    if (mixed16) {
++        const uint16_t h = act16(s);
++        mixed16[i] = h;
++        if (mixed16_lo) mixed16_lo[i] = bf_lo(s, h);
++    }
++    if (mixed_h) mixed_h[i] = hf(s);
++}
+ // F-2: gr_write_kernel for one row (t, c), then gr_norm_rs_kernel's reduction over it with the next half's norm
+ // weights - the same thread-to-element mapping (256 threads, stride 256) and block_sum, so rs and the BF16 image are
+ // the same bits, and R is not read back
+ constexpr int GRW_PER = (N + 255) / 256;
++template <bool BO_H16 = false>
+ __global__ void __launch_bounds__(256) gr_write_norm_rs_kernel(float* __restrict__ R, const float* __restrict__ bo,
+                                                                const float* __restrict__ inj, int64_t inj_ld,
+                                                                const float* __restrict__ w, float eps,
+@@ -200,7 +224,8 @@ __global__ void __launch_bounds__(256) gr_write_norm_rs_kernel(float* __restrict
+     int k = 0;
+ #pragma unroll
+     for (int d = threadIdx.x; d < N; d += 256, ++k) {
+-        const float x = fmaf(bo[t * N + d], sc, r[d]);
++        const float bv = BO_H16 ? __half2float(reinterpret_cast<const __half*>(bo)[t * (2 * N) + d]) : bo[t * N + d];
++        const float x = fmaf(bv, sc, r[d]);
+         r[d] = x;
+         v[k] = x;
+         ss += x * x;
+@@ -278,11 +303,13 @@ __global__ void __launch_bounds__(256) gr_write_cvec_norm_rs_kernel(
+         if (xn16_lo) xn16_lo[t * ldx + (int64_t) c * N + d] = bf_lo(y, h);
+     }
+ }
++template <bool LO_H16 = false>
+ __global__ void gr_silu_kernel(const float* __restrict__ lo, uint16_t* __restrict__ lo16, uint16_t* __restrict__ lo16_lo,
+                                int64_t n) {
+     const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+     if (i >= n) return;
+-    const float x = lo[i] / (float) HC;
++    const float lv = LO_H16 ? __half2float(reinterpret_cast<const __half*>(lo)[(i / LR) * (2 * LR) + (i % LR)]) : lo[i];
++    const float x = lv / (float) HC;
+     const float v = x / (1.0f + __expf(-x));
+     const uint16_t h = act16(v);
+     lo16[i] = h;
+@@ -309,12 +336,14 @@ __global__ void gr_mix_kernel(const float* __restrict__ xn, const float* __restr
+     }
+     if (mixed_h) mixed_h[i] = hf(s);
+ }
++template <bool BO_H16 = false>
+ __global__ void gr_write_kernel(float* __restrict__ R, const float* __restrict__ bo, const float* __restrict__ inj,
+                                 int64_t inj_ld, int64_t T) {
+     const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+     if (i >= T * D) return;
+     const int64_t t = i / D, c = (i % D) / N, d = i % N;
+-    R[i] = fmaf(bo[t * N + d], 2.0f * sigm(inj[t * inj_ld + c] / (float) HC), R[i]);
++    const float bv = BO_H16 ? __half2float(reinterpret_cast<const __half*>(bo)[t * (2 * N) + d]) : bo[t * N + d];
++    R[i] = fmaf(bv, 2.0f * sigm(inj[t * inj_ld + c] / (float) HC), R[i]);
+ }
+ __global__ void gr_broadcast_kernel(const float* __restrict__ e, float* __restrict__ R, int64_t T) {
+     const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+@@ -335,6 +364,7 @@ __global__ void gdn_gates_kernel(const float* __restrict__ ab, const float* __re
+     beta[i] = sigm(ab[t * 2 * HV + HV + h]);
+ }
+ // one thread per channel, walks the chunk; then a second kernel normalises
++template <bool QKV_H16 = false>
+ __global__ void gdn_conv_kernel(float* __restrict__ hist, const float* __restrict__ qkv, const float* __restrict__ w,
+                                 float* __restrict__ h, int64_t T) {
+     const int c = blockIdx.x * blockDim.x + threadIdx.x;
+@@ -342,7 +372,7 @@ __global__ void gdn_conv_kernel(float* __restrict__ hist, const float* __restric
+     float v0 = hist[c * 3], v1 = hist[c * 3 + 1], v2 = hist[c * 3 + 2];
+     const float w0 = w[c * 4], w1 = w[c * 4 + 1], w2 = w[c * 4 + 2], w3 = w[c * 4 + 3];
+     for (int64_t t = 0; t < T; ++t) {
+-        const float x = qkv[t * C + c];
++        const float x = QKV_H16 ? __half2float(reinterpret_cast<const __half*>(qkv)[t * (2 * C) + c]) : qkv[t * C + c];
+         const float s = v0 * w0 + v1 * w1 + v2 * w2 + x * w3;
+         h[t * C + c] = s / (1.0f + __expf(-s));
+         v0 = v1; v1 = v2; v2 = x;
+@@ -353,6 +383,7 @@ __global__ void gdn_conv_kernel(float* __restrict__ hist, const float* __restric
+ // chunk (or the history before it) instead of carrying them - the conv reads inputs, not its own outputs, so the
+ // tiles are independent. The same expression per element (so the same bits); the history is written afterwards.
+ constexpr int CONV_TILE = 64;
++template <bool QKV_H16 = false>
+ __global__ void gdn_conv_tiled_kernel(const float* __restrict__ hist, const float* __restrict__ qkv,
+                                       const float* __restrict__ w, float* __restrict__ h, int64_t T) {
+     const int c = blockIdx.x * blockDim.x + threadIdx.x;
+@@ -360,11 +391,14 @@ __global__ void gdn_conv_tiled_kernel(const float* __restrict__ hist, const floa
+     const int64_t t0 = (int64_t) blockIdx.y * CONV_TILE;
+     if (t0 >= T) return;
+     const int64_t t1 = t0 + CONV_TILE < T ? t0 + CONV_TILE : T;
+-    auto input = [&](int64_t t) -> float { return t >= 0 ? qkv[t * C + c] : hist[c * 3 + (int) (t + 3)]; };
++    auto qkv_at = [&](int64_t t) -> float {
++        return QKV_H16 ? __half2float(reinterpret_cast<const __half*>(qkv)[t * (2 * C) + c]) : qkv[t * C + c];
++    };
++    auto input = [&](int64_t t) -> float { return t >= 0 ? qkv_at(t) : hist[c * 3 + (int) (t + 3)]; };
+     float v0 = input(t0 - 3), v1 = input(t0 - 2), v2 = input(t0 - 1);
+     const float w0 = w[c * 4], w1 = w[c * 4 + 1], w2 = w[c * 4 + 2], w3 = w[c * 4 + 3];
+     for (int64_t t = t0; t < t1; ++t) {
+-        const float x = qkv[t * C + c];
++        const float x = qkv_at(t);
+         const float s = v0 * w0 + v1 * w1 + v2 * w2 + x * w3;
+         h[t * C + c] = s / (1.0f + __expf(-s));
+         v0 = v1; v1 = v2; v2 = x;
+@@ -374,17 +408,21 @@ __global__ void gdn_conv_tiled_kernel(const float* __restrict__ hist, const floa
+ // are the 128 channels of one head, so for the q / k heads (block < 2 HK) the norm's sum of squares is the block's:
+ // the same warp_sum, the same four partials added in the same order, the same v * rsqrtf(ss + eps) on the same
+ // stored value - the same bits, without writing h and reading it back (16 tokens per round).
++template <bool QKV_H16 = false>
+ __global__ void gdn_conv_l2_kernel(const float* __restrict__ hist, const float* __restrict__ qkv,
+                                    const float* __restrict__ w, float* __restrict__ h, int64_t T, float eps) {
+     const int c = blockIdx.x * blockDim.x + threadIdx.x;
+     const int64_t t0 = (int64_t) blockIdx.y * CONV_TILE;
+     if (t0 >= T) return;
+     const int64_t t1 = t0 + CONV_TILE < T ? t0 + CONV_TILE : T;
+-    auto input = [&](int64_t t) -> float { return t >= 0 ? qkv[t * C + c] : hist[c * 3 + (int) (t + 3)]; };
++    auto qkv_at = [&](int64_t t) -> float {
++        return QKV_H16 ? __half2float(reinterpret_cast<const __half*>(qkv)[t * (2 * C) + c]) : qkv[t * C + c];
++    };
++    auto input = [&](int64_t t) -> float { return t >= 0 ? qkv_at(t) : hist[c * 3 + (int) (t + 3)]; };
+     float v0 = input(t0 - 3), v1 = input(t0 - 2), v2 = input(t0 - 1);
+     const float w0 = w[c * 4], w1 = w[c * 4 + 1], w2 = w[c * 4 + 2], w3 = w[c * 4 + 3];
+     for (int64_t t = t0; t < t1; ++t) {   // gdn_conv_tiled_kernel's loop, verbatim
+-        const float x = qkv[t * C + c];
++        const float x = qkv_at(t);
+         const float s = v0 * w0 + v1 * w1 + v2 * w2 + x * w3;
+         h[t * C + c] = s / (1.0f + __expf(-s));
+         v0 = v1; v1 = v2; v2 = x;
+@@ -417,6 +455,7 @@ __global__ void gdn_conv_l2_kernel(const float* __restrict__ hist, const float*
+ // added in another order than gdn_l2_kernel's (FP32-level difference).  The first three inputs of a run are re-read from
+ // qkv (L2 hits; 3 / CONVW_TOK extra reads).  Bytes a token: 41 KB read, 41 KB written, against 114 KB for conv + l2.
+ constexpr int CONVW_TOK = 32;
++template <bool QKV_H16 = false>
+ __global__ void __launch_bounds__(128) gdn_conv_w_kernel(const float* __restrict__ hist, const float* __restrict__ qkv,
+                                                          const float* __restrict__ w, float* __restrict__ h, int64_t T,
+                                                          float eps) {
+@@ -431,16 +470,27 @@ __global__ void __launch_bounds__(128) gdn_conv_w_kernel(const float* __restrict
+     for (int i = 0; i < 4; ++i)
+ #pragma unroll
+         for (int k = 0; k < 4; ++k) wr[i][k] = w[(c0 + i) * 4 + k];
++    auto qkv4_at = [&](int64_t t) -> float4 {
++        if constexpr (QKV_H16) {
++            const uint2 raw = *reinterpret_cast<const uint2*>(reinterpret_cast<const __half*>(qkv) + t * (2 * C) + c0);
++            const __half2 h0 = *reinterpret_cast<const __half2*>(&raw.x);
++            const __half2 h1 = *reinterpret_cast<const __half2*>(&raw.y);
++            const float2 f0 = __half22float2(h0), f1 = __half22float2(h1);
++            return make_float4(f0.x, f0.y, f1.x, f1.y);
++        } else {
++            return *reinterpret_cast<const float4*>(qkv + t * C + c0);
++        }
++    };
+     float4 p0, p1, p2;   // inputs t - 3, t - 2, t - 1
+     auto input = [&](int64_t t) -> float4 {
+-        if (t >= 0) return *reinterpret_cast<const float4*>(qkv + t * C + c0);
++        if (t >= 0) return qkv4_at(t);
+         return make_float4(hist[(c0 + 0) * 3 + (int) (t + 3)], hist[(c0 + 1) * 3 + (int) (t + 3)],
+                            hist[(c0 + 2) * 3 + (int) (t + 3)], hist[(c0 + 3) * 3 + (int) (t + 3)]);
+     };
+     p0 = input(tb - 3); p1 = input(tb - 2); p2 = input(tb - 1);
+ #pragma unroll 4
+     for (int64_t t = tb; t < te; ++t) {
+-        const float4 x = *reinterpret_cast<const float4*>(qkv + t * C + c0);
++        const float4 x = qkv4_at(t);
+         const float xv[4] = {x.x, x.y, x.z, x.w}, a0[4] = {p0.x, p0.y, p0.z, p0.w}, a1[4] = {p1.x, p1.y, p1.z, p1.w},
+                     a2[4] = {p2.x, p2.y, p2.z, p2.w};
+         float o[4];
+@@ -463,13 +513,15 @@ __global__ void __launch_bounds__(128) gdn_conv_w_kernel(const float* __restrict
+     }
+ }
+ // the history after the chunk: its last three inputs (the older history where the chunk is shorter than 3)
++template <bool QKV_H16 = false>
+ __global__ void gdn_conv_hist_kernel(float* __restrict__ hist, const float* __restrict__ qkv, int64_t T) {
+     const int c = blockIdx.x * blockDim.x + threadIdx.x;
+     if (c >= C) return;
+     float v[3];
+     for (int k = 0; k < 3; ++k) {
+         const int64_t t = T - 3 + k;
+-        v[k] = t >= 0 ? qkv[t * C + c] : hist[c * 3 + (int) (t + 3)];
++        v[k] = t >= 0 ? (QKV_H16 ? __half2float(reinterpret_cast<const __half*>(qkv)[t * (2 * C) + c]) : qkv[t * C + c])
++                      : hist[c * 3 + (int) (t + 3)];
+     }
+     hist[c * 3] = v[0]; hist[c * 3 + 1] = v[1]; hist[c * 3 + 2] = v[2];
+ }
+@@ -1779,7 +1831,7 @@ __global__ void __launch_bounds__(QTH) gdn_rec_quad2c_kernel(float* __restrict__
+ // gdn_out_norm_kernel's body over a grid-stride walk of the (token, head) rows: the old kernel launched a 128-thread
+ // block per row (T * 48 blocks; ~45 GB/s on the 8060S).  The same code per row (the same compiled arithmetic: a wave
+ // per row with four values per lane rounded differently in its first xor step).
+-template <bool WY>
++template <bool WY, bool ZH16 = false>
+ __global__ void __launch_bounds__(S) gdn_out_norm_loop_kernel(const float* __restrict__ z, const float* __restrict__ gamma,
+                                                               float eps, float* __restrict__ y, uint16_t* __restrict__ y16,
+                                                               int64_t rows, int64_t ld16) {
+@@ -1797,7 +1849,8 @@ __global__ void __launch_bounds__(S) gdn_out_norm_loop_kernel(const float* __res
+         if ((col & 31) == 0) wsum[col >> 5] = sp;
+         __syncthreads();
+         const float ss = wsum[0] + wsum[1] + wsum[2] + wsum[3];
+-        const float bp = oc * rsqrtf(ss / (float) S + eps) * gamma[col], sg = sigm(z[at]);
++        const float zv = ZH16 ? __half2float(reinterpret_cast<const __half*>(z)[(size_t) (row / HV) * (2 * HV * S) + (size_t) (row % HV) * S + col]) : z[at];
++        const float bp = oc * rsqrtf(ss / (float) S + eps) * gamma[col], sg = sigm(zv);
+         const size_t o16 = (size_t) (row / HV) * ld16 + (size_t) (row % HV) * S + col;
+         if constexpr (WY) {
+             const float v = bp * sg;
+@@ -2330,12 +2383,15 @@ __global__ void swiglu_split_f16_kernel(const float* __restrict__ gu, uint16_t*
+     const float g = interleaved ? row[2 * k] : row[k], u = interleaved ? row[2 * k + 1] : row[n_ff + k];
+     h16[i] = hf_sat(g / (1.0f + __expf(-g)) * u);
+ }
++template <bool GU_H16 = false>
+ __global__ void swiglu_pair_kernel(const float* __restrict__ g, const float* __restrict__ u, uint16_t* __restrict__ h16,
+                                    int64_t n) {
+     const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+     if (i >= n * FFC) return;
+-    const float a = g[i];
+-    h16[i] = hf_sat(a / (1.0f + __expf(-a)) * u[i]);
++    const int64_t t = i / FFC, k = i % FFC;
++    const float a = GU_H16 ? __half2float(reinterpret_cast<const __half*>(g)[t * (2 * FFC) + k]) : g[i];
++    const float b = GU_H16 ? __half2float(reinterpret_cast<const __half*>(u)[t * (2 * FFC) + k]) : u[i];
++    h16[i] = hf_sat(a / (1.0f + __expf(-a)) * b);
+ }
+ __global__ void gather_rows16_kernel(const uint16_t* __restrict__ x, const int32_t* __restrict__ src,
+                                      uint16_t* __restrict__ dst, int64_t n, int64_t width) {
+@@ -2929,6 +2985,13 @@ void gr_mix_r(const float* R, const float* rs, const float* w_norm, const float*
+                                                                           mixed_h, mixed16_lo);
+     check("gr_mix_r");
+ }
++void gr_mix_r_h16(const float* R, const float* rs, const float* w_norm, const float* gated_h16, float* mixed, uint16_t* mixed16,
++                  int64_t T, void* stream, uint16_t* mixed_h, uint16_t* mixed16_lo) {
++    gr_mix_r_h16_kernel<<<blocks_for(T * N), 256, 0, (cudaStream_t) stream>>>(R, rs, w_norm,
++                                                                              reinterpret_cast<const __half*>(gated_h16),
++                                                                              mixed, mixed16, T, mixed_h, mixed16_lo);
++    check("gr_mix_r_h16");
++}
+ bool gr_upmix(const uint16_t* lo16, const uint16_t* w_up, const float* R, const float* rs, const float* w_norm,
+               float* mixed, uint16_t* mixed16, uint16_t* mixed_h, int64_t T, void* stream) {
+ #if defined(__HIPCC__)
+@@ -2963,10 +3026,15 @@ bool gr_upmix(const uint16_t* lo16, const uint16_t* w_up, const float* R, const
+ #endif
+ }
+ void gr_write_norm_rs(float* R, const float* bo, const float* inj, int64_t inj_ld, const float* w_norm_next, float eps,
+-                      float* rs, uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo, int64_t ldx, bool f16img) {
+-    gr_write_norm_rs_kernel<<<(unsigned) (T * HC), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, w_norm_next, eps,
+-                                                                                      rs, xn16, xn16_lo,
+-                                                                                      ldx > 0 ? ldx : D, f16img ? 1 : 0);
++                      float* rs, uint16_t* xn16, int64_t T, void* stream, uint16_t* xn16_lo, int64_t ldx, bool f16img, bool bo_h16) {
++    if (bo_h16)
++        gr_write_norm_rs_kernel<true><<<(unsigned) (T * HC), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, w_norm_next, eps,
++                                                                                              rs, xn16, xn16_lo,
++                                                                                              ldx > 0 ? ldx : D, f16img ? 1 : 0);
++    else
++        gr_write_norm_rs_kernel<false><<<(unsigned) (T * HC), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, w_norm_next, eps,
++                                                                                               rs, xn16, xn16_lo,
++                                                                                               ldx > 0 ? ldx : D, f16img ? 1 : 0);
+     check("gr_write_norm_rs");
+ }
+ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t inj_ld, const float* v_l,
+@@ -2976,8 +3044,11 @@ void gr_write_cvec_norm_rs(float* R, const float* bo, const float* inj, int64_t
+         R, bo, inj, inj_ld, v_l, s_l, on, mode, w_norm_next, eps, rs, xn16, xn16_lo, ldx > 0 ? ldx : D, f16img ? 1 : 0);
+     check("gr_write_cvec_norm_rs");
+ }
+-void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo) {
+-    gr_silu_kernel<<<blocks_for(T * LR), 256, 0, (cudaStream_t) stream>>>(lo, lo16, lo16_lo, T * LR);
++void gr_silu(const float* lo, uint16_t* lo16, int64_t T, void* stream, uint16_t* lo16_lo, bool lo_h16) {
++    if (lo_h16)
++        gr_silu_kernel<true><<<blocks_for(T * LR), 256, 0, (cudaStream_t) stream>>>(lo, lo16, lo16_lo, T * LR);
++    else
++        gr_silu_kernel<false><<<blocks_for(T * LR), 256, 0, (cudaStream_t) stream>>>(lo, lo16, lo16_lo, T * LR);
+     check("gr_silu");
+ }
+ void gr_mix(const float* xn, const float* gated, float* mixed, uint16_t* mixed16, int64_t T, void* stream,
+@@ -2985,8 +3056,11 @@ void gr_mix(const float* xn, const float* gated, float* mixed, uint16_t* mixed16
+     gr_mix_kernel<<<blocks_for(T * N), 256, 0, (cudaStream_t) stream>>>(xn, gated, mixed, mixed16, T, mixed_h, mixed16_lo);
+     check("gr_mix");
+ }
+-void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64_t T, void* stream) {
+-    gr_write_kernel<<<blocks_for(T * D), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, T);
++void gr_write(float* R, const float* bo, const float* inj, int64_t inj_ld, int64_t T, void* stream, bool bo_h16) {
++    if (bo_h16)
++        gr_write_kernel<true><<<blocks_for(T * D), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, T);
++    else
++        gr_write_kernel<false><<<blocks_for(T * D), 256, 0, (cudaStream_t) stream>>>(R, bo, inj, inj_ld, T);
+     check("gr_write");
+ }
+ void gr_broadcast(const float* e, float* R, int64_t T, void* stream) {
+@@ -2997,30 +3071,46 @@ void gdn_gates(const float* ab, const float* dt, const float* ssm_a, float* gate
+     gdn_gates_kernel<<<blocks_for(T * HV), 256, 0, (cudaStream_t) stream>>>(ab, dt, ssm_a, gate, beta, T);
+     check("gdn_gates");
+ }
+-void gdn_conv(float* history, const float* qkv, const float* conv_w, float* h, int64_t T, float eps, void* stream) {
++void gdn_conv(float* history, const float* qkv, const float* conv_w, float* h, int64_t T, float eps, void* stream, bool qkv_h16) {
+     static const bool serial = std::getenv("STRATA_GDN_CONV_SERIAL") != nullptr;   // the old walk (A/B)
+     if (serial || T <= CONV_TILE) {
+-        gdn_conv_kernel<<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
++        if (qkv_h16) gdn_conv_kernel<true><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
++        else         gdn_conv_kernel<false><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
+     } else {
+         static const int fused_mode = [] { const char* v = std::getenv("STRATA_GDN_CONVL2"); return v ? std::atoi(v) : 0; }();
+         const bool fused = fused_mode != 0;
+         if (fused_mode >= 2) {
+-            gdn_conv_w_kernel<<<dim3(C / 128, (unsigned) ((T + 4 * CONVW_TOK - 1) / (4 * CONVW_TOK))), 128, 0,
+-                                (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
+-            gdn_conv_hist_kernel<<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            const dim3 g(C / 128, (unsigned) ((T + 4 * CONVW_TOK - 1) / (4 * CONVW_TOK)));
++            if (qkv_h16) {
++                gdn_conv_w_kernel<true><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
++                gdn_conv_hist_kernel<true><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            } else {
++                gdn_conv_w_kernel<false><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
++                gdn_conv_hist_kernel<false><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            }
+             check("gdn_conv");
+             return;
+         }
+         if (fused) {
+-            gdn_conv_l2_kernel<<<dim3(C / 128, (unsigned) ((T + CONV_TILE - 1) / CONV_TILE)), 128, 0,
+-                                 (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
+-            gdn_conv_hist_kernel<<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            const dim3 g(C / 128, (unsigned) ((T + CONV_TILE - 1) / CONV_TILE));
++            if (qkv_h16) {
++                gdn_conv_l2_kernel<true><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
++                gdn_conv_hist_kernel<true><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            } else {
++                gdn_conv_l2_kernel<false><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T, eps);
++                gdn_conv_hist_kernel<false><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++            }
+             check("gdn_conv");
+             return;
+         }
+-        gdn_conv_tiled_kernel<<<dim3(C / 128, (unsigned) ((T + CONV_TILE - 1) / CONV_TILE)), 128, 0,
+-                                (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
+-        gdn_conv_hist_kernel<<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++        const dim3 g(C / 128, (unsigned) ((T + CONV_TILE - 1) / CONV_TILE));
++        if (qkv_h16) {
++            gdn_conv_tiled_kernel<true><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
++            gdn_conv_hist_kernel<true><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++        } else {
++            gdn_conv_tiled_kernel<false><<<g, 128, 0, (cudaStream_t) stream>>>(history, qkv, conv_w, h, T);
++            gdn_conv_hist_kernel<false><<<C / 128, 128, 0, (cudaStream_t) stream>>>(history, qkv, T);
++        }
+     }
+     gdn_l2_kernel<<<dim3(2 * HK, (unsigned) T), S, 0, (cudaStream_t) stream>>>(h, eps);
+     check("gdn_conv");
+@@ -3029,7 +3119,7 @@ void gdn_conv(float* history, const float* qkv, const float* conv_w, float* h, i
+ // one.  `with_out` false runs exactly the same kernels minus the output normalization (the CUDA-only KVA path).
+ static void gdn_recurrence_impl(int variant, float* state, const float* h, const float* gate, const float* beta,
+                                 const float* z, const float* gamma, float eps, float* y, uint16_t* y16, int64_t T,
+-                                void* stream, int64_t ld16, bool with_out) {
++                                void* stream, int64_t ld16, bool with_out, bool z_h16 = false) {
+     if (ld16 <= 0) ld16 = (int64_t) HV * S;
+     static const bool serial = std::getenv("STRATA_GDN_REC_HEADS") != nullptr;   // the one-block-per-head kernel (A/B)
+ #if defined(__HIPCC__)
+@@ -3076,12 +3166,21 @@ static void gdn_recurrence_impl(int variant, float* state, const float* h, const
+             else
+                 gdn_rec_quad_kernel<<<HV * (S / QCB), QTH, 0, (cudaStream_t) stream>>>(state, h, gate, beta, y, T);
+             static const bool noy = [] { const char* v = std::getenv("STRATA_GDN_NOY"); return v && std::atoi(v) != 0; }();
+-            if (with_out && noy)
+-                gdn_out_norm_loop_kernel<false><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
+-                    z, gamma, eps, y, y16, T * HV, ld16);
+-            else if (with_out)
+-                gdn_out_norm_loop_kernel<true><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
+-                    z, gamma, eps, y, y16, T * HV, ld16);
++            if (with_out && noy) {
++                if (z_h16)
++                    gdn_out_norm_loop_kernel<false, true><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
++                        z, gamma, eps, y, y16, T * HV, ld16);
++                else
++                    gdn_out_norm_loop_kernel<false, false><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
++                        z, gamma, eps, y, y16, T * HV, ld16);
++            } else if (with_out) {
++                if (z_h16)
++                    gdn_out_norm_loop_kernel<true, true><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
++                        z, gamma, eps, y, y16, T * HV, ld16);
++                else
++                    gdn_out_norm_loop_kernel<true, false><<<(unsigned) std::min<int64_t>(T * HV, 4096), S, 0, (cudaStream_t) stream>>>(
++                        z, gamma, eps, y, y16, T * HV, ld16);
++            }
+         }
+         check("gdn_recurrence (quad)");
+         return;
+@@ -3231,13 +3330,10 @@ void gdn_recurrence_variant(int variant, float* state, const float* h, const flo
+     gdn_recurrence_impl(variant, state, h, gate, beta, z, gamma, eps, y, y16, T, stream, ld16, /*with_out=*/true);
+ }
+ void gdn_recurrence(float* state, const float* h, const float* gate, const float* beta, const float* z,
+-                    const float* gamma, float eps, float* y, uint16_t* y16, int64_t T, void* stream, int64_t ld16) {
+-    // Aurora (S23): four lanes per column + the grid-stride norm, the same bits (tests/hip/gdn_rec_head.cpp);
+-    // STRATA_GDN_HEAD=1 (on by default on gfx1151; off with STRATA_GDN_HEAD=0 or STRATA_GDN_REC_HEADS) takes them
+-    // (AMD builds only; the arch defaults set STRATA_GDN_HEAD=1 on gfx1151 and leave other cards on the earlier kernels)
++                    const float* gamma, float eps, float* y, uint16_t* y16, int64_t T, void* stream, int64_t ld16, bool z_h16) {
+     static const bool head = [] { const char* v = std::getenv("STRATA_GDN_HEAD"); return v != nullptr && std::atoi(v) != 0; }();
+     static const bool serial = std::getenv("STRATA_GDN_REC_HEADS") != nullptr;
+-    gdn_recurrence_impl(head && !serial ? 1 : 0, state, h, gate, beta, z, gamma, eps, y, y16, T, stream, ld16, true);
++    gdn_recurrence_impl(head && !serial ? 1 : 0, state, h, gate, beta, z, gamma, eps, y, y16, T, stream, ld16, true, z_h16);
+ }
+ /// KVA: the same recurrence, bit for bit, without the output normalisation (its readers - the output projection
+ /// and the gated residual write - have no consumer when only the state advances).  `y` is still the scratch the
+@@ -3303,8 +3399,11 @@ void swiglu_split_f16(const float* gu, uint16_t* h16, int64_t rows, int n_ff, bo
+     swiglu_split_f16_kernel<<<blocks_for(rows * n_ff), 256, 0, (cudaStream_t) stream>>>(gu, h16, rows, n_ff, interleaved);
+     check("swiglu_split_f16");
+ }
+-void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream) {
+-    swiglu_pair_kernel<<<blocks_for(n * FFC), 256, 0, (cudaStream_t) stream>>>(g, u, h16, n);
++void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream, bool gu_h16) {
++    if (gu_h16)
++        swiglu_pair_kernel<true><<<blocks_for(n * FFC), 256, 0, (cudaStream_t) stream>>>(g, u, h16, n);
++    else
++        swiglu_pair_kernel<false><<<blocks_for(n * FFC), 256, 0, (cudaStream_t) stream>>>(g, u, h16, n);
+     check("swiglu_pair");
+ }
+ namespace {
+diff --git a/engine/src/prefill/prefill.cpp b/engine/src/prefill/prefill.cpp
+index 93f29de96..e474cc641 100644
+--- a/engine/src/prefill/prefill.cpp
++++ b/engine/src/prefill/prefill.cpp
+@@ -3956,6 +3956,39 @@ bool native_proj(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y
+     if (off) gm.set_dense_mmq(true);
+     return true;
+ }
++bool hc_mix_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_HC_MIX_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool gdn_z_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_GDN_Z_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool pf_qkv_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_PF_QKV_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool pf_bo_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_PF_BO_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool pf_shexp_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_PF_SHEXP_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool pf_lo_h16_on() {
++    static const bool on = [] { const char* v = std::getenv("STRATA_PF_LO_H16"); return v != nullptr && std::atoi(v) != 0; }();
++    return on;
++}
++bool bf16_proj_f16out(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y, int64_t T, void* stream) {
++    if (w->kind != core::WeightKind::Bf16InF32 || !w->data || w->q8_scale != nullptr) return false;
++    (void) stream;
++    return gm.bf16_f16out(X, (const uint16_t*) w->data, Y, T, w->ne1 > 0 ? w->ne1 : 1, w->ne0, 0);
++}
++bool native_proj_f16out(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y, int64_t T) {
++    if (!w->native_data) return false;
++    return gm.native_f16out(X, w->native_type, w->native_data, Y, T, w->ne1, w->ne0, 0);
++}
+ bool bf16_proj(Gemm& gm, const core::WeightRef* w, const uint16_t* X, float* Y, int64_t T, const std::string& name,
+                std::string& err, int64_t ldy = 0, const uint16_t* X_lo = nullptr, int64_t ldx = 0,
+                void* stream = nullptr, bool x_f16 = false) {
+@@ -5103,8 +5136,12 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     }
+                     hcd = true;
+                 }
+-                if (!hcd && !hdown && !bf16_proj(m.gemm, wd, m.xn16, m.lo, T, sd, err, 0, m.xn16_lo, ldx != D ? ldx : 0, m.cs, xf16)) return false;
+-                gr_silu(m.lo, m.lo16, T, m.cs, m.lo16_lo);
++                bool lo_is_h16 = false;
++                if (!hcd && !hdown && pf_lo_h16_on() && m.f16_io && !m.xn16_lo && !m.lo16_lo && ldx == D && !xf16)
++                    lo_is_h16 = bf16_proj_f16out(m.gemm, wd, m.xn16, m.lo, T, m.cs);
++                if (!hcd && !hdown && !lo_is_h16 && !bf16_proj(m.gemm, wd, m.xn16, m.lo, T, sd, err, 0, m.xn16_lo, ldx != D ? ldx : 0, m.cs, xf16)) return false;
++                gr_silu(m.lo, m.lo16, T, m.cs, m.lo16_lo, lo_is_h16);
++                bool bo_is_h16 = false;
+                 pt.mark(kPfHcUp, cs);
+                 bool upmixed = false;
+                 // on the FP16 prompt path (m.f16_io) lo16 holds FP16 bits (act16) and gr_upmix reads it on the FP16 matrix-core builtin (g_act_f16)
+@@ -5134,11 +5171,19 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                                            m.mixed, m.mixed_bf, m.mixed_h, T, m.cs);
+                     }
+                 }
+-                if (!upmixed && !bf16_proj(m.gemm, wu, m.lo16, m.gated, T, su, err, 0, m.lo16_lo, 0, m.cs)) return false;
++                bool gated_h16 = false;
++                if (!upmixed) {
++                    if (hc_mix_h16_on() && m.f16_io && !gr_unfused() && !m.lo16_lo)
++                        gated_h16 = bf16_proj_f16out(m.gemm, wu, m.lo16, m.gated, T, m.cs);
++                    if (!gated_h16 && !bf16_proj(m.gemm, wu, m.lo16, m.gated, T, su, err, 0, m.lo16_lo, 0, m.cs)) return false;
++                }
+                 pt.mark(kPfHcInj, cs);
+                 if (!hcd && !bf16_proj(m.gemm, wi, m.xn16, m.inj, T, si, err, 0, m.xn16_lo, ldx != D ? ldx : 0, m.cs, xf16)) return false;
+                 pt.mark(kPfHcMix, cs);
+                 if (upmixed) {
++                } else if (gated_h16) {
++                    gr_mix_r_h16(m.R, m.grs, (const float*) wn->data, m.gated, m.mixed, m.mixed_bf, T, m.cs, m.mixed_h,
++                                 m.mixed_bf_lo);
+                 } else if (gr_unfused()) {
+                     gr_mix(m.xn, m.gated, m.mixed, m.mixed_bf, T, m.cs, m.mixed_h, m.mixed_bf_lo);
+                 } else {
+@@ -5161,15 +5206,22 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     pt.mark(kPfGdn, cs);
+                     float* state = ss.gdn_state + (size_t) (gdn_index - ss.gdn_ord0) * gdn_floats;
+                     float* conv = state + (uint64_t) g.ssm_state_size * g.ssm_v_heads * g.ssm_state_size;
+-                    if (!native_proj(m.gemm, wqkv, m.mixed_h, m.qkv, T, v.name("attn_qkv.weight"), err)) return false;
++                    bool qkv_is_h16 = false;
++                    if (pf_qkv_h16_on() && m.f16_io)
++                        qkv_is_h16 = native_proj_f16out(m.gemm, wqkv, m.mixed_h, m.qkv, T);
++                    if (!qkv_is_h16 && !native_proj(m.gemm, wqkv, m.mixed_h, m.qkv, T, v.name("attn_qkv.weight"), err)) return false;
+                     // KVA: the gate projection feeds only the output normalization, which a state-only layer skips
+                     // (STRATA_KVA_GDN_NORM=1 keeps the full recurrence as the A/B control for the state-only one)
+                     static const bool kva_gdn_norm = [] {
+                         const char* v = std::getenv("STRATA_KVA_GDN_NORM");
+                         return v != nullptr && std::atoi(v) != 0;
+                     }();
+-                    if ((!kva_state_only || kva_gdn_norm) &&
+-                        !native_proj(m.gemm, wg, m.mixed_h, m.z, T, v.name("attn_gate.weight"), err)) return false;
++                    bool z_is_h16 = false;
++                    if (!kva_state_only || kva_gdn_norm) {
++                        if (gdn_z_h16_on() && m.f16_io && !kva_state_only)
++                            z_is_h16 = native_proj_f16out(m.gemm, wg, m.mixed_h, m.z, T);
++                        if (!z_is_h16 && !native_proj(m.gemm, wg, m.mixed_h, m.z, T, v.name("attn_gate.weight"), err)) return false;
++                    }
+                     if (!bf16_proj(m.gemm, wa, m.mixed_bf, m.ab, T, v.name("ssm_alpha.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
+                     if (!bf16_proj(m.gemm, wb, m.mixed_bf, m.ab + HV, T, v.name("ssm_beta.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
+                     pt.mark(kPfGdnConv, cs);   // "gdn" is the projections in; the rest on their own lines
+@@ -5178,21 +5230,24 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     bool fused_gdn = false;
+ #if defined(STRATA_USE_HIP)
+                     // gfx12, STRATA_GDN_CHUNKED=1: conv and recurrence together, the conv output as FP16 (their time then shows in "gdn conv+gates")
+-                    if (!kva_state_only)
++                    if (!kva_state_only && !qkv_is_h16)
+                         fused_gdn = gdn_conv_recurrence_fused(conv, m.qkv, (const float*) wc->data, m.hbuf, state, m.gate, m.beta, m.z,
+                                                               (const float*) wnm->data, EPS, EPS, m.y, m.y_h, T, m.cs, ld_y);
+ #endif
+-                    if (!fused_gdn) gdn_conv(conv, m.qkv, (const float*) wc->data, m.hbuf, T, EPS, m.cs);
++                    if (!fused_gdn) gdn_conv(conv, m.qkv, (const float*) wc->data, m.hbuf, T, EPS, m.cs, qkv_is_h16);
+                     pt.mark(kPfGdnRec, cs);
+                     if (fused_gdn) {
+                     } else if (kva_state_only && !kva_gdn_norm)   // KVA: the recurrence without the output normalization
+                         gdn_recurrence_state_only(state, m.hbuf, m.gate, m.beta, m.y, T, m.cs);
+                     else
+                         gdn_recurrence(state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, m.cs,
+-                                       ld_y);
++                                       ld_y, z_is_h16);
+                     pt.mark(kPfGdnOut, cs);
+-                    if (!kva_state_only)   // KVA: the out projection feeds only the residual write and the MoE half
+-                        if (!native_proj(m.gemm, wo, m.y_h, m.bo, T, v.name("ssm_out.weight"), err, 0, ld_y)) return false;
++                    if (!kva_state_only) {   // KVA: the out projection feeds only the residual write and the MoE half
++                        if (pf_bo_h16_on() && m.f16_io && ld_y == 0)
++                            bo_is_h16 = native_proj_f16out(m.gemm, wo, m.y_h, m.bo, T);
++                        if (!bo_is_h16 && !native_proj(m.gemm, wo, m.y_h, m.bo, T, v.name("ssm_out.weight"), err, 0, ld_y)) return false;
++                    }
+                     ++gdn_index;
+                     if (kva_state_only) {
+                         // the layer consumed no expert: its stream entries must still be released, or the issuer
+@@ -5554,7 +5609,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     if (st.kv_rot || st.kv_hybrid) strata::kernels::fwht256_inplace_cuda(m.attn, T * kNHead, m.cs);
+                     pt.mark(kPfQsa, cs);
+                     if (!gated) gate_attn(m.attn, m.Qf, m.attn_h, T, m.cs, ld_a);
+-                    if (!native_proj(m.gemm, wo, m.attn_h, m.bo, T, v.name("attn_output.weight"), err, 0, ld_a)) return false;
++                    if (pf_bo_h16_on() && m.f16_io && ld_a == 0)
++                        bo_is_h16 = native_proj_f16out(m.gemm, wo, m.attn_h, m.bo, T);
++                    if (!bo_is_h16 && !native_proj(m.gemm, wo, m.attn_h, m.bo, T, v.name("attn_output.weight"), err, 0, ld_a)) return false;
+                     ++qsa_index;
+                     if (!kv_prefetch_after(l + 1, qsa_index)) return false;
+                 } else {
+@@ -5630,9 +5687,15 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     }
+                     // the shared expert and its scalar gate
+                     auto shared_expert = [&]() -> bool {
+-                        if (!native_proj(m.gemm, wsg, m.mixed_h, m.sgate, T, v.name("ffn_gate_shexp.weight"), err)) return false;
+-                        if (!native_proj(m.gemm, wsu, m.mixed_h, m.sup, T, v.name("ffn_up_shexp.weight"), err)) return false;
+-                        swiglu_pair(m.sgate, m.sup, m.sh_h, T, m.cs);
++                        bool sh_gu_h16 = false;
++                        if (pf_shexp_h16_on() && m.f16_io)
++                            sh_gu_h16 = native_proj_f16out(m.gemm, wsg, m.mixed_h, m.sgate, T) &&
++                                        native_proj_f16out(m.gemm, wsu, m.mixed_h, m.sup, T);
++                        if (!sh_gu_h16) {
++                            if (!native_proj(m.gemm, wsg, m.mixed_h, m.sgate, T, v.name("ffn_gate_shexp.weight"), err)) return false;
++                            if (!native_proj(m.gemm, wsu, m.mixed_h, m.sup, T, v.name("ffn_up_shexp.weight"), err)) return false;
++                        }
++                        swiglu_pair(m.sgate, m.sup, m.sh_h, T, m.cs, sh_gu_h16);
+                         if (!native_proj(m.gemm, wsd, m.sh_h, m.shared, T, v.name("ffn_down_shexp.weight"), err)) return false;
+                         if (wgi->kind != core::WeightKind::Bf16InF32) { err = "prefill: shared gate is not BF16"; return false; }
+                         m.gemm.bf16(m.mixed_bf, (const uint16_t*) wgi->data, m.sg, T, 1, N);
+@@ -7696,10 +7759,10 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
+                     normed = true;
+                 } else if (wnn) {
+                     gr_write_norm_rs(m.R, m.bo, m.inj, HC, (const float*) wnn->data, EPS, m.grs, m.xn16, T, m.cs,
+-                                     m.xn16_lo, ldx, xf16);
++                                     m.xn16_lo, ldx, xf16, bo_is_h16);
+                     normed = true;
+                 } else {
+-                    gr_write(m.R, m.bo, m.inj, HC, T, m.cs);
++                    gr_write(m.R, m.bo, m.inj, HC, T, m.cs, bo_is_h16);
+                 }
+                 if (steered && !cv_fused)   // --control-vector-scaled
+                     strata::kernels::cvec_apply(m.R, l, T, D, nullptr, 0, nullptr, 0, false, m.cs);
+@@ -9278,11 +9341,19 @@ bool Prefill::lm_run(const std::vector<Seg>& segs, int depth, const std::vector<
+                     if (gr_unfused()) gr_norm(m.R, (const float*) wn->data, EPS, m.xn, m.xn16, T, cs, m.xn16_lo);
+                     else if (!normed) gr_norm_rs(m.R, (const float*) wn->data, EPS, m.grs, m.xn16, T, cs, m.xn16_lo);
+                     normed = false;
+-                    if (!bf16_proj(m.gemm, wd, m.xn16, m.lo, T, sd, err, 0, m.xn16_lo, 0, cs)) return false;
+-                    gr_silu(m.lo, m.lo16, T, cs, m.lo16_lo);
+-                    if (!bf16_proj(m.gemm, wu, m.lo16, m.gated, T, su, err, 0, m.lo16_lo, 0, cs)) return false;
++                    bool lo_is_h16_s = false;
++                    if (pf_lo_h16_on() && m.f16_io && !m.xn16_lo && !m.lo16_lo)
++                        lo_is_h16_s = bf16_proj_f16out(m.gemm, wd, m.xn16, m.lo, T, cs);
++                    if (!lo_is_h16_s && !bf16_proj(m.gemm, wd, m.xn16, m.lo, T, sd, err, 0, m.xn16_lo, 0, cs)) return false;
++                    gr_silu(m.lo, m.lo16, T, cs, m.lo16_lo, lo_is_h16_s);
++                    bool bo_is_h16_s = false;
++                    bool gated_h16_s = false;
++                    if (hc_mix_h16_on() && m.f16_io && !gr_unfused() && !m.lo16_lo)
++                        gated_h16_s = bf16_proj_f16out(m.gemm, wu, m.lo16, m.gated, T, cs);
++                    if (!gated_h16_s && !bf16_proj(m.gemm, wu, m.lo16, m.gated, T, su, err, 0, m.lo16_lo, 0, cs)) return false;
+                     if (!bf16_proj(m.gemm, wi, m.xn16, m.inj, T, si, err, 0, m.xn16_lo, 0, cs)) return false;
+-                    if (gr_unfused()) gr_mix(m.xn, m.gated, m.mixed, m.mixed_bf, T, cs, m.mixed_h, m.mixed_bf_lo);
++                    if (gated_h16_s) gr_mix_r_h16(m.R, m.grs, (const float*) wn->data, m.gated, m.mixed, m.mixed_bf, T, cs, m.mixed_h, m.mixed_bf_lo);
++                    else if (gr_unfused()) gr_mix(m.xn, m.gated, m.mixed, m.mixed_bf, T, cs, m.mixed_h, m.mixed_bf_lo);
+                     else gr_mix_r(m.R, m.grs, (const float*) wn->data, m.gated, m.mixed, m.mixed_bf, T, cs, m.mixed_h,
+                                   m.mixed_bf_lo);
+                     if (wd_q8.data) {   // the HC GEMMs that read the scratch are enqueued: the next user waits for them
+@@ -9300,23 +9371,32 @@ bool Prefill::lm_run(const std::vector<Seg>& segs, int depth, const std::vector<
+                         pt.mark(kPfGdn, cs);
+                         float* state = ssp->gdn_state + (size_t) (gdn_index - ssp->gdn_ord0) * gdn_floats;
+                         float* conv = state + (uint64_t) g.ssm_state_size * g.ssm_v_heads * g.ssm_state_size;
+-                        if (!native_proj(m.gemm, wqkv, m.mixed_h, m.qkv, T, v.name("attn_qkv.weight"), err)) return false;
+-                        if (!native_proj(m.gemm, wg, m.mixed_h, m.z, T, v.name("attn_gate.weight"), err)) return false;
++                        bool qkv_is_h16_s = false;
++                        if (pf_qkv_h16_on() && m.f16_io)
++                            qkv_is_h16_s = native_proj_f16out(m.gemm, wqkv, m.mixed_h, m.qkv, T);
++                        if (!qkv_is_h16_s && !native_proj(m.gemm, wqkv, m.mixed_h, m.qkv, T, v.name("attn_qkv.weight"), err)) return false;
++                        bool z_is_h16_s = false;
++                        if (gdn_z_h16_on() && m.f16_io)
++                            z_is_h16_s = native_proj_f16out(m.gemm, wg, m.mixed_h, m.z, T);
++                        if (!z_is_h16_s && !native_proj(m.gemm, wg, m.mixed_h, m.z, T, v.name("attn_gate.weight"), err)) return false;
+                         if (!bf16_proj(m.gemm, wa, m.mixed_bf, m.ab, T, v.name("ssm_alpha.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
+                         if (!bf16_proj(m.gemm, wb, m.mixed_bf, m.ab + HV, T, v.name("ssm_beta.weight"), err, 2 * HV, m.mixed_bf_lo)) return false;
+                         pt.mark(kPfGdnConv, cs);
+                         gdn_gates(m.ab, (const float*) wdt->data, (const float*) wsa->data, m.gate, m.beta, T, cs);
+                         bool fused_gdn = false;
+ #if defined(STRATA_USE_HIP)
+-                        fused_gdn = gdn_conv_recurrence_fused(conv, m.qkv, (const float*) wc->data, m.hbuf, state, m.gate, m.beta, m.z,
+-                                                              (const float*) wnm->data, EPS, EPS, m.y, m.y_h, T, cs, 0);
++                        if (!qkv_is_h16_s)
++                            fused_gdn = gdn_conv_recurrence_fused(conv, m.qkv, (const float*) wc->data, m.hbuf, state, m.gate, m.beta, m.z,
++                                                                  (const float*) wnm->data, EPS, EPS, m.y, m.y_h, T, cs, 0);
+ #endif
+-                        if (!fused_gdn) gdn_conv(conv, m.qkv, (const float*) wc->data, m.hbuf, T, EPS, cs);
++                        if (!fused_gdn) gdn_conv(conv, m.qkv, (const float*) wc->data, m.hbuf, T, EPS, cs, qkv_is_h16_s);
+                         pt.mark(kPfGdnRec, cs);
+                         if (!fused_gdn)
+-                            gdn_recurrence(state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, cs);
++                            gdn_recurrence(state, m.hbuf, m.gate, m.beta, m.z, (const float*) wnm->data, EPS, m.y, m.y_h, T, cs, 0, z_is_h16_s);
+                         pt.mark(kPfGdnOut, cs);
+-                        if (!native_proj(m.gemm, wo, m.y_h, m.bo, T, v.name("ssm_out.weight"), err)) return false;
++                        if (pf_bo_h16_on() && m.f16_io)
++                            bo_is_h16_s = native_proj_f16out(m.gemm, wo, m.y_h, m.bo, T);
++                        if (!bo_is_h16_s && !native_proj(m.gemm, wo, m.y_h, m.bo, T, v.name("ssm_out.weight"), err)) return false;
+                         ++gdn_index;
+                     } else if (half == 0) {
+                         // ======================= QSA (run_impl's, without its debug dumps) =======================
+@@ -9449,7 +9529,9 @@ bool Prefill::lm_run(const std::vector<Seg>& segs, int depth, const std::vector<
+                         if (st.kv_rot || st.kv_hybrid) strata::kernels::fwht256_inplace_cuda(m.attn, T * kNHead, cs);
+                         pt.mark(kPfQsa, cs);
+                         if (!gated) gate_attn(m.attn, m.Qf, m.attn_h, T, cs);
+-                        if (!native_proj(m.gemm, wo, m.attn_h, m.bo, T, v.name("attn_output.weight"), err)) return false;
++                        if (pf_bo_h16_on() && m.f16_io)
++                            bo_is_h16_s = native_proj_f16out(m.gemm, wo, m.attn_h, m.bo, T);
++                        if (!bo_is_h16_s && !native_proj(m.gemm, wo, m.attn_h, m.bo, T, v.name("attn_output.weight"), err)) return false;
+                         ++qsa_index;
+                     } else {
+                         // ======================= the FFN half: router + shared expert now, the experts later =========
+@@ -9462,9 +9544,15 @@ bool Prefill::lm_run(const std::vector<Seg>& segs, int depth, const std::vector<
+                         pt.mark(kPfRouter, cs);
+                         if (!bf16_proj(m.gemm, wr, m.mixed_bf, m.logits, T, v.name("ffn_gate_inp.weight"), err, 0, m.mixed_bf_lo)) return false;
+                         route(m.logits, lb.ids + t0 * K, lb.w + t0 * K, T, m.g->n_expert, cs);
+-                        if (!native_proj(m.gemm, wsg, m.mixed_h, m.sgate, T, v.name("ffn_gate_shexp.weight"), err)) return false;
+-                        if (!native_proj(m.gemm, wsu, m.mixed_h, m.sup, T, v.name("ffn_up_shexp.weight"), err)) return false;
+-                        swiglu_pair(m.sgate, m.sup, m.sh_h, T, cs);
++                        bool sh_gu_h16_s = false;
++                        if (pf_shexp_h16_on() && m.f16_io)
++                            sh_gu_h16_s = native_proj_f16out(m.gemm, wsg, m.mixed_h, m.sgate, T) &&
++                                          native_proj_f16out(m.gemm, wsu, m.mixed_h, m.sup, T);
++                        if (!sh_gu_h16_s) {
++                            if (!native_proj(m.gemm, wsg, m.mixed_h, m.sgate, T, v.name("ffn_gate_shexp.weight"), err)) return false;
++                            if (!native_proj(m.gemm, wsu, m.mixed_h, m.sup, T, v.name("ffn_up_shexp.weight"), err)) return false;
++                        }
++                        swiglu_pair(m.sgate, m.sup, m.sh_h, T, cs, sh_gu_h16_s);
+                         if (!native_proj(m.gemm, wsd, m.sh_h, m.shared, T, v.name("ffn_down_shexp.weight"), err)) return false;
+                         if (wgi->kind != core::WeightKind::Bf16InF32) { err = "prefill: shared gate is not BF16"; return false; }
+                         m.gemm.bf16(m.mixed_bf, (const uint16_t*) wgi->data, m.sg, T, 1, N);
+@@ -9480,10 +9568,10 @@ bool Prefill::lm_run(const std::vector<Seg>& segs, int depth, const std::vector<
+                     }
+                     if (wnn) {
+                         gr_write_norm_rs(m.R, m.bo, m.inj, HC, (const float*) wnn->data, EPS, m.grs, m.xn16, T, cs,
+-                                         m.xn16_lo);
++                                         m.xn16_lo, 0, false, bo_is_h16_s);
+                         normed = true;
+                     } else {
+-                        gr_write(m.R, m.bo, m.inj, HC, T, cs);
++                        gr_write(m.R, m.bo, m.inj, HC, T, cs, bo_is_h16_s);
+                     }
+                 }
+                 if (!lb.r_dev) {   // down on the copy stream once this sub-chunk's work is done
+-- 
+2.43.0
+
+
+From c260d464b9a5957ee7a0c8daa85417941806656c Mon Sep 17 00:00:00 2001
+From: LianHe-BI <LianHe-BI@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 20:55:05 +0800
+Subject: [PATCH 37/37] x99-pack: inject P18_V1_ENV (6 bit-exact prefill H16
+ flags), layer-split 24, spec-min-p 0.75 & package x99-p18-v1.0
+
+---
+ x99-pack/profiles/tier-c-solo.env   | 8 +++++---
+ x99-pack/profiles/tier-d-par2.env   | 8 +++++---
+ x99-pack/scripts/package-x99-p12.sh | 3 ++-
+ x99-pack/scripts/strata-env.sh      | 8 ++++++--
+ 4 files changed, 18 insertions(+), 9 deletions(-)
+
+diff --git a/x99-pack/profiles/tier-c-solo.env b/x99-pack/profiles/tier-c-solo.env
+index 021676e80..074772ae2 100644
+--- a/x99-pack/profiles/tier-c-solo.env
++++ b/x99-pack/profiles/tier-c-solo.env
+@@ -1,4 +1,4 @@
+-# x99 P17 Full (x99-p17-v1.0, 115/115 0-spill gfx906 + AVX2/host bundle, 448/448 top-5 KL=0.000000) — Tier C Solo (Single-user maximum throughput & 10 GiB RAM cache)
++# x99 P18 Full (x99-p18-v1.0, S24 + spec-min-p=0.75 + 6-kernel bit-exact PF H16, 448/448 top-5 KL=0.000000) — Tier C Solo (Single-user maximum throughput & 10 GiB RAM cache)
+ # parallel=1 @ 256K + Group B (gb-B5) + PR #6622 +
+ # Scheme C (10 GiB RAM, min-free 1 GiB, 48 GiB O_DIRECT NVMe) + #6936 oversize direct-to-SSD spill
+ PROFILE_NAME="tier-c-solo"
+@@ -43,9 +43,9 @@ CONV_SPILL_MIB=49152
+ CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+-SPEC_MIN_P=0.9
++SPEC_MIN_P=0.75
+ PIPELINE_WINDOWS=2
+-LAYER_SPLIT="23"
++LAYER_SPLIT="24"
+ PREFILL_RING=256
+ PREFILL_PIPE=2000
+ ROUTE_TAIL_SKIP=7
+@@ -58,6 +58,8 @@ P13_R2_EXACT=1
+ # set P17_SH_STREAM=1 to prioritize short_c2 batch (+1.5-2.1%) at slight solo cost.
+ P17_V1_EXACT=1
+ P17_SH_STREAM=0
++# P18 v1.0 bit-exact FP16-output no-widen prefill path (6 dense projections, 0 B scratch, 448/448 KL=0.000000)
++P18_V1_EXACT=1
+ 
+ KV_RESIDENT=32768
+ VRAM_RESERVE_MIB=1024
+diff --git a/x99-pack/profiles/tier-d-par2.env b/x99-pack/profiles/tier-d-par2.env
+index ce20babc1..14ec65ee8 100644
+--- a/x99-pack/profiles/tier-d-par2.env
++++ b/x99-pack/profiles/tier-d-par2.env
+@@ -1,4 +1,4 @@
+-# x99 P17 Full (x99-p17-v1.0, 115/115 0-spill gfx906 + AVX2/host bundle, 448/448 top-5 KL=0.000000) — Tier D (Dual-concurrency daily driver)
++# x99 P18 Full (x99-p18-v1.0, S24 + spec-min-p=0.75 + 6-kernel bit-exact PF H16, 448/448 top-5 KL=0.000000) — Tier D (Dual-concurrency daily driver)
+ # parallel=2 @ 256K + PIPED_MTP + PW_WITH_BATCH + Group B (gb-B5) + PR #6622 +
+ # Scheme C (4 GiB RAM, min-free 1 GiB, 48 GiB O_DIRECT NVMe) + #6936 oversize direct-to-SSD spill +
+ # Zero-bubble adaptive prefill + BYIELD/BSTOP chunk preemption (PIPED_READ_YIELD_ON_DEMAND=1, PIECE=32768, DECODE_MAX_MS=3500)
+@@ -49,9 +49,9 @@ CONV_SPILL_MIB=49152
+ CONV_SPILL_TTL_S=172800
+ 
+ SPEC=3
+-SPEC_MIN_P=0.9
++SPEC_MIN_P=0.75
+ PIPELINE_WINDOWS=2
+-LAYER_SPLIT="23"
++LAYER_SPLIT="24"
+ PREFILL_RING=192
+ PREFILL_PIPE=2000
+ ROUTE_TAIL_SKIP=7
+@@ -64,6 +64,8 @@ P13_R2_EXACT=1
+ # set P17_SH_STREAM=1 to prioritize short_c2 batch (+1.5-2.1%) at slight solo cost.
+ P17_V1_EXACT=1
+ P17_SH_STREAM=0
++# P18 v1.0 bit-exact FP16-output no-widen prefill path (6 dense projections, 0 B scratch, 448/448 KL=0.000000)
++P18_V1_EXACT=1
+ 
+ KV_RESIDENT=32768
+ VRAM_RESERVE_MIB=1024
+diff --git a/x99-pack/scripts/package-x99-p12.sh b/x99-pack/scripts/package-x99-p12.sh
+index 85234516d..73f61382a 100755
+--- a/x99-pack/scripts/package-x99-p12.sh
++++ b/x99-pack/scripts/package-x99-p12.sh
+@@ -5,7 +5,7 @@ set -euo pipefail
+ 
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+-VERSION="${VERSION:-x99-p17-v1.0}"
++VERSION="${VERSION:-x99-p18-v1.0}"
+ OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
+ DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+ RELEASES_DIR="$DATA_DIR/releases"
+@@ -160,6 +160,7 @@ manifest = {
+         "x99-p13-v1.0 (R2_Exact, 5-domain 4,995-pos decode KL=0.000000): 1-cycle DPP row_ror:8 shfl_xor(8), Q5_K wave4 MMVQ, 1-dp4a nib_sign_nonzero + inline IQ4_NL LUT + hoisted DotG/Split + EXP_GU_OCC (mode 8) + EXP_DOWN_IQ4NL_CUDA=1, carry-free 4-op Q2_0 decode (lshl_or+perm), Wave64 bracketed router_top10, zero-spill gr_up_fast_kernel (T=1..7) + 2-row pipelined gr_down_rows_kernel (GR_DOWN_PIPE=1), AVX2 256-bit vpshufb/vpabsb iq4nl_rows, PF_RP_IQ3=2 + QFUSE/LFUSE/TSUM/ATTN_MERGE_V2/LANECELL",
+         "x99-p14-v1.0 (gfx906:sramecc+:xnack-, 6-kernel zero-spill/occupancy/NT-load/DPP bundle, 475/475 frozen-cache KL=0.000000): qsa_prompt_attn dot2 141->79 VGPR (Occ 1->3, 2.34x) & SPLIT 256+32B->84V/0B (2.22x), qsa_decode_attn LANECELL 116-123->67-70V (Occ 2->3, 1.57x), fused_gr Occ 2->3 & 0B spill + NT weight loads, router_top10 zero-LDS DPP+ballot+s_ff1 (48->32V, 0B LDS, Occ 4->8, 2.02x), iq_kernels Mode 8 83->63V/0B (Occ 4) & Mode 7 68->64V/0B (Occ 4), native_mmvq Q5_K 4-to-1 vh+mul24 & Q4_K T=3 Occ 4 & multi_kernel 19/19 spillers->0B; E2E 40K prefill +8.18% (1,253.3 tok/s; DOT2_FAST=0 FP32-exact 1,205.9 tok/s), 32K c=1 +4.47%, 32K c=2 +6.26%",
+         "x99-p17-v1.0 (115/115 P16+P17 gfx906 kernels 0-spill, 448/448 frozen-cache top-5 KL=0.000000): surgical STRATA_HIP_GFX906 guards (L2_PF=0, MTP_SHARED_BRANCH=0), HC v2 + fused shared-expert GU+SwiGLU+Q8_1 + C3 combine, SDWA-free Q6_K single/pair (explicit fmaf order), gdn_conv_ab_fused (exact log1pf) + commit + rec, QSA swizzle+merge_v2+gate_q8_1, Wave64 0-barrier route_p17_w64 (1.67x-1.73x, 250/250 exact), --pcie-frac 0 no_pcie skip (240 dead launches/w), host pipe + AVX2 CPU experts (54/54 memcmp=0) + batch-2-safe P17PrefillAuxGuard; E2E symmetric A/B/A vs P14 (SH_STREAM=0): prefill +0.1%..+0.2%, solo decode +17.1%..+30.4% (-13.1%..-21.0% ms/w), c=2 batch +7.7%..+14.5%",
++        "x99-p18-v1.0 (20/20 P18 prefill H16 kernels 0-spill, 448/448 frozen-cache top-5 KL=0.000000): hardware thermal reset (PTM7950 + slot swap + 180W/180W + sddm masked, peak junction 97C->91C, delta 11C->3C), --spec-min-p 0.75 (Latin-square +3.8%..+4.4% at t=0.0/0.7, +12.8% at 46K), --layer-split 24 (eliminates 4.85s Stage-1 prefill starvation), and 6 bit-exact FP16-output no-widen prefill projections (HC_MIX_H16, GDN_Z_H16, PF_QKV_H16, PF_BO_H16, PF_SHEXP_H16, PF_LO_H16: saves ~1.28 TB HBM2/80K prompt); E2E symmetric A1/B/A2 vs P17: ctx32k prefill +4.49% (1,278.5 tok/s), ctx64k prefill +4.89% (1,392.2 tok/s), ctx64k decode +6.18% (98.0 tok/s), short_c2 +2.52% (117.8 tok/s)",
+     ],
+     "rocblas_tuning_sha256": tuning_hashes,
+     "hardware_guardrails": {
+diff --git a/x99-pack/scripts/strata-env.sh b/x99-pack/scripts/strata-env.sh
+index beaeb673e..36d658c24 100755
+--- a/x99-pack/scripts/strata-env.sh
++++ b/x99-pack/scripts/strata-env.sh
+@@ -84,6 +84,10 @@ start_engine() {
+   if [ "${P17_V1_EXACT:-1}" -gt 0 ]; then
+     P17_V1_ENV="STRATA_SH_STREAM=${P17_SH_STREAM:-0} STRATA_P17_ROUTER_TOPK=3 STRATA_P16=1 STRATA_P16_EXP_GU=1 STRATA_P16_EXP_DOWN=1 STRATA_P16_MMVQ=1 STRATA_MMVQ_Q8_GFX906=1 STRATA_QSA_ROWS=1 STRATA_TOPK_MB_GFX906=1 STRATA_SELECT_LONG=1 STRATA_SELECT_LONG_AT=8192 STRATA_MULTI_BLOCK_ARGMAX=1 STRATA_ARGMAX_ROWS=1 STRATA_BF16_W64=0 STRATA_L2_PF=0 STRATA_MTP_SHARED_BRANCH=0 STRATA_NORM_ROPE=1 STRATA_VERIFY_QDEDUP=1 STRATA_AUX_CPUS=auto STRATA_CPU_IQ_ALL_EXACT1=1 STRATA_ROW_PF=2048 STRATA_P17_HOST_PIPE=1 STRATA_P17_CPU_AVX2=1 STRATA_P17_SHEXP=1 STRATA_P17_COMBINE=1 STRATA_P17_HC=1 STRATA_P17_Q6K=1 STRATA_P17_GDN=1 STRATA_P17_QSA_ATTN=1 STRATA_P17_SKIP_NOPCIE=1"
+   fi
++  local P18_V1_ENV=""
++  if [ "${P18_V1_EXACT:-1}" -gt 0 ]; then
++    P18_V1_ENV="STRATA_HC_MIX_H16=1 STRATA_GDN_Z_H16=1 STRATA_PF_QKV_H16=1 STRATA_PF_BO_H16=1 STRATA_PF_SHEXP_H16=1 STRATA_PF_LO_H16=1"
++  fi
+   local P12_PAR2_ENV=""
+   local SCHED_ENV=""
+ 
+@@ -230,9 +234,9 @@ ${PAR_JSON:+$PAR_JSON
+ }
+ JSON
+ 
+-  local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P13_R2_EXACT_ENV $P12_PAR2_ENV $SCHED_ENV $P17_V1_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
++  local LAUNCH="cd $SERVE_DIR && STRATA_ROCBLAS_TUNING=/data/tuning STRATA_HIP_PROMPT_F16=1 STRATA_GDN_HEAD=1 STRATA_GDN_PP=2 STRATA_GDN_CONVL2=1 STRATA_GDN_NOY=1 STRATA_QSA_DOT2=1 STRATA_MTP_PREFILL_SYNC=1 STRATA_STAGE_TRIM=1 STRATA_ARENA_MMAP=0 STRATA_ROUTE_TAIL_SKIP=$ROUTE_TAIL_SKIP STRATA_PREFILL_RING=$PREFILL_RING STRATA_PREFILL_PIPE=$PREFILL_PIPE $A1_DECODE_ENV $GB_B5_ENV $P12_PREFILL_ENV $P12_STRETCH_ENV $P13_R2_EXACT_ENV $P12_PAR2_ENV $SCHED_ENV $P17_V1_ENV $P18_V1_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve.log 2>&1"
+ 
+-  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST}, p13_exact=${P13_R2_EXACT:-1}, p17=${P17_V1_EXACT:-1}, sh=${P17_SH_STREAM:-0})"
++  echo "starting release=$(readlink -f "$CUR_HOST") profile=$PROFILE_NAME (parallel=$PARALLEL, cache=${CONV_CACHE_MIB}MiB, min_free=${CONV_CACHE_MIN_FREE_MIB}MiB, spill_ttl=${CONV_SPILL_TTL_S:-0}s, piece=${PIPED_READ_PIECE}, yod=${PIPED_READ_YIELD_ON_DEMAND:-0}, dec_cap=${PIPED_DECODE_MAX_MS:-0}ms, pmtp=${PIPED_MTP:-1}, hpipe=${HANDOFF_PIPE:-0}, sread=${SLOT_READ:-0}, kvcr=${KV_COPY_RESIDENT:-0}, spill=${CONV_SPILL_MIB}MiB@${CONV_CACHE_LONG_TOK}, short_first=${ADMIT_SHORT_FIRST}, p13_exact=${P13_R2_EXACT:-1}, p17=${P17_V1_EXACT:-1}, p18=${P18_V1_EXACT:-1}, sh=${P17_SH_STREAM:-0})"
    for _ in 1 2 3; do
      docker exec -d "$C" bash -c "$LAUNCH"
      local raced=""
