@@ -67,7 +67,7 @@ while [ $# -gt 0 ]; do
       ;;
     --all)
       echo "ERROR: --all is disabled because --host requires sudo + GRUB reboot, while --container and --build must run as a regular user (without sudo) before downloading models and running sudo --services." >&2
-      echo "Run phased steps in order: --preflight -> sudo --host (+ reboot) -> --container -> --build --route <qwen4-35b|qfn|both> -> download models -> sudo MONITOR_BIND=<IP> --services" >&2
+      echo "Run phased steps in order: --preflight -> sudo --host (+ reboot) -> --container -> --build --route <qwen4-35b|qfn|both> -> download/pack models (docs/qfn/01 or docs/qwen4-35b/01) -> sudo MONITOR_BIND=<IP> --services" >&2
       exit 2
       ;;
     --dry-run) DRY_RUN=1 ;;
@@ -147,7 +147,7 @@ build_route_q4lite() {
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
     bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" \
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" BUILD_VISION="$BUILD_VISION" \
     bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 

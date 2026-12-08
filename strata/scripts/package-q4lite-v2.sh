@@ -8,21 +8,32 @@ REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
 VERSION="${VERSION:-x99-p18-q4lite-v2.0}"
+BUILD_VISION="${BUILD_VISION:-1}"
 REL_DIR="$DATA_DIR/releases/$VERSION"
 
-for b in strata-x99-q4lite strata-vision-x99-hip; do
-  if [ ! -x "$OUT_DIR/bin/$b" ]; then
-    echo "ERROR: missing built binary $OUT_DIR/bin/$b (run build-q4lite-v2.sh first)" >&2
-    exit 1
-  fi
-done
+if [ ! -x "$OUT_DIR/bin/strata-x99-q4lite" ]; then
+  echo "ERROR: missing built binary $OUT_DIR/bin/strata-x99-q4lite (run build-q4lite-v2.sh first)" >&2
+  exit 1
+fi
+VISION_SRC=""
+if [ -x "$OUT_DIR/bin/strata-vision-x99-hip" ]; then
+  VISION_SRC="$OUT_DIR/bin/strata-vision-x99-hip"
+elif [ "$BUILD_VISION" = "1" ]; then
+  echo "ERROR: missing built binary $OUT_DIR/bin/strata-vision-x99-hip (run build-q4lite-v2.sh first)" >&2
+  exit 1
+elif [ -x "$DATA_DIR/releases/x99-p18-v1.0/bin/strata-vision-x99-hip" ]; then
+  VISION_SRC="$DATA_DIR/releases/x99-p18-v1.0/bin/strata-vision-x99-hip"
+  echo "Notice: BUILD_VISION=0; reusing existing $VISION_SRC"
+fi
 
 TMP_REL="$DATA_DIR/releases/.${VERSION}.staging.$$"
 rm -rf "$TMP_REL"
 mkdir -p "$TMP_REL/bin" "$TMP_REL/serve" "$TMP_REL/profiles" "$TMP_REL/scripts" "$DATA_DIR/tuning"
 
 cp -p "$OUT_DIR/bin/strata-x99-q4lite" "$TMP_REL/bin/"
-cp -p "$OUT_DIR/bin/strata-vision-x99-hip" "$TMP_REL/bin/"
+if [ -n "$VISION_SRC" ]; then
+  cp -p "$VISION_SRC" "$TMP_REL/bin/strata-vision-x99-hip"
+fi
 chmod 755 "$TMP_REL/bin/"*
 
 python3 - "$REPO_DIR/terminal" "$TMP_REL/serve" <<'PY'
@@ -45,7 +56,6 @@ cp -p "$BUNDLE_STRATA/scripts/switch_newapi_model.py" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_v2_prod.py" "$TMP_REL/scripts/"
 chmod 755 "$TMP_REL/scripts/strata-q4lite.sh"
 
-# Install 35B rocBLAS tuning table alongside (never overwrites QFN gfx906-rocblas-*.txt)
 cp -p "$BUNDLE_STRATA/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt" "$DATA_DIR/tuning/"
 
 (

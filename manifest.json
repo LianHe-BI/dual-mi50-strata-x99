@@ -16,7 +16,8 @@
       ],
       "default_profile": "tier-d-par2",
       "context": "2x256K",
-      "vision": "GPU (956 MiB VRAM)",
+      "vision": "GPU (~956 MiB VRAM)",
+      "conversation_cache": "4 GiB RAM + 48 GiB O_DIRECT SSD (/data/conversation-spill)",
       "docs": [
         "docs/qfn/01-部署手册.md",
         "docs/qfn/02-优化与实测基准线.md"
@@ -26,13 +27,14 @@
       "release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
       "patch": "strata/patches/x99-p18-q4lite-v2.0.patch",
+      "prep_tools": "strata/tools/qwen4/",
       "profiles": [
         "strata/profiles/q4lite-par4-512k.env"
       ],
       "default_profile": "q4lite-par4-512k",
       "context": "4x512K (native 1M RoPE)",
       "vision": "AVX2 CPU 28 threads (0 MiB VRAM)",
-      "conversation_cache": "6 GiB RAM + 32 GiB SSD spill (format v2, 2 stages)",
+      "conversation_cache": "6 GiB RAM + 32 GiB SSD spill (/data/conversation-spill-q4lite, format v2, 2 stages)",
       "hotfixes": [
         "#871 pipelined verify ar_off_/exec_nr_ sync"
       ],
