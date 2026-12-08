@@ -5,7 +5,7 @@ x99-monitor: Zero-interference read-only observability server for x99 dual-MI50 
 - Reads New API SQLite (one-api.db) strictly in read-only URI mode with column allowlists (ZERO secrets)
 - Reads AMD MI50 GPU & host metrics directly from Linux sysfs /proc (ZERO GPU overhead)
 - Reads Tailscale peer mesh status (read-only CLI, no keys)
-- Binds strictly to Tailscale IP (default 127.0.0.1:8090 or configured Tailscale/LAN IP), never 0.0.0.0
+- Binds strictly to MONITOR_BIND (default 127.0.0.1:8090; set Tailscale IP via env), never 0.0.0.0
 """
 
 from collections import OrderedDict, deque
@@ -435,6 +435,7 @@ class TelemetryCollector:
         self._newapi_cache = {}
         self._last_ts_poll = 0.0
         self._ts_cache = {"online": False, "self": None, "peers": [], "error": None}
+        self._pp_anchor = {}
         self._index_bytes = b""
         self._index_gz = b""
         self._index_mtime = 0.0
@@ -610,23 +611,9 @@ class TelemetryCollector:
                             cpu_fan_pwm_pct = round(pv / 255.0 * 100.0)
                             break
 
-        cpu_model = ""
-        try:
-            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="replace") as cf:
-                for line in cf:
-                    if line.startswith("model name"):
-                        cpu_model = line.split(":", 1)[1].strip()
-                        break
-        except Exception:
-            cpu_model = ""
-        if cpu_model:
-            cpu_model = f"{cpu_model} ({os.cpu_count() or '?'}T)"
-        else:
-            cpu_model = f"x86_64 CPU ({os.cpu_count() or '?'}T)"
-
         return {
             "hostname": socket.gethostname(),
-            "cpu_model": cpu_model,
+            "cpu_model": "Xeon E5-2698B v3 (16C/32T)",
             "cpu_pct": cpu_pct,
             "cpu_temp_pkg_c": cpu_temp_pkg_c,
             "cpu_temp_core_max_c": cpu_temp_core_max_c,
@@ -647,32 +634,22 @@ class TelemetryCollector:
 
     def _collect_gpus(self):
         gpus = []
-        # Default x99 mapping: GPU_A=1 (CUDA0: Layers 0-22 + Vision), GPU_B=0 (CUDA1: Layers 23-47 + MTP)
         roles = {
-            "card1": "CUDA0 · Layers 0–22 + Vision",
-            "card0": "CUDA1 · Layers 23–47 + MTP",
+            "card0": "Stage 0 · Layers 0–22",
+            "card1": "Stage 1 · Layers 23–47 + Main",
         }
-        drm_cards = sorted(
-            os.path.basename(p)
-            for p in glob.glob("/sys/class/drm/card[0-9]*")
-            if os.path.basename(p)[4:].isdigit()
-        )
-        for card in drm_cards:
+        for idx, card in enumerate(["card0", "card1"]):
             dev = f"/sys/class/drm/{card}/device"
             if not os.path.isdir(dev):
                 continue
-            hw_dirs = sorted(glob.glob(os.path.join(dev, "hwmon/hwmon*")))
-            hw = hw_dirs[0] if hw_dirs else ""
-            # Skip non-compute display/BMC adapters (e.g. AST2500) without VRAM + power cap telemetry
-            if not hw or not os.path.isfile(os.path.join(dev, "mem_info_vram_total")) or not os.path.isfile(os.path.join(hw, "power1_cap")):
-                continue
-            idx = len(gpus)
             busy = _read_int(os.path.join(dev, "gpu_busy_percent"))
             vram_used = _read_int(os.path.join(dev, "mem_info_vram_used")) or 0
             vram_total = _read_int(os.path.join(dev, "mem_info_vram_total")) or 0
             vram_used_mib = round(vram_used / 1048576.0, 0)
             vram_total_mib = round(vram_total / 1048576.0, 0)
             vram_pct = round((vram_used / vram_total) * 100.0, 1) if vram_total > 0 else 0.0
+            hw_dirs = sorted(glob.glob(os.path.join(dev, "hwmon/hwmon*")))
+            hw = hw_dirs[0] if hw_dirs else ""
 
             def mdeg(name):
                 v = _read_int(os.path.join(hw, name)) if hw else None
@@ -750,9 +727,13 @@ class TelemetryCollector:
         avg_prefill_tps = round(max(0, in_tok - reused_tok) / (prompt_ms / 1000.0), 1) if prompt_ms > 0 else 0.0
         draft_accept_pct = round((d_acc / d_off) * 100.0, 1) if d_off > 0 else 0.0
 
-        # Average expert hit rate across recent requests
+        # Average expert hit rate across recent requests; 100% VRAM-resident zero-doorbell graphs skip host hit counters
         hit_vals = [float(r["hit_rate"]) for r in reqs if r.get("hit_rate") is not None]
         avg_hit_pct = round(sum(hit_vals) / len(hit_vals) * 100.0, 1) if hit_vals else 0.0
+        _exp_slots = int(eng.get("expert_slots") or 0)
+        _exp_total = int(eng.get("experts") or 0)
+        if avg_hit_pct == 0.0 and _exp_slots > 0 and _exp_total > 0 and _exp_slots >= _exp_total:
+            avg_hit_pct = 100.0
 
         clean_reqs = []
         for r in reqs[:40]:
@@ -1506,8 +1487,46 @@ class TelemetryCollector:
         power = _machine_power(gpus)
         ENERGY_METER.update(power)
         strata = self._collect_strata()
+        eng_model = ((strata.get("engine") or {}).get("model") or "").lower()
+        if "qwen4-35b" in eng_model or "q4lite" in eng_model:
+            dyn_roles = {"card0": "Stage 0 · Layers 0–20 (5,376 Exp)", "card1": "Stage 1 · Layers 21–39 + 1207 MTP"}
+        else:
+            dyn_roles = {"card0": "Stage 0 · Layers 0–22", "card1": "Stage 1 · Layers 23–47 + Main"}
+        for g in gpus:
+            if g.get("card") in dyn_roles:
+                g["role"] = dyn_roles[g["card"]]
         tap = self._collect_tap()
         live_queue = self._build_live_queue(strata, tap, now)
+        # Smooth intra-chunk prefill progress between 5120-token PP updates at 0.5s polling
+        now_m = time.monotonic()
+        active_pp_keys = set()
+        hist_ok = [row for row in (strata.get("requests") or []) if row.get("finish") in ("stop", "length")]
+        avg_pf_fallback = float((strata.get("totals") or {}).get("avg_prefill_tok_s") or 2200.0)
+        for it in (live_queue.get("items") or []):
+            if it.get("kind") != "running" or it.get("state") not in ("reading", "prefill"):
+                continue
+            ptot = int(it.get("prompt_total") or it.get("prompt_tokens") or 0)
+            if ptot <= 0:
+                continue
+            key = f"{it.get('lane')}:{it.get('request_id') or ptot}"
+            active_pp_keys.add(key)
+            raw_read = int(it.get("prompt_read") or 0)
+            prev = self._pp_anchor.get(key)
+            if prev is None or raw_read != prev[0]:
+                self._pp_anchor[key] = (raw_read, now_m)
+                est_read = raw_read
+            else:
+                dt = max(0.0, now_m - prev[1])
+                rate = float(it.get("prefill_tok_s") or avg_pf_fallback or 2200.0)
+                est_read = min(ptot - 1, raw_read + min(5120, int(dt * rate)))
+            if est_read > raw_read:
+                it["prompt_read"] = est_read
+                it["progress"] = _task_progress(it, hist_ok)
+                if it.get("progress"):
+                    it["progress"]["estimated"] = True
+        for stale_k in list(self._pp_anchor.keys()):
+            if stale_k not in active_pp_keys:
+                self._pp_anchor.pop(stale_k, None)
         sample_mono = time.monotonic()
         if (sample_interval >= POLL_INTERVAL or self._last_newapi_poll is None
                 or sample_mono - self._last_newapi_poll >= POLL_INTERVAL):
@@ -1517,9 +1536,11 @@ class TelemetryCollector:
 
         live_obj = strata.get("live") or {}
         live_tok_s = max(float(live_obj.get("tok_s") or 0.0), float(live_queue.get("agg_live_tok_s") or 0.0))
-        live_prefill_s = float(live_obj.get("prefill_tok_s_mean") or 0.0)
-        if live_obj.get("state") == "idle" and live_queue.get("running_count", 0) == 0:
-            live_prefill_s = 0.0
+        any_reading = (live_obj.get("state") in ("reading", "prefill")) or any(
+            it.get("kind") == "running" and it.get("state") in ("reading", "prefill")
+            for it in (live_queue.get("items") or [])
+        )
+        live_prefill_s = float(live_obj.get("prefill_tok_s_mean") or 0.0) if any_reading else 0.0
 
         point = {
             "t": round(now, 3),

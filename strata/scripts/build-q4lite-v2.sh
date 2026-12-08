@@ -12,6 +12,8 @@ ENGINE_BUILD_SUBDIR="${ENGINE_BUILD_SUBDIR:-build-q4lite-v2}"
 VISION_BUILD_SUBDIR="${VISION_BUILD_SUBDIR:-build-vision-906}"
 JOBS="${JOBS:-6}"
 CLEAN_BUILD="${CLEAN_BUILD:-1}"
+BUILD_VISION="${BUILD_VISION:-1}"
+BUILD_TESTS="${BUILD_TESTS:-1}"
 
 mkdir -p "$OUT_DIR/bin"
 
@@ -27,6 +29,8 @@ docker run --rm --name "strata-build-q4lite-v2-$$" \
   -e "ENGINE_BUILD_SUBDIR=$ENGINE_BUILD_SUBDIR" \
   -e "VISION_BUILD_SUBDIR=$VISION_BUILD_SUBDIR" \
   -e "CLEAN_BUILD=$CLEAN_BUILD" \
+  -e "BUILD_VISION=$BUILD_VISION" \
+  -e "BUILD_TESTS=$BUILD_TESTS" \
   -e "HOST_UID=$(id -u)" \
   -e "HOST_GID=$(id -g)" \
   "$ROCM_IMAGE" \
@@ -45,22 +49,30 @@ docker run --rm --name "strata-build-q4lite-v2-$$" \
       -DCMAKE_BUILD_TYPE=Release \
       -DSTRATA_HIP_GFX906=ON \
       -DCMAKE_HIP_ARCHITECTURES="$HIP_ARCH" \
-      -DSTRATA_BUILD_TESTS=ON \
+      -DSTRATA_BUILD_TESTS="$( [ "$BUILD_TESTS" = "1" ] && echo ON || echo OFF )" \
       -DSTRATA_BUILD_CONVERSATION_TESTS=OFF \
       -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
       -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
       -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++
-    cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata native_expert_bench -j "$JOBS"
+    if [ "$BUILD_TESTS" = "1" ]; then
+      cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata native_expert_bench -j "$JOBS"
+    else
+      cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata -j "$JOBS"
+    fi
 
-    echo "--- [2/3] Configure & build Strata Vision (own-tower AVX2 CPU + HIP binary, -j $JOBS) ---"
-    cmake -S /work/terminal/tools/vision -B "/work/$VISION_BUILD_SUBDIR" -G Ninja \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DSTRATA_VISION_HIP=ON \
-      -DSTRATA_VISION_HIP_ARCHS=gfx906 \
-      -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
-      -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
-      -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++
-    cmake --build "/work/$VISION_BUILD_SUBDIR" --target strata-vision -j "$JOBS"
+    if [ "$BUILD_VISION" = "1" ]; then
+      echo "--- [2/3] Configure & build Strata Vision (own-tower AVX2 CPU + HIP binary, -j $JOBS) ---"
+      cmake -S /work/terminal/tools/vision -B "/work/$VISION_BUILD_SUBDIR" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DSTRATA_VISION_HIP=ON \
+        -DSTRATA_VISION_HIP_ARCHS=gfx906 \
+        -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
+        -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
+        -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++
+      cmake --build "/work/$VISION_BUILD_SUBDIR" --target strata-vision -j "$JOBS"
+    else
+      echo "--- [2/3] Skipping Strata Vision (BUILD_VISION=0) ---"
+    fi
 
     echo "--- [3/3] Stage binaries ---"
     find_bin() {
@@ -71,14 +83,17 @@ docker run --rm --name "strata-build-q4lite-v2-$$" \
       return 1
     }
     STRATA_BIN=$(find_bin "/work/$ENGINE_BUILD_SUBDIR/strata" "/work/$ENGINE_BUILD_SUBDIR/bin/strata")
-    VISION_BIN=$(find_bin \
-      "/work/$VISION_BUILD_SUBDIR/bin/strata-vision-hip" \
-      "/work/$VISION_BUILD_SUBDIR/strata-vision-hip" \
-      "/work/$VISION_BUILD_SUBDIR/bin/strata-vision" \
-      "/work/$VISION_BUILD_SUBDIR/strata-vision")
     cp -f "$STRATA_BIN" /out/bin/strata-x99-q4lite
-    cp -f "$VISION_BIN" /out/bin/strata-vision-x99-hip
-    chmod 755 /out/bin/strata-x99-q4lite /out/bin/strata-vision-x99-hip
+    chmod 755 /out/bin/strata-x99-q4lite
+    if [ "$BUILD_VISION" = "1" ]; then
+      VISION_BIN=$(find_bin \
+        "/work/$VISION_BUILD_SUBDIR/bin/strata-vision-hip" \
+        "/work/$VISION_BUILD_SUBDIR/strata-vision-hip" \
+        "/work/$VISION_BUILD_SUBDIR/bin/strata-vision" \
+        "/work/$VISION_BUILD_SUBDIR/strata-vision")
+      cp -f "$VISION_BIN" /out/bin/strata-vision-x99-hip
+      chmod 755 /out/bin/strata-vision-x99-hip
+    fi
     ls -lh /out/bin/
     chown -R "${HOST_UID}:${HOST_GID}" /out 2>/dev/null || true
     if [ "$CLEAN_BUILD" = "1" ]; then

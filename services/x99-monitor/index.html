@@ -1538,18 +1538,25 @@ function renderChart(data) {
       return `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
     };
 
-    const topSvg = buildLineSvg(156, 0, 100, [0, 25, 50, 75, 100], "", [
-      { key: "tps", color: "#34d399", w: 2.2, area: true, get: (p) => p.live_tok_s },
+    const decVals = hist.map((p) => Number(p.live_tok_s || 0));
+    const decPeak = Math.max(0, ...decVals);
+    const decMax = Math.max(150, Math.ceil((decPeak * 1.2) / 50) * 50);
+    const decTicks = [0, Math.round(decMax * 0.25), Math.round(decMax * 0.5), Math.round(decMax * 0.75), decMax];
+    const decSvg = buildLineSvg(116, 0, decMax, decTicks, "", [
+      { key: "tps", color: "#34d399", w: 2.2, area: true, get: (p) => Number(p.live_tok_s || 0) },
+    ], "gDecArea", "#34d399");
+
+    const utilSvg = buildLineSvg(104, 0, 100, [0, 25, 50, 75, 100], "%", [
       { key: "g0b", color: "#60a5fa", w: 1.7, get: (p) => p.g0_busy },
       { key: "g1b", color: "#a78bfa", w: 1.7, get: (p) => p.g1_busy },
       { key: "cpu", color: "#ec4899", w: 1.8, dash: "4,3", get: (p) => p.cpu_pct },
-    ], "gDecArea", "#34d399");
+    ], "gUtilArea", "#60a5fa");
 
     const pfVals = hist.map((p) => Number(p.live_prefill_s || 0));
     const pfPeak = Math.max(0, ...pfVals);
     const pfMax = Math.max(400, Math.ceil((pfPeak * 1.2) / 200) * 200);
     const pfTicks = [0, Math.round(pfMax * 0.25), Math.round(pfMax * 0.5), Math.round(pfMax * 0.75), pfMax];
-    const botSvg = buildLineSvg(124, 0, pfMax, pfTicks, "", [
+    const botSvg = buildLineSvg(110, 0, pfMax, pfTicks, "", [
       { key: "pf", color: "#38bdf8", w: 2.0, area: true, dots: true, get: (p) => Number(p.live_prefill_s || 0) },
     ], "gPfArea", "#38bdf8");
 
@@ -1558,10 +1565,14 @@ function renderChart(data) {
 
     const avgPf = data.strata?.totals?.avg_prefill_tok_s || 0;
     box.innerHTML = `
-      <div class="sub-hd"><span>计算占用 (%) &amp; 实时 Decode (tok/s)</span><span>${hist.length} 采样 · 点击图例可开关</span></div>
-      ${topSvg}
+      <div class="sub-hd"><span>实时 Decode 吞吐 (tok/s · 动态纵轴)</span><span>${hist.length} 采样 · 峰值 ${decPeak.toFixed(1)} t/s</span></div>
+      ${decSvg}
+      <div class="chart-legend" style="margin-bottom:8px">
+        ${pill("tps", "#34d399", "Decode 实时", `${last.live_tok_s ?? 0} t/s`)}
+      </div>
+      <div class="sub-hd" style="padding-top:8px;border-top:1px solid var(--divider)"><span>GPU / CPU 计算占用 (%)</span><span>点击图例可开关</span></div>
+      ${utilSvg}
       <div class="chart-legend">
-        ${pill("tps", "#34d399", "Decode", `${last.live_tok_s ?? 0} t/s`)}
         ${pill("g0b", "#60a5fa", "GPU0", `${last.g0_busy ?? 0}%`)}
         ${pill("g1b", "#a78bfa", "GPU1", `${last.g1_busy ?? 0}%`)}
         ${pill("cpu", "#ec4899", "CPU", `${last.cpu_pct ?? 0}%`)}
@@ -2030,6 +2041,8 @@ function renderGpus(gpus) {
   gpus.forEach((g, i) => {
     const box = stack.children[i];
     if (!box) return;
+    const roleEl = box.querySelector(".gpu-role");
+    if (roleEl && roleEl.textContent !== (g.role || "")) roleEl.textContent = g.role || "";
     const bar = box.querySelector("[data-bar]");
     const busyGrad = g.busy_pct > 75
       ? "linear-gradient(90deg,var(--accent),var(--cyan))"
@@ -2130,7 +2143,7 @@ function render(data) {
   $("dock-state").textContent = !strata.online
     ? "Strata 离线"
     : isBusy
-      ? `${runCnt > 1 ? `双路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
+      ? `${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
       : `空闲 · 更新于 ${fmtShortTime(data.ts)}`;
 
   $("dock-svcs").innerHTML = `
@@ -2149,16 +2162,17 @@ function render(data) {
       ? `运行 ${runCnt}/${lq.parallel} 槽 · 排队 ${qCnt}`
       : `推理中 · 排队 ${qCnt}`;
   } else {
-    chip.className = "tile-chip ok"; chip.textContent = (lq.parallel || 1) > 1 ? `双并发就绪` : "运行正常";
+    chip.className = "tile-chip ok"; chip.textContent = (lq.parallel || 1) > 1 ? `${lq.parallel} 并发就绪` : "运行正常";
   }
 
   setHeroTps(isBusy && liveAggTps ? liveAggTps : (tot.avg_decode_tok_s || 0));
   $("hero-sub").textContent = isBusy
-    ? `${runCnt > 1 ? "当前双路聚合实时速度" : "当前实时速度"} · Prefill 均值 ${tot.avg_prefill_tok_s || 0} tok/s`
+    ? `${runCnt > 1 ? `当前 ${runCnt} 路聚合实时速度` : "当前实时速度"} · Prefill 均值 ${tot.avg_prefill_tok_s || 0} tok/s`
     : `本轮引擎均值（${tot.requests || 0} 次请求 · Prefill ${tot.avg_prefill_tok_s || 0} tok/s）`;
 
   const lb = $("live-box");
-  const activeTask = (lq.items || []).find((item) => item.kind === "running");
+  const runItems = (lq.items || []).filter((item) => item.kind === "running");
+  const activeTask = runItems.find((item) => item.state === "reading" || item.state === "prefill") || runItems.slice().sort((a, b) => Number(b.cur_tok_s || b.avg_tok_s || 0) - Number(a.cur_tok_s || a.avg_tok_s || 0))[0];
   const parSlots = lq.parallel || 2;
   if (isBusy && activeTask) {
     lb.classList.add("active");

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe New API Channel #1 switcher (with automatic SQLite backup & rollback) for x99-ts.
+"""Safe New API Channel #1 switcher (with automatic SQLite backup & rollback) for dual-MI50 X99 hosts.
 Usage:
   python3 switch_newapi_model.py --status
   python3 switch_newapi_model.py --to-35b

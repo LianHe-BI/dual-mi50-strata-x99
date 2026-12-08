@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P18 Qwen4-35B-A3B (x99-p18-q4lite-v2.0) inference server.
-# Supports dry-run and independent phases so every step stays auditable.
+# Unified dual-route phased installer for Ubuntu 24.04 dual-MI50 (gfx906) Strata servers.
+# Supports selecting Route A (QFN 80B IQ3_S), Route B (Qwen4-35B-A3B UD-Q4_K_XL), or both side-by-side.
 #
 # Usage:
 #   bash ./install-fresh-ubuntu.sh --preflight
 #   sudo bash ./install-fresh-ubuntu.sh --host [--dry-run]
-#   bash ./install-fresh-ubuntu.sh --container [--dry-run]     # run as regular user (not sudo)
-#   bash ./install-fresh-ubuntu.sh --build [--dry-run]         # run as regular user (not sudo)
+#   bash ./install-fresh-ubuntu.sh --container [--dry-run]
+#   bash ./install-fresh-ubuntu.sh --build --route qwen4-35b|qfn|both [--dry-run]
 #   sudo MONITOR_BIND=<Tailscale_or_LAN_IP> bash ./install-fresh-ubuntu.sh --services [--dry-run]
 set -euo pipefail
 
@@ -16,12 +16,16 @@ SVC_GROUP="${SVC_GROUP:-$(id -gn "$SVC_USER" 2>/dev/null || echo "$SVC_USER")}"
 SVC_HOME="${SVC_HOME:-$(eval echo "~$SVC_USER")}"
 DATA_DIR="${DATA_DIR:-$SVC_HOME/strata-data}"
 STRATA_DIR="${STRATA_DIR:-$SVC_HOME/strata}"
-REPO_DIR="${REPO_DIR:-$SVC_HOME/strata-0218-q4lite}"
+REPO_DIR_QFN="${REPO_DIR_QFN:-$SVC_HOME/strata-0218}"
+REPO_DIR_Q4LITE="${REPO_DIR_Q4LITE:-$SVC_HOME/strata-0218-q4lite}"
 BUILD_TOOLS="${BUILD_TOOLS:-$SVC_HOME/strata-build-tools}"
 REPO_URL="${REPO_URL:-https://github.com/Niko1221/Strata.git}"
 MONITOR_BIND="${MONITOR_BIND:-127.0.0.1}"
 HIP_ARCH="${HIP_ARCH:-gfx906:sramecc+:xnack-}"
 JOBS="${JOBS:-6}"
+ROUTE="${ROUTE:-qwen4-35b}"
+BUILD_VISION="${BUILD_VISION:-1}"
+BUILD_TESTS="${BUILD_TESTS:-1}"
 DRY_RUN=0
 
 DO_PREFLIGHT=0
@@ -30,31 +34,56 @@ DO_CONTAINER=0
 DO_BUILD=0
 DO_SERVICES=0
 
+usage() {
+  cat >&2 <<EOF
+Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
+
+Routes for --build:
+  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.0, Qwen4-35B-A3B UD-Q4_K_XL, default)
+  qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next 80B IQ3_S)
+  both       Build & package both isolated releases side-by-side for one-command switching
+EOF
+}
+
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--dry-run]" >&2
+  usage
   exit 2
 fi
 
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --preflight) DO_PREFLIGHT=1 ;;
     --host) DO_HOST=1 ;;
     --container) DO_CONTAINER=1 ;;
     --build) DO_BUILD=1 ;;
     --services) DO_SERVICES=1 ;;
+    --route)
+      shift
+      [ $# -gt 0 ] || { echo "ERROR: --route requires a value (qwen4-35b|qfn|both)" >&2; exit 2; }
+      ROUTE="$1"
+      ;;
+    --route=*)
+      ROUTE="${1#*=}"
+      ;;
     --all)
       echo "ERROR: --all is disabled because --host requires sudo + GRUB reboot, while --container and --build must run as a regular user (without sudo) before downloading models and running sudo --services." >&2
-      echo "Run phased steps in order: --preflight -> sudo --host (+ reboot) -> --container -> --build -> download models (docs/01 §6) -> sudo MONITOR_BIND=<IP> --services" >&2
+      echo "Run phased steps in order: --preflight -> sudo --host (+ reboot) -> --container -> --build --route <qwen4-35b|qfn|both> -> download models -> sudo MONITOR_BIND=<IP> --services" >&2
       exit 2
       ;;
     --dry-run) DRY_RUN=1 ;;
     -h|--help)
-      echo "Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--dry-run]"
+      usage
       exit 0
       ;;
-    *) echo "Unknown argument: $arg" >&2; exit 2 ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+
+case "$ROUTE" in
+  qwen4-35b|qfn|both) ;;
+  *) echo "ERROR: invalid --route '$ROUTE' (expected qwen4-35b, qfn, or both)" >&2; exit 2 ;;
+esac
 
 run_cmd() {
   if [ "$DRY_RUN" = "1" ]; then
@@ -76,6 +105,50 @@ render_tmpl() {
     -e "s|__SVC_HOME__|$SVC_HOME|g" \
     -e "s|__MONITOR_BIND__|$MONITOR_BIND|g" \
     "$src" > "$dst"
+}
+
+ensure_build_tools() {
+  if [ ! -x "$BUILD_TOOLS/bin/ninja" ]; then
+    HOST_PY="/usr/bin/python3"
+    [ -x "$HOST_PY" ] || HOST_PY="python3"
+    run_cmd "$HOST_PY" -m venv "$BUILD_TOOLS"
+    run_cmd "$BUILD_TOOLS/bin/pip" install --upgrade cmake ninja
+  fi
+}
+
+build_route_qfn() {
+  echo "=== [Route A: QFN 80B] Checkout, patch, build & package x99-p18-v1.0 ==="
+  if [ ! -d "$REPO_DIR_QFN/.git" ]; then
+    run_cmd git clone "$REPO_URL" "$REPO_DIR_QFN"
+    run_cmd git -C "$REPO_DIR_QFN" checkout -b x99-p18-v1.0 6e38f588a
+    run_cmd git -C "$REPO_DIR_QFN" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p18-full-v1.0.patch"
+    run_cmd git -C "$REPO_DIR_QFN" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-v1.0 -m "x99 P18 Full v1.0"
+  else
+    echo "QFN repo already exists at $REPO_DIR_QFN; skipping clone/am."
+  fi
+  ensure_build_tools
+  run_cmd env REPO_DIR="$REPO_DIR_QFN" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" RUN_ASAN_TESTS="$BUILD_TESTS" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
+    bash "$BUNDLE_DIR/strata/scripts/build-x99-p12.sh"
+  run_cmd env REPO_DIR="$REPO_DIR_QFN" DATA_DIR="$DATA_DIR" VERSION="x99-p18-v1.0" HIP_ARCH="$HIP_ARCH" \
+    bash "$BUNDLE_DIR/strata/scripts/package-x99-p12.sh"
+}
+
+build_route_q4lite() {
+  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.0 ==="
+  if [ ! -d "$REPO_DIR_Q4LITE/.git" ]; then
+    run_cmd git clone "$REPO_URL" "$REPO_DIR_Q4LITE"
+    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.0 6e38f588a
+    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.0.patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -am "Apply x99-p18-q4lite-v2.0 patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.0 -m "x99 P18 Q4Lite v2.0"
+  else
+    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; skipping clone/apply."
+  fi
+  ensure_build_tools
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
+    bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" \
+    bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 
 if [ "$DO_PREFLIGHT" = "1" ]; then
@@ -104,7 +177,7 @@ if [ "$DO_PREFLIGHT" = "1" ]; then
   PREFLIGHT_FAIL=0
   for req_cmd in git zstd docker python3 curl openssl; do
     if ! command -v "$req_cmd" >/dev/null 2>&1; then
-      echo "ERROR: missing required command '$req_cmd' (install prerequisites from README / docs/01 §2.1 first)" >&2
+      echo "ERROR: missing required command '$req_cmd' (install prerequisites from docs/00-公共宿主机与网关底座.md first)" >&2
       PREFLIGHT_FAIL=1
     fi
   done
@@ -178,29 +251,22 @@ fi
 
 if [ "$DO_BUILD" = "1" ]; then
   if [ "$(id -u)" -eq 0 ] && [ "$SVC_USER" != "root" ] && [ "$DRY_RUN" != "1" ]; then
-    echo "ERROR: run --build as regular user '$SVC_USER' (without sudo) so $REPO_DIR and $DATA_DIR are not owned by root." >&2
+    echo "ERROR: run --build as regular user '$SVC_USER' (without sudo) so repos and $DATA_DIR are not owned by root." >&2
     exit 1
   fi
-  echo "=== [4/5] Source checkout, patch apply, build, and release package ==="
-  if [ ! -d "$REPO_DIR/.git" ]; then
-    run_cmd git clone "$REPO_URL" "$REPO_DIR"
-    run_cmd git -C "$REPO_DIR" checkout -b x99-p18-q4lite-v2.0 6e38f588a
-    run_cmd git -C "$REPO_DIR" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.0.patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost commit -am "Apply x99-p18-q4lite-v2.0 patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.0 -m "x99 P18 Q4Lite v2.0"
-  else
-    echo "Repo already exists at $REPO_DIR; skipping clone/apply."
-  fi
-  if [ ! -x "$BUILD_TOOLS/bin/ninja" ]; then
-    HOST_PY="/usr/bin/python3"
-    [ -x "$HOST_PY" ] || HOST_PY="python3"
-    run_cmd "$HOST_PY" -m venv "$BUILD_TOOLS"
-    run_cmd "$BUILD_TOOLS/bin/pip" install --upgrade cmake ninja
-  fi
-  run_cmd env REPO_DIR="$REPO_DIR" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
-    bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" \
-    bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
+  echo "=== [4/5] Source checkout, patch apply, build, and release package (route=$ROUTE) ==="
+  case "$ROUTE" in
+    qfn)
+      build_route_qfn
+      ;;
+    qwen4-35b)
+      build_route_q4lite
+      ;;
+    both)
+      build_route_qfn
+      build_route_q4lite
+      ;;
+  esac
 fi
 
 if [ "$DO_SERVICES" = "1" ]; then

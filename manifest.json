@@ -1,66 +1,49 @@
 {
-  "bundle_version": "dual-mi50-strata-repro-v2.0.0",
-  "branch": "qwen4-35b-a3b",
-  "created_at": "2026-12-08T19:38:36+08:00",
-  "target_platform": {
-    "os": "Ubuntu 24.04 LTS",
-    "gpu": "2x AMD Instinct MI50 / Radeon Pro VII 16GB HBM2 (Vega 20, gfx906, PCI ID 1002:66a1)",
-    "recommended_ram_gib": 64,
-    "recommended_free_disk_gib": 80,
-    "coexistence_with_qfn_free_disk_gib": 150
+  "bundle_version": "2.1.0",
+  "architecture": "unified-dual-route",
+  "upstream_strata_version": "v0.2.18",
+  "upstream_strata_commit": "6e38f588a",
+  "rocm_image": "mixa3607/rocm-gfx906:7.14-complete",
+  "gpu_target": "gfx906:sramecc+:xnack-",
+  "routes": {
+    "qfn": {
+      "release_id": "x99-p18-v1.0",
+      "model": "Qwen3.8-Flash-Next 80B IQ3_S",
+      "patch": "strata/patches/x99-p18-full-v1.0.patch",
+      "profiles": [
+        "strata/profiles/tier-d-par2.env",
+        "strata/profiles/tier-c-solo.env"
+      ],
+      "default_profile": "tier-d-par2",
+      "context": "2x256K",
+      "vision": "GPU (956 MiB VRAM)",
+      "docs": [
+        "docs/qfn/01-部署手册.md",
+        "docs/qfn/02-优化与实测基准线.md"
+      ]
+    },
+    "qwen4-35b": {
+      "release_id": "x99-p18-q4lite-v2.0",
+      "model": "Qwen4-35B-A3B UD-Q4_K_XL",
+      "patch": "strata/patches/x99-p18-q4lite-v2.0.patch",
+      "profiles": [
+        "strata/profiles/q4lite-par4-512k.env"
+      ],
+      "default_profile": "q4lite-par4-512k",
+      "context": "4x512K (native 1M RoPE)",
+      "vision": "AVX2 CPU 28 threads (0 MiB VRAM)",
+      "conversation_cache": "6 GiB RAM + 32 GiB SSD spill (format v2, 2 stages)",
+      "hotfixes": [
+        "#871 pipelined verify ar_off_/exec_nr_ sync"
+      ],
+      "docs": [
+        "docs/qwen4-35b/01-部署手册.md",
+        "docs/qwen4-35b/02-优化与实测基准线.md"
+      ]
+    }
   },
-  "upstream_pinned": {
-    "strata_upstream_repo": "https://github.com/Niko1221/Strata",
-    "strata_base_tag": "v0.2.18",
-    "strata_base_commit": "6e38f588a",
-    "strata_release_tag": "x99-p18-q4lite-v2.0",
-    "strata_engine_hip_arch": "gfx906:sramecc+:xnack-",
-    "strata_vision_hip_arch": "gfx906",
-    "rocm_docker_image": "mixa3607/rocm-gfx906:7.14-complete",
-    "rocm_docker_digest": "mixa3607/rocm-gfx906@sha256:622c025824d465faa0f5e59eea4f723845032011df273c3b11e25031965fc428",
-    "new_api_version": "v1.0.0-rc.51",
-    "new_api_linux_amd64_sha256": "a42f4559790021ffec8a609182cf142b430f822cf420270105422c800c519157"
-  },
-  "external_models_required": [
-    "models/qwen4-35b-a3b/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf (~23 GiB, 40-layer trunk from unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_XL)",
-    "models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf (~11 GiB, PLE shard)",
-    "models/qwen4-35b-a3b/pack-trunk40/ (packed metadata + dense.bin + tokenizer, without experts.bin)",
-    "models/qwen4-35b-a3b/mtp-rt-1207/ (packed from official 2026-12-07 mtp-Qwen4-35B-A3B-Q8_0.gguf, SHA-256 09ee7bbed8eb6e8108c4d5eadbfb34f24e899a74ebae65a6675e7b0d660d7cf6)",
-    "models/qwen4-35b-a3b/mmproj-BF16.gguf (~861 MiB, SHA-256 db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e)"
-  ],
-  "authoritative_benchmarks_frozen_sha_dd43c8e0f": {
-    "chat_median_tps": 133.6,
-    "code_tps": 207.2,
-    "math_tps": 214.1,
-    "par4_steady_median_tps": 407.2,
-    "needle_16k_prefill_tps": 2435.1,
-    "needle_64k_prefill_tps": 2830.9,
-    "needle_128k_prefill_tps": 2830.0,
-    "needle_256k_prefill_tps": 2702.6,
-    "vision_cpu_avx2_threads": 28,
-    "vision_vram_delta_mib": 0
-  },
-  "key_artifacts_sha256": {
-    "strata/patches/x99-p18-q4lite-v2.0.patch": "22e3156f24db8cae4a339e381b40f031ebde357b77ceb8e659bdbea30e3915d8",
-    "strata/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt": "a4cd5f8556d1e6518f35606d8932304ac7800e307ecbf1376cab9d445fb7488e",
-    "strata/tuning/expert-profile-q4lite.bin": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c",
-    "strata/profiles/q4lite-par4-512k.env": "f828b244bac649b4f499ed5ecfa138240a92d543aba5f894507c422b9b2d89b0",
-    "strata/scripts/strata-q4lite.sh": "5cf56efe2783734aa775e6f4effd6b43e647da86cf2a55f0b96ba194be6fad4b",
-    "strata/scripts/switch_newapi_model.py": "e9b4a859e4a80bb1dfffbb204f74ddde2b513fc1fe7f22323e64903f8dc3947e",
-    "strata/scripts/verify_q4lite_v2_prod.py": "75feecbb668023b491f5d9c4eba43ca9b885b44fa5fa08ee3991faf2502a88b5",
-    "services/x99-api-tap/tap.mjs": "3b8f8c4a77048327f2b597c39bf168ba361bc83d1d8814e3cfbfd689fa2b1799",
-    "services/x99-monitor/server.py": "191571d996f7b160dfed8b3918403a17ae7f7b40a77836e070da2158829c4779",
-    "services/x99-monitor/index.html": "5c3218a3640d12563eead90e16f2abe1e526937025ac6636168897f77aec8e1e"
-  },
-  "hygiene": {
-    "secrets_included": false,
-    "databases_included": false,
-    "model_weights_included": false,
-    "personal_ips_removed": true
-  },
-  "production_hotfix_2026_12_08": {
-    "binary_sha256": "b22fc880b43652c5723b40b705b5065eb8aaeb3338c7bbd7b11e7a02d380189b",
-    "issue": "Upstream Strata v0.2.18 #871 mismatch in --pipeline-windows (pl_prepare/capture_all/pl_launch/service/pl_finish) causing 'verify: layer 21 never rang (graph finished)' after concurrent long piped-read prompt loan returns",
-    "verification": "192K+2 concurrent short stress PASS + 52K exact solo-exit reproducer PASS + 7/7 verify_q4lite_v2_prod.py PASS"
-  }
+  "shared_docs": [
+    "README.md",
+    "docs/00-公共宿主机与网关底座.md"
+  ]
 }

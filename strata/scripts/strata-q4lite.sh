@@ -109,6 +109,16 @@ start_engine() {
     SCHED_ENV="${SCHED_ENV} STRATA_KV_COPY_RESIDENT=1"
   fi
 
+  SPILL_ARGS=""
+  if [ "${CONV_SPILL_MIB:-0}" -gt 0 ] 2>/dev/null; then
+      if [ -n "${CONV_SPILL_DIR:-}" ]; then
+          SPILL_ARGS="        \"--conversation-spill-dir\",\n        \"${CONV_SPILL_DIR}\","
+      fi
+      if [ "${CONV_SPILL_TTL_S:-0}" -gt 0 ] 2>/dev/null; then
+          SPILL_ARGS="${SPILL_ARGS:+${SPILL_ARGS}\n}        \"--conversation-spill-ttl-s\",\n        \"${CONV_SPILL_TTL_S}\","
+      fi
+      SPILL_ARGS="$(printf '%b' "$SPILL_ARGS")"
+  fi
   local PW_LINES=""
   if [ "${PIPELINE_WINDOWS:-0}" -gt 0 ]; then
     PW_LINES='        "--pipeline-windows",
@@ -209,6 +219,8 @@ ${MTP_Q4_LINES:+$MTP_Q4_LINES
         "$CONV_CACHE_SHORT_SLOTS",
         "--conversation-spill-mib",
         "${CONV_SPILL_MIB:-0}",
+${SPILL_ARGS:+$SPILL_ARGS
+}
         "--pool-workers",
         "${POOL_WORKERS:-1}",
         "--aux-cpus",
