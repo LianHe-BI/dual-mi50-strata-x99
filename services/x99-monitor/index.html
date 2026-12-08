@@ -1620,8 +1620,9 @@ function renderLogs(data) {
       const st = r.status === "error"
         ? `<span class="badge err" title="${esc(r.error_reason)}">${esc(r.error_reason || "异常")}</span>`
         : `<span class="badge ok">正常</span>`;
+      const reusePct = s && s.reuse_pct != null ? s.reuse_pct : (s && r.prompt_tokens > 0 && s.reused != null ? +(s.reused / r.prompt_tokens * 100).toFixed(1) : null);
       const strataCell = s
-        ? `<span class="mono c-ok">${s.decode_tok_s} t/s</span> <span class="mono c-dim">· 命中 ${s.hit_rate_pct}%</span>`
+        ? `<span class="mono c-ok">${s.decode_tok_s} t/s</span> <span class="mono ${reusePct > 0 ? 'c-accent' : 'c-dim'}" title="前缀缓存复用 ${s.reused ?? 0} tok · 专家显存命中 ${s.hit_rate_pct}%">· 复用 ${reusePct != null ? reusePct : 0}%</span>`
         : `<span class="c-dim">—</span>`;
       return `<tr>
         <td class="mono c-muted">${fmtShortTime(r.created_at)}</td>
