@@ -8,7 +8,7 @@
   "routes": {
     "qfn": {
       "release_id": "x99-p18-v1.0",
-      "model": "Qwen3.8-Flash-Next 80B IQ3_S",
+      "model": "Qwen3.8-Flash-Next IQ3_S (48L / 24,576 experts)",
       "patch": "strata/patches/x99-p18-full-v1.0.patch",
       "profiles": [
         "strata/profiles/tier-d-par2.env",

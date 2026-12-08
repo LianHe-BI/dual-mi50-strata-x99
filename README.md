@@ -1,18 +1,18 @@
 # ¥2,500 双路 AMD MI50 16GB（gfx906）+ X99 本地推理全栈复现包（v2.1.0 双路线统一版）
 
-> 一台约 ¥2,500 的二手 X99 + 双路 AMD Instinct MI50 16GB（32 GiB HBM2）主机，共享同一套宿主机底座、ROCm 7.14 运行容器、New API 网关与动态监控，按需部署 **路线 A（Qwen3.8-Flash-Next 80B `IQ3_S`）** 或 **路线 B（Qwen4-35B-A3B `UD-Q4_K_XL`）**，也支持目录隔离并存、单条命令互切。
+> 一台约 ¥2,500 的二手 X99 + 双路 AMD Instinct MI50 16GB（32 GiB HBM2）主机，共享同一套宿主机底座、ROCm 7.14 运行容器、New API 网关与动态监控，按需部署 **路线 A（Qwen3.8-Flash-Next `IQ3_S`）** 或 **路线 B（Qwen4-35B-A3B `UD-Q4_K_XL`）**，也支持目录隔离并存、单条命令互切。
 
 ---
 
 ## 1. 两条路线怎么选
 
-| 维度 | 路线 A · Qwen3.8-Flash-Next 80B（`x99-p18-v1.0`） | 路线 B · Qwen4-35B-A3B（`x99-p18-q4lite-v2.0`） |
+| 维度 | 路线 A · Qwen3.8-Flash-Next（`x99-p18-v1.0`） | 路线 B · Qwen4-35B-A3B（`x99-p18-q4lite-v2.0`） |
 | :--- | :--- | :--- |
-| 权重与定位 | 80B MoE `IQ3_S`（偏重参数容量与多语理解） | 35B-A3B MoE `UD-Q4_K_XL`（全专家显存驻留，偏重吞吐与长上下文） |
+| 权重与定位 | 48 层 MoE（36 GDN + 12 QSA，24,576 专家）`IQ3_S` | 40 层 MoE（10,240 专家全驻留显存）`UD-Q4_K_XL` |
 | 并发与上下文 | `2×256K`（可选单路 `tier-c-solo`） | `4×512K` 原生 1M 窗口（无 YaRN 外推） |
-| 单路生成速度 | `67.1 tok/s`（代码）/ `60.2 tok/s`（综合基准） | `133.6`（对话）/ `207.2`（代码）/ `214.1 tok/s`（数学） |
-| 满载并发吞吐 | `95.2 tok/s`（2 路） | `407.2 tok/s`（4 路稳态，峰值 `407.5`） |
-| 预填充速度 | `1,355 tok/s`（128K 实测）/ `~1,840 tok/s`（32K） | `2,831 tok/s`（64K）/ `2,830`（128K）/ `2,703 tok/s`（256K） |
+| 单路生成速度 | `115.3`（代码）/ `98.0`（64K）/ `93.86 tok/s`（7 项均值） | `133.6`（对话）/ `207.2`（代码）/ `214.1 tok/s`（数学） |
+| 满载并发吞吐 | `117.8 tok/s`（`short_c2` 2 路聚合）；`16K×2` `70.6–76.1 r/s` | `407.2 tok/s`（4 路稳态，峰值 `407.5`） |
+| 预填充速度 | `1,278.5 tok/s`（32K 冷预填）/ `1,392.2 tok/s`（64K 冷预填） | `2,831 tok/s`（64K）/ `2,830`（128K）/ `2,703 tok/s`（256K） |
 | 显存驻留 | `9,994 / 24,576` 专家在显存（40.7%），余量走主机内存 | `10,240 / 10,240` 专家 100% 驻留显存 + 1207 MTP（余 ~602 MiB） |
 | 视觉方案 | GPU 视觉塔（占 956 MiB 显存，800×480 约 `0.25s`） | AVX2 CPU 视觉塔 28 线程（0 MiB 显存，1.1 GiB 内存，800×480 约 `2.38s`） |
 | 主机内存余量（64 GB） | 空载约 `3–5 GiB`（4G 会话内存池 + 48G SSD 溢写） | 稳态约 `8–10 GiB`（6G 会话内存池 + 32G SSD 溢写） |
@@ -25,9 +25,9 @@
 
 ## 2. 两条路线独立实测表现
 
-### 路线 A：Qwen3.8-Flash-Next 80B `IQ3_S`（Stage 0 → Stage 13 演化与 `x99-p18-v1.0` 基准）
+### 路线 A：Qwen3.8-Flash-Next `IQ3_S`（`x99-p18-v1.0` 实测基准）
 
-![路线 A Qwen3.8-Flash-Next 80B 性能与优化演化](assets/perf-qfn-80b.png)
+![路线 A Qwen3.8-Flash-Next 实测性能](assets/perf-qfn.png)
 
 ### 路线 B：Qwen4-35B-A3B `UD-Q4_K_XL`（`x99-p18-q4lite-v2.0` 并发吞吐与 16K–256K 预填充）
 
@@ -42,7 +42,7 @@
 ```text
 README.md                                   ← 当前总入口（选型对比、两张独立性能图与双路线架构）
 ├── docs/00-公共宿主机与网关底座.md            ← 两路线共用：BIOS / GRUB / 温控 / ROCm 7.14 / New API / Tap / Monitor
-├── docs/qfn/                               ← 路线 A：Qwen3.8-Flash-Next 80B IQ3_S（x99-p18-v1.0）
+├── docs/qfn/                               ← 路线 A：Qwen3.8-Flash-Next IQ3_S（x99-p18-v1.0）
 │   ├── 01-部署手册.md                       ← 源码打补丁、权重导出、tier-d-par2 / tier-c-solo 启停与验收
 │   └── 02-优化与实测基准线.md                ← Stage 0→13 十三阶段演进、448/448 零漂移门禁与 47 项避坑清单
 └── docs/qwen4-35b/                         ← 路线 B：Qwen4-35B-A3B UD-Q4_K_XL（x99-p18-q4lite-v2.0）
@@ -52,7 +52,7 @@ README.md                                   ← 当前总入口（选型对比�
 
 直达入口：
 - 公共底座（首次装机必读）：[docs/00-公共宿主机与网关底座.md](docs/00-公共宿主机与网关底座.md)
-- 路线 A（QFN 80B）：[部署手册](docs/qfn/01-部署手册.md) ｜ [优化与实测基准线](docs/qfn/02-优化与实测基准线.md)
+- 路线 A（Qwen3.8-Flash-Next）：[部署手册](docs/qfn/01-部署手册.md) ｜ [优化与实测基准线](docs/qfn/02-优化与实测基准线.md)
 - 路线 B（Qwen4-35B）：[部署手册](docs/qwen4-35b/01-部署手册.md) ｜ [优化与实测基准线](docs/qwen4-35b/02-优化与实测基准线.md)
 
 ---
@@ -60,7 +60,7 @@ README.md                                   ← 当前总入口（选型对比�
 ## 4. 按需编译与双路线一键互切
 
 两条路线共享同一个 Strata 基线版本 `v0.2.18`（commit `6e38f588a`），但在发行目录和补丁包上严格隔离：
-- `strata/patches/x99-p18-full-v1.0.patch` 固定对应 448/448 KL=0 验证过的 QFN 80B 路线（安装至 `$DATA_DIR/releases/x99-p18-v1.0`）。
+- `strata/patches/x99-p18-full-v1.0.patch` 固定对应 448/448 KL=0 验证过的 Qwen3.8-Flash-Next 路线（安装至 `$DATA_DIR/releases/x99-p18-v1.0`）。
 - `strata/patches/x99-p18-q4lite-v2.0.patch` 对应 Qwen4-35B-A3B 路线（在保留全部 QFN P17/P18 `IQ3_S` 优化的基础上新增 `q4_lite` 算子、1M 上下文适配与 `#871` 流水校验修复，安装至 `$DATA_DIR/releases/x99-p18-q4lite-v2.0`）。
 
 从一台刚装好 Ubuntu 24.04 的机器起步，按以下五步顺序执行（先看 [公共宿主机与网关底座](docs/00-公共宿主机与网关底座.md)）：
@@ -90,7 +90,7 @@ sudo MONITOR_BIND=<本机Tailscale或内网IP> bash ./install-fresh-ubuntu.sh --
 # 切到 Qwen4-35B-A3B（4×512K）
 ~/strata-data/releases/x99-p18-q4lite-v2.0/scripts/strata-q4lite.sh switch-to-q4lite q4lite-par4-512k
 
-# 切回 Qwen3.8-Flash-Next 80B（2×256K）
+# 切回 Qwen3.8-Flash-Next（2×256K）
 ~/strata-data/releases/x99-p18-q4lite-v2.0/scripts/strata-q4lite.sh switch-to-qfn tier-d-par2
 ```
 
@@ -114,8 +114,8 @@ sudo MONITOR_BIND=<本机Tailscale或内网IP> bash ./install-fresh-ubuntu.sh --
 | 部件 | 实机规格 | 关键说明 |
 | :--- | :--- | :--- |
 | CPU | Intel Xeon E5-2698B v3（16C/32T，AVX2，135W） | 32 逻辑线程支撑 28 线程 CPU 视觉编码与宿主辅助任务 |
-| 主板 | X99 双 PCIe x16 槽（实际跑 `x16 + x8` Gen3） | 关闭 `VT-d / IOMMU` 与 `ASPM` 后 P2P 稳定 |
-| 内存 | 64 GiB DDR3 四通道（`1866 MHz`） | 足够 QFN 80B 混驻或 35B 全驻留 + 6G 会话池 + CPU 视觉 |
+| 主板 | 华南 X99-AD3（双槽直连 PCIe 3.0 x16） | BIOS 开 Above 4G / 16GB BAR0，关闭 `VT-d / IOMMU` 与 `ASPM` |
+| 内存 | 64 GiB DDR3 四通道（`1600 MHz`） | 足够 Qwen3.8-Flash-Next 混驻或 35B 全驻留 + 6G 会话池 + CPU 视觉 |
 | GPU | 2× AMD Instinct MI50 16GB HBM2（Vega 20 / `gfx906`） | 总显存 32 GiB，单卡 `1,024 GB/s` 理论带宽，功耗锁 `180W×2` |
 | 存储 | 256 GB NVMe SSD（PCIe Gen3） | 建议仅留单条路线权重或扩至 512 GB 以上以留足双模型 + SSD 溢写空间 |
 
@@ -123,7 +123,7 @@ sudo MONITOR_BIND=<本机Tailscale或内网IP> bash ./install-fresh-ubuntu.sh --
 
 ### 只读监控面板（`x99-monitor :8090`）
 
-支持自动识别当前运行的是 QFN 80B 还是 Qwen4-35B，动态切换双卡层角色、`Expert 命中` 统计、预填充块间平滑插值进度以及独立的 Decode 动态纵轴（最高自适应 450+ tok/s）。
+支持自动识别当前运行的是 Qwen3.8-Flash-Next 还是 Qwen4-35B，动态切换双卡层角色、`Expert 命中` 统计、预填充块间平滑插值进度以及独立的 Decode 动态纵轴（最高自适应 450+ tok/s）。
 
 ![x99-monitor 实机界面](assets/monitor-dashboard.png)
 

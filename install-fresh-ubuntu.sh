@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unified dual-route phased installer for Ubuntu 24.04 dual-MI50 (gfx906) Strata servers.
-# Supports selecting Route A (QFN 80B IQ3_S), Route B (Qwen4-35B-A3B UD-Q4_K_XL), or both side-by-side.
+# Supports selecting Route A (Qwen3.8-Flash-Next IQ3_S), Route B (Qwen4-35B-A3B UD-Q4_K_XL), or both side-by-side.
 #
 # Usage:
 #   bash ./install-fresh-ubuntu.sh --preflight
@@ -40,7 +40,7 @@ Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route q
 
 Routes for --build:
   qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.0, Qwen4-35B-A3B UD-Q4_K_XL, default)
-  qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next 80B IQ3_S)
+  qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
 EOF
 }
@@ -117,7 +117,7 @@ ensure_build_tools() {
 }
 
 build_route_qfn() {
-  echo "=== [Route A: QFN 80B] Checkout, patch, build & package x99-p18-v1.0 ==="
+  echo "=== [Route A: Qwen3.8-Flash-Next] Checkout, patch, build & package x99-p18-v1.0 ==="
   if [ ! -d "$REPO_DIR_QFN/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR_QFN"
     run_cmd git -C "$REPO_DIR_QFN" checkout -b x99-p18-v1.0 6e38f588a

@@ -635,8 +635,8 @@ class TelemetryCollector:
     def _collect_gpus(self):
         gpus = []
         roles = {
-            "card0": "Stage 0 · Layers 0–22",
-            "card1": "Stage 1 · Layers 23–47 + Main",
+            "card0": "Stage 0 · Layers 0–23",
+            "card1": "Stage 1 · Layers 24–47 + Main",
         }
         for idx, card in enumerate(["card0", "card1"]):
             dev = f"/sys/class/drm/{card}/device"
@@ -1491,7 +1491,7 @@ class TelemetryCollector:
         if "qwen4-35b" in eng_model or "q4lite" in eng_model:
             dyn_roles = {"card0": "Stage 0 · Layers 0–20 (5,376 Exp)", "card1": "Stage 1 · Layers 21–39 + 1207 MTP"}
         else:
-            dyn_roles = {"card0": "Stage 0 · Layers 0–22", "card1": "Stage 1 · Layers 23–47 + Main"}
+            dyn_roles = {"card0": "Stage 0 · Layers 0–23", "card1": "Stage 1 · Layers 24–47 + Main"}
         for g in gpus:
             if g.get("card") in dyn_roles:
                 g["role"] = dyn_roles[g["card"]]
