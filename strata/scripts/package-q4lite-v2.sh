@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.0/ without touching QFN $DATA_DIR/current.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
+OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
+DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
+VERSION="${VERSION:-x99-p18-q4lite-v2.0}"
+REL_DIR="$DATA_DIR/releases/$VERSION"
+
+for b in strata-x99-q4lite strata-vision-x99-hip; do
+  if [ ! -x "$OUT_DIR/bin/$b" ]; then
+    echo "ERROR: missing built binary $OUT_DIR/bin/$b (run build-q4lite-v2.sh first)" >&2
+    exit 1
+  fi
+done
+
+TMP_REL="$DATA_DIR/releases/.${VERSION}.staging.$$"
+rm -rf "$TMP_REL"
+mkdir -p "$TMP_REL/bin" "$TMP_REL/serve" "$TMP_REL/profiles" "$TMP_REL/scripts" "$DATA_DIR/tuning"
+
+cp -p "$OUT_DIR/bin/strata-x99-q4lite" "$TMP_REL/bin/"
+cp -p "$OUT_DIR/bin/strata-vision-x99-hip" "$TMP_REL/bin/"
+chmod 755 "$TMP_REL/bin/"*
+
+python3 - "$REPO_DIR/terminal" "$TMP_REL/serve" <<'PY'
+import pathlib, shutil, sys
+src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+skip_top = {"tests", "tools", "__pycache__", ".pytest_cache"}
+for item in sorted(src.iterdir()):
+    if item.name in skip_top or item.name.startswith("."):
+        continue
+    target = dst / item.name
+    if item.is_dir():
+        shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".git"))
+    else:
+        shutil.copy2(item, target)
+PY
+
+cp -p "$BUNDLE_STRATA/profiles/q4lite-par4-512k.env" "$TMP_REL/profiles/"
+cp -p "$BUNDLE_STRATA/scripts/strata-q4lite.sh" "$TMP_REL/scripts/"
+cp -p "$BUNDLE_STRATA/scripts/switch_newapi_model.py" "$TMP_REL/scripts/"
+cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_v2_prod.py" "$TMP_REL/scripts/"
+chmod 755 "$TMP_REL/scripts/strata-q4lite.sh"
+
+# Install 35B rocBLAS tuning table alongside (never overwrites QFN gfx906-rocblas-*.txt)
+cp -p "$BUNDLE_STRATA/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt" "$DATA_DIR/tuning/"
+
+(
+  cd "$TMP_REL"
+  find bin profiles scripts serve -type f ! -name "*.pyc" | sort | xargs sha256sum > SHA256SUMS
+  sha256sum -c --quiet SHA256SUMS
+)
+
+rm -rf "${REL_DIR}.old"
+[ -d "$REL_DIR" ] && mv "$REL_DIR" "${REL_DIR}.old"
+mv "$TMP_REL" "$REL_DIR"
+rm -rf "${REL_DIR}.old"
+
+echo "=== PACKAGE COMPLETE: $REL_DIR ==="
