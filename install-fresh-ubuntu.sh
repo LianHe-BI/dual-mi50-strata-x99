@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P18 (x99-p18-v1.0) inference server.
+# Phased installer for a fresh Ubuntu 24.04 dual-MI50 (gfx906) Strata P18 Qwen4-35B-A3B (x99-p18-q4lite-v2.0) inference server.
 # Supports dry-run and independent phases so every step stays auditable.
 #
 # Usage:
@@ -16,7 +16,7 @@ SVC_GROUP="${SVC_GROUP:-$(id -gn "$SVC_USER" 2>/dev/null || echo "$SVC_USER")}"
 SVC_HOME="${SVC_HOME:-$(eval echo "~$SVC_USER")}"
 DATA_DIR="${DATA_DIR:-$SVC_HOME/strata-data}"
 STRATA_DIR="${STRATA_DIR:-$SVC_HOME/strata}"
-REPO_DIR="${REPO_DIR:-$SVC_HOME/strata-0218}"
+REPO_DIR="${REPO_DIR:-$SVC_HOME/strata-0218-q4lite}"
 BUILD_TOOLS="${BUILD_TOOLS:-$SVC_HOME/strata-build-tools}"
 REPO_URL="${REPO_URL:-https://github.com/Niko1221/Strata.git}"
 MONITOR_BIND="${MONITOR_BIND:-127.0.0.1}"
@@ -184,11 +184,12 @@ if [ "$DO_BUILD" = "1" ]; then
   echo "=== [4/5] Source checkout, patch apply, build, and release package ==="
   if [ ! -d "$REPO_DIR/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR"
-    run_cmd git -C "$REPO_DIR" checkout -b x99-p18-v1.0 6e38f588a
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p18-full-v1.0.patch"
-    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-v1.0 -m "x99 P18 Full v1.0"
+    run_cmd git -C "$REPO_DIR" checkout -b x99-p18-q4lite-v2.0 6e38f588a
+    run_cmd git -C "$REPO_DIR" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.0.patch"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost commit -am "Apply x99-p18-q4lite-v2.0 patch"
+    run_cmd git -C "$REPO_DIR" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.0 -m "x99 P18 Q4Lite v2.0"
   else
-    echo "Repo already exists at $REPO_DIR; skipping clone/am."
+    echo "Repo already exists at $REPO_DIR; skipping clone/apply."
   fi
   if [ ! -x "$BUILD_TOOLS/bin/ninja" ]; then
     HOST_PY="/usr/bin/python3"
@@ -196,10 +197,10 @@ if [ "$DO_BUILD" = "1" ]; then
     run_cmd "$HOST_PY" -m venv "$BUILD_TOOLS"
     run_cmd "$BUILD_TOOLS/bin/pip" install --upgrade cmake ninja
   fi
-  run_cmd env JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" RUN_ASAN_TESTS=1 CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
-    bash "$REPO_DIR/x99-pack/scripts/build-x99-p12.sh"
-  run_cmd env DATA_DIR="$DATA_DIR" VERSION="x99-p18-v1.0" HIP_ARCH="$HIP_ARCH" \
-    bash "$REPO_DIR/x99-pack/scripts/package-x99-p12.sh"
+  run_cmd env REPO_DIR="$REPO_DIR" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
+    bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
+  run_cmd env REPO_DIR="$REPO_DIR" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" \
+    bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 fi
 
 if [ "$DO_SERVICES" = "1" ]; then
