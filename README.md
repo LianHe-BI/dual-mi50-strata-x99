@@ -75,7 +75,7 @@
 
 ## 封版权威实测与同平台代际对照
 
-全部 `v2.0.0` 基准均在参考机同一份冻结二进制（`releases/x99-p18-q4lite-v2.0/bin/strata-x99-q4lite`，SHA-256 `dd43c8e0f396bb3898c73e7eb2fc12fadb5dd52097693828bb0ced7a25c73df2`）与同一组冠军参数（`--vision` 开启、`180W/180W`、`pwm1=255`）下测得：
+全部 `v2.0.0` 基准均在参考机同一份冻结二进制（`releases/x99-p18-q4lite-v2.0/bin/strata-x99-q4lite`，基准测试版 SHA-256 `dd43c8e0f396bb3898c73e7eb2fc12fadb5dd52097693828bb0ced7a25c73df2`；2026-12-08 线上热修版 SHA-256 `b22fc880b43652c5723b40b705b5065eb8aaeb3338c7bbd7b11e7a02d380189b`，仅修复上游 `#871` `--pipeline-windows` 并发长提示词借槽后 `ar_off_`/`exec_nr_` 不同步导致的 `verify: layer 21 never rang (graph finished)` 控制面缺陷，未改动任何计算内核）与同一组冠军参数（`--vision` 开启、`180W/180W`、`pwm1=255`）下测得：
 
 ### 1. `x99-p18-q4lite-v2.0` 权威基准（vs B17 基线 `b17-a4`）
 

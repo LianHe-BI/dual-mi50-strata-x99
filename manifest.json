@@ -1,7 +1,7 @@
 {
   "bundle_version": "dual-mi50-strata-repro-v2.0.0",
   "branch": "qwen4-35b-a3b",
-  "created_at": "2026-12-08T18:58:46+08:00",
+  "created_at": "2026-12-08T19:25:49+08:00",
   "target_platform": {
     "os": "Ubuntu 24.04 LTS",
     "gpu": "2x AMD Instinct MI50 / Radeon Pro VII 16GB HBM2 (Vega 20, gfx906, PCI ID 1002:66a1)",
@@ -41,7 +41,7 @@
     "vision_vram_delta_mib": 0
   },
   "key_artifacts_sha256": {
-    "strata/patches/x99-p18-q4lite-v2.0.patch": "4292ac60020988f4865d69f2a36fd8a735e4155b604564932224bd6189f446be",
+    "strata/patches/x99-p18-q4lite-v2.0.patch": "22e3156f24db8cae4a339e381b40f031ebde357b77ceb8e659bdbea30e3915d8",
     "strata/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt": "a4cd5f8556d1e6518f35606d8932304ac7800e307ecbf1376cab9d445fb7488e",
     "strata/tuning/expert-profile-q4lite.bin": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c",
     "strata/profiles/q4lite-par4-512k.env": "f828b244bac649b4f499ed5ecfa138240a92d543aba5f894507c422b9b2d89b0",
@@ -57,5 +57,10 @@
     "databases_included": false,
     "model_weights_included": false,
     "personal_ips_removed": true
+  },
+  "production_hotfix_2026_12_08": {
+    "binary_sha256": "b22fc880b43652c5723b40b705b5065eb8aaeb3338c7bbd7b11e7a02d380189b",
+    "issue": "Upstream Strata v0.2.18 #871 mismatch in --pipeline-windows (pl_prepare/capture_all/pl_launch/service/pl_finish) causing 'verify: layer 21 never rang (graph finished)' after concurrent long piped-read prompt loan returns",
+    "verification": "192K+2 concurrent short stress PASS + 52K exact solo-exit reproducer PASS + 7/7 verify_q4lite_v2_prod.py PASS"
   }
 }
