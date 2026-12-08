@@ -1616,7 +1616,11 @@ function renderLogs(data) {
     }
     bd.innerHTML = vis.map((r) => {
       const s = r.strata;
-      const frt = r.frt_ms != null ? `${(r.frt_ms / 1000).toFixed(2)}s` : "—";
+      const frt = r.frt_ms != null && r.frt_ms > 0
+        ? `${(r.frt_ms / 1000).toFixed(2)}s`
+        : (!r.is_stream && s && s.first_token_s > 0
+          ? `<span class="c-muted" title="非流式请求 · Strata 引擎首字耗时">${s.first_token_s.toFixed(2)}s</span>`
+          : `<span class="c-dim" title="${r.is_stream ? '暂无首字耗时' : '非流式请求无 SSE 首字'}">—</span>`);
       const st = r.status === "error"
         ? `<span class="badge err" title="${esc(r.error_reason)}">${esc(r.error_reason || "异常")}</span>`
         : `<span class="badge ok">正常</span>`;
@@ -1637,7 +1641,9 @@ function renderLogs(data) {
     hd.innerHTML = `<tr>
       <th>时间</th><th>输入 (复用)</th><th>输出</th><th>首字 / Prefill</th><th>Decode</th><th>命中 / MTP</th>
     </tr>`;
-    const rows = data.strata?.requests || [];
+    const rows = [...(data.strata?.requests || [])].sort(
+      (a, b) => ((b.end_time ?? (b.time + (b.duration_s || 0))) - (a.end_time ?? (a.time + (a.duration_s || 0)))) || (b.time - a.time)
+    );
     const limit = showAllLogs ? rows.length : 8;
     const vis = rows.slice(0, limit);
     $("more-wrap").style.display = rows.length > 8 ? "flex" : "none";
@@ -1647,14 +1653,18 @@ function renderLogs(data) {
       bd.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:22px">本轮引擎暂无记录</td></tr>`;
       return;
     }
-    bd.innerHTML = vis.map((r) => `<tr>
-      <td class="mono c-muted">${fmtShortTime(r.time)}</td>
-      <td class="mono">${fmtNum(r.prompt_tokens)}${r.reused ? ` <span class="c-accent">(+${fmtNum(r.reused)})</span>` : ""}</td>
+    bd.innerHTML = vis.map((r) => {
+      const endTs = r.end_time ?? (r.time + (r.duration_s || 0));
+      const reuseTitle = r.reused ? ` title="前缀缓存复用 ${fmtNum(r.reused)} tok (${r.reuse_pct ?? (r.prompt_tokens > 0 ? +(r.reused / r.prompt_tokens * 100).toFixed(1) : 0)}%)"` : "";
+      return `<tr>
+      <td class="mono c-muted" title="发起 ${fmtShortTime(r.time)} · 耗时 ${r.duration_s ?? 0}s">${fmtShortTime(endTs)}</td>
+      <td class="mono"${reuseTitle}>${fmtNum(r.prompt_tokens)}${r.reused ? ` <span class="c-accent">(+${fmtNum(r.reused)})</span>` : ""}</td>
       <td class="mono c-ok">${fmtNum(r.output_tokens)}</td>
       <td class="mono">${r.first_token_s}s <span class="c-dim">· ${r.prefill_tok_s} t/s</span></td>
       <td class="mono c-ok"><strong>${r.decode_tok_s} t/s</strong></td>
       <td class="mono">${r.hit_rate_pct}% <span class="c-dim">/ ${r.draft_accept_pct != null ? r.draft_accept_pct + "%" : "—"}</span></td>
-    </tr>`).join("");
+    </tr>`;
+    }).join("");
   }
 }
 

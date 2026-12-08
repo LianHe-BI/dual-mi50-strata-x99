@@ -436,6 +436,8 @@ class TelemetryCollector:
         self._last_ts_poll = 0.0
         self._ts_cache = {"online": False, "self": None, "peers": [], "error": None}
         self._pp_anchor = {}
+        self._strata_req_history = OrderedDict()
+        self._strata_since = None
         self._index_bytes = b""
         self._index_gz = b""
         self._index_mtime = 0.0
@@ -735,16 +737,28 @@ class TelemetryCollector:
         if avg_hit_pct == 0.0 and _exp_slots > 0 and _exp_total > 0 and _exp_slots >= _exp_total:
             avg_hit_pct = 100.0
 
+        tot_since = float(tot.get("since") or 0.0)
+        if self._strata_since is not None and tot_since > 0.0 and tot_since != self._strata_since:
+            self._strata_req_history.clear()
+        if tot_since > 0.0:
+            self._strata_since = tot_since
+
         clean_reqs = []
         for r in reqs[:40]:
+            sid = r.get("id")
+            t_start = float(r.get("time") or 0.0)
+            dur_s = round(float(r.get("duration_s") or 0.0), 2)
+            end_t = round(t_start + dur_s, 3)
             ro = int(r.get("drafts_offered") or 0)
             ra = int(r.get("drafts_accepted") or 0)
             p_ms = float(r.get("prompt_ms") or 0.0)
-            p_read = int(r.get("prompt_read") or r.get("prompt_tokens") or 0)
-            clean_reqs.append({
-                "id": r.get("id"),
-                "time": float(r.get("time") or 0.0),
-                "duration_s": round(float(r.get("duration_s") or 0.0), 2),
+            raw_p_read = r.get("prompt_read")
+            p_read = int(raw_p_read) if raw_p_read is not None else int(r.get("prompt_tokens") or 0)
+            item = {
+                "id": sid,
+                "time": t_start,
+                "end_time": end_t,
+                "duration_s": dur_s,
                 "finish": r.get("finish") or "",
                 "prompt_tokens": int(r.get("prompt_tokens") or 0),
                 "reused": int(r.get("reused") or 0),
@@ -761,7 +775,23 @@ class TelemetryCollector:
                 "draft_accept_pct": round((ra / ro) * 100.0, 1) if ro > 0 else None,
                 "drafts_accepted": ra,
                 "drafts_offered": ro,
-            })
+            }
+            if sid:
+                self._strata_req_history[sid] = item
+            else:
+                clean_reqs.append(item)
+
+        if self._strata_req_history:
+            ordered_hist = sorted(
+                self._strata_req_history.values(),
+                key=lambda x: (x["end_time"], x["time"]),
+                reverse=True,
+            )[:80]
+            self._strata_req_history = OrderedDict((it["id"], it) for it in ordered_hist)
+            clean_reqs.extend(ordered_hist)
+
+        clean_reqs.sort(key=lambda x: (x["end_time"], x["time"]), reverse=True)
+        clean_reqs = clean_reqs[:60]
 
         return {
             "online": bool(ok_h and (health or {}).get("loaded", True)),
@@ -1064,33 +1094,39 @@ class TelemetryCollector:
                 "FROM logs WHERE type=2 ORDER BY id DESC LIMIT 60"
             ).fetchall()
 
-            used_strata_ids = set()
+            parsed_rows = []
             for row in raw_recent:
                 lid, c_at, tname, model, ptok, ctok, utime, is_stream, ch_name, other_raw = row
                 c_at = int(c_at or 0)
                 ptok = int(ptok or 0)
                 ctok = int(ctok or 0)
+                utime_i = int(utime or 0)
                 frt_ms, is_err, err_reason = self._parse_log_other(other_raw)
-
-                matched = self._match_strata_req(c_at, ptok, ctok, strata_reqs, used_strata_ids)
-                if matched:
-                    used_strata_ids.add(matched["id"])
-
-                res["recent_logs"].append({
+                parsed_rows.append({
                     "id": lid,
                     "created_at": c_at,
                     "token_name": tname,
                     "model_name": model or "",
                     "prompt_tokens": ptok,
                     "completion_tokens": ctok,
-                    "use_time_s": int(utime or 0),
+                    "use_time_s": utime_i,
                     "is_stream": bool(is_stream),
                     "channel_name": ch_name or "",
                     "frt_ms": frt_ms,
                     "status": "error" if is_err else "ok",
                     "error_reason": err_reason,
-                    "strata": {
+                    "strata": None,
+                })
+
+            matched_by_idx = self._correlate_strata_reqs(parsed_rows, strata_reqs)
+            for idx, entry in enumerate(parsed_rows):
+                matched = matched_by_idx.get(idx)
+                if matched:
+                    entry["strata"] = {
                         "id": matched["id"],
+                        "start_time": matched["time"],
+                        "end_time": matched.get("end_time", round(matched["time"] + matched["duration_s"], 3)),
+                        "duration_s": matched["duration_s"],
                         "decode_tok_s": matched["decode_tok_s"],
                         "prefill_tok_s": matched["prefill_tok_s"],
                         "first_token_s": matched["first_token_s"],
@@ -1099,8 +1135,8 @@ class TelemetryCollector:
                         "reused": matched["reused"],
                         "reuse_pct": matched.get("reuse_pct", 0.0),
                         "finish": matched["finish"],
-                    } if matched else None,
-                })
+                    }
+                res["recent_logs"].append(entry)
         except Exception as exc:
             res["error"] = str(exc)
         finally:
@@ -1120,7 +1156,7 @@ class TelemetryCollector:
         if not isinstance(obj, dict):
             return None, False, ""
         frt = obj.get("frt")
-        frt_ms = round(float(frt), 0) if isinstance(frt, (int, float)) else None
+        frt_ms = round(float(frt), 0) if isinstance(frt, (int, float)) and not isinstance(frt, bool) and frt > 0 else None
         ss = obj.get("stream_status")
         is_err = False
         err_reason = ""
@@ -1130,29 +1166,54 @@ class TelemetryCollector:
         return frt_ms, is_err, err_reason
 
     @staticmethod
-    def _match_strata_req(newapi_ts, ptok, ctok, strata_reqs, used_ids):
-        best = None
-        best_score = 1e9
-        for sr in strata_reqs:
-            sid = sr.get("id")
-            if not sid or sid in used_ids:
+    def _correlate_strata_reqs(log_entries, strata_reqs):
+        """Match New API completion logs to Strata engine requests without start-time drift."""
+        candidates = []
+        for idx, entry in enumerate(log_entries):
+            c_at = entry["created_at"]
+            ptok = entry["prompt_tokens"]
+            ctok = entry["completion_tokens"]
+            utime = entry["use_time_s"]
+            is_err = entry["status"] == "error"
+            for sr in strata_reqs:
+                sid = sr.get("id")
+                if not sid:
+                    continue
+                sr_end = sr.get("end_time")
+                if sr_end is None:
+                    sr_end = sr["time"] + sr["duration_s"]
+                dt = abs(c_at - sr_end)
+                sr_ptok = sr["prompt_tokens"]
+                sr_out = sr["output_tokens"]
+                p_diff = abs(ptok - sr_ptok)
+                c_diff = abs(ctok - sr_out)
+                dur_diff = abs(utime - sr["duration_s"])
+                if p_diff == 0 and c_diff == 0:
+                    if dt > 30.0:
+                        continue
+                    score = dt * 2.0 + dur_diff * 0.2
+                else:
+                    if dt > 12.0:
+                        continue
+                    p_tol = max(12, int(max(ptok, sr_ptok, 1) * 0.10))
+                    if p_diff > p_tol:
+                        continue
+                    c_tol = max(12, int(max(ctok, sr_out, 1) * 0.20))
+                    if not is_err and ctok > 0 and sr_out > 0 and c_diff > c_tol:
+                        continue
+                    score = 100.0 + dt * 4.0 + p_diff * 0.5 + c_diff * 0.35 + dur_diff * 0.2
+                candidates.append((score, idx, sr))
+
+        candidates.sort(key=lambda item: (item[0], item[1]))
+        matched = {}
+        used_ids = set()
+        for _, idx, sr in candidates:
+            sid = sr["id"]
+            if idx in matched or sid in used_ids:
                 continue
-            sr_end = sr["time"] + sr["duration_s"]
-            dt_end = abs(newapi_ts - sr_end)
-            dt_start = abs(newapi_ts - sr["time"])
-            dt = min(dt_end, dt_start)
-            if dt > 45.0:
-                continue
-            p_diff = abs(ptok - sr["prompt_tokens"])
-            c_diff = abs(ctok - sr["output_tokens"])
-            p_tol = max(12, int(sr["prompt_tokens"] * 0.12))
-            if p_diff > p_tol:
-                continue
-            score = dt * 3.0 + p_diff * 0.5 + c_diff * 0.25
-            if score < best_score:
-                best_score = score
-                best = sr
-        return best
+            matched[idx] = sr
+            used_ids.add(sid)
+        return matched
 
     def _collect_tailscale(self):
         now = time.monotonic()
@@ -1532,7 +1593,8 @@ class TelemetryCollector:
         sample_mono = time.monotonic()
         if (sample_interval >= POLL_INTERVAL or self._last_newapi_poll is None
                 or sample_mono - self._last_newapi_poll >= POLL_INTERVAL):
-            self._newapi_cache = self._collect_newapi(strata.get("requests") or [])
+            pool = list(self._strata_req_history.values()) if self._strata_req_history else (strata.get("requests") or [])
+            self._newapi_cache = self._collect_newapi(pool)
             self._last_newapi_poll = sample_mono
         ts_mesh = self._collect_tailscale()
 
