@@ -1,0 +1,76 @@
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -20808,7 +20808,13 @@ int main(int argc, char** argv) {
+                 static Clock::time_point pr_prev_end{};
+                 static bool pr_have_prev = false;
+                 static double pr_prev_piece_ms = 0.0;   // the previous read's last full piece
+-                const bool pr_skip_lead = strata::program::piped_read_skip_lead_in(b0 - a0, C_read, pr_yield_on_demand);
++                static const int64_t pr_lead_in_skip_max = [] {
++                    const char* v = std::getenv("STRATA_PIPED_LEAD_IN_SKIP_MAX");
++                    return v != nullptr && v[0] != '\0' ? std::max<int64_t>(0, (int64_t) std::atoll(v)) : (int64_t) 0;
++                }();
++                const bool pr_skip_lead =
++                    strata::program::piped_read_skip_lead_in(b0 - a0, C_read, pr_yield_on_demand) ||
++                    (pr_yield_on_demand && pr_lead_in_skip_max > 0 && (b0 - a0) <= pr_lead_in_skip_max);
+                 if (pr_on && !pr_skip_lead) {
+                     const double lead =
+                         pr_prev_piece_ms > 0.0
+diff --git a/terminal/serve/server.py b/terminal/serve/server.py
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -1877,6 +1877,7 @@ class StrataEngine:
+     # that decodes alone is slower than the solo path, though (one group's windows, no overlap between the cards),
+     # so the time is short: once the other conversations have been quiet that long, the next turn is the solo path's.
+     PARALLEL_STICKY_S = float(os.environ.get("STRATA_PARALLEL_STICKY_S", "20") or 0)
++    SLOT_READ_MAX = int(os.environ.get("STRATA_SLOT_READ_MAX", "1024") or 1024)
+ 
+     @property
+     def slot_read(self) -> bool:
+@@ -1893,13 +1894,19 @@ class StrataEngine:
+ 
+     def _turn_in_slot(self, prompt: list[int]) -> bool:
+         """This prompt is the next turn of a conversation a free slot holds, and several conversations are going on:
+-        it is read in that slot (slot_read) instead of on the solo path."""
++        it is read in that slot (slot_read) instead of on the solo path, only when its new tokens fit SLOT_READ_MAX."""
+         if not self.slot_read or not self._several_chats():
+             return False
+         with self.slot_cv:
+             agreed = {}
+-            return any(not self.slot_busy[b] and self._slot_prefix(b, prompt, agreed) >= self.SLOT_PREFIX_MIN
+-                       for b in range(self.batch))
++            plen = len(prompt)
++            for b in range(self.batch):
++                if self.slot_busy[b]:
++                    continue
++                pfx = self._slot_prefix(b, prompt, agreed)
++                if pfx >= self.SLOT_PREFIX_MIN and 0 <= plen - pfx <= self.SLOT_READ_MAX:
++                    return True
++            return False
+ 
+     def _shorter_waiting(self, plen: int) -> bool:
+         """#656: someone waits for the control lines with a prompt under half this one's: worth giving way to."""
+@@ -2137,14 +2144,18 @@ class StrataEngine:
+                     phase = "admit"
+                     self._ctl_mode, self._ctl_result, self._yielded = "batch", None, None
+                     self._ctl_erred = False
+-                    asked = False
++                    asked_at = 0.0
++                    asked_n = 0
+ 
+-                    def ask():        # as give_way above, for the slot this admission reads into
+-                        nonlocal asked
+-                        if (not asked and not embeddings and yields < self.YIELDS_MAX and
++                    def ask():        # as give_way above, for the slot this admission reads into (bounded retry after not-taken)
++                        nonlocal asked_at, asked_n
++                        now_m = time.monotonic()
++                        if (asked_n < 8 and (asked_n == 0 or now_m - asked_at >= 2.0) and
++                                not embeddings and yields < self.YIELDS_MAX and
+                                 self._shorter_waiting(len(prompt))):
+                             self._send_for(born, f"BYIELD {slot}")
+-                            asked = True
++                            asked_at = now_m
++                            asked_n += 1
+ 
+                     def note_progress():
+                         # the terminal layer's live prompt counter (the batch admission path)

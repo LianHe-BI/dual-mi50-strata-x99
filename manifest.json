@@ -24,19 +24,25 @@
       ]
     },
     "qwen4-35b": {
-      "release_id": "x99-p18-q4lite-v2.0",
+      "release_id": "x99-p18-q4lite-v2.1",
+      "baseline_release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
       "patch": "strata/patches/x99-p18-q4lite-v2.0.patch",
+      "incremental_patches": [
+        "strata/patches/x99-p18-q4lite-v2.1-concurrency.patch"
+      ],
       "prep_tools": "strata/tools/qwen4/",
       "profiles": [
-        "strata/profiles/q4lite-par4-512k.env"
+        "strata/profiles/q4lite-par4-512k.env",
+        "strata/profiles/q4lite-par4-512k-v21.env"
       ],
       "default_profile": "q4lite-par4-512k",
       "context": "4x512K (native 1M RoPE)",
       "vision": "AVX2 CPU 28 threads (0 MiB VRAM)",
-      "conversation_cache": "6 GiB RAM + 32 GiB SSD spill (/data/conversation-spill-q4lite, format v2, 2 stages)",
+      "conversation_cache": "v2.1: PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite); v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
       "hotfixes": [
-        "#871 pipelined verify ar_off_/exec_nr_ sync"
+        "#871 pipelined verify ar_off_/exec_nr_ sync",
+        "v2.1 STRATA_PIPED_LEAD_IN_SKIP_MAX=3072 + _turn_in_slot SLOT_READ_MAX guard + BGEN BYIELD bounded retry"
       ],
       "docs": [
         "docs/qwen4-35b/01-部署手册.md",
@@ -46,6 +52,7 @@
   },
   "shared_docs": [
     "README.md",
-    "docs/00-公共宿主机与网关底座.md"
+    "docs/00-公共宿主机与网关底座.md",
+    "docs/01-多流并发实现完整手册.md"
   ]
 }

@@ -1,7 +1,25 @@
 # Optional drop-in: /etc/systemd/system/x99-api-tap.service.d/inference-priority.conf
 # Enables front-door concurrency queue and prioritizes listed client IPs.
+#
+# IMPORTANT: TAP_INFERENCE_PARALLEL MUST match the active Strata route's PARALLEL
+# setting; otherwise x99-api-tap throttles requests at :3000 before they reach :8080.
+# Incident note: leaving TAP_INFERENCE_PARALLEL=2 while running Qwen4-35B (4-way)
+# capped the engine at 2 slots during 4-way Terminal-Bench 2 Pi load and raised
+# max TTFT from 18.46s to 173.38s (gateway max FRT 14.32s -> 129.59s).
+#
+# Sync this file whenever switching between Route A (QFN) and Route B (Qwen4-35B),
+# then apply with:
+#   sudo systemctl daemon-reload && sudo systemctl restart x99-api-tap
 [Service]
 Environment=TAP_PRIORITY_IPS=127.0.0.1
-Environment=TAP_INFERENCE_PARALLEL=2
-Environment=TAP_INFERENCE_MAX_QUEUE=6
-Environment=TAP_INFERENCE_WAIT_S=360
+
+# --- Route B (default): Qwen4-35B-A3B (q4lite-par4-512k, PARALLEL=4) ---
+Environment=TAP_INFERENCE_PARALLEL=4
+Environment=TAP_INFERENCE_MAX_QUEUE=12
+Environment=TAP_INFERENCE_WAIT_S=600
+
+# --- Route A: Qwen3.8-Flash-Next (tier-d-par2, PARALLEL=2) ---
+# Comment out Route B above and uncomment the three lines below when running QFN:
+# Environment=TAP_INFERENCE_PARALLEL=2
+# Environment=TAP_INFERENCE_MAX_QUEUE=6
+# Environment=TAP_INFERENCE_WAIT_S=360
