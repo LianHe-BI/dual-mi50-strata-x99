@@ -89,6 +89,8 @@
     --err-soft: rgba(248, 113, 113, 0.17);
     --err-rim: rgba(248, 113, 113, 0.36);
     --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.17);
+    --violet-rim: rgba(167, 139, 250, 0.40);
     --cyan: #38bdf8;
     --tip-bg: rgba(15, 20, 32, 0.88);
   }
@@ -157,6 +159,8 @@
     --err-soft: rgba(220, 38, 38, 0.12);
     --err-rim: rgba(220, 38, 38, 0.28);
     --violet: #7c3aed;
+    --violet-soft: rgba(124, 58, 237, 0.12);
+    --violet-rim: rgba(124, 58, 237, 0.30);
     --cyan: #0284c7;
     --tip-bg: rgba(255, 255, 255, 0.92);
   }
@@ -277,6 +281,16 @@
     animation: orbBreathe 1.4s ease-in-out infinite;
   }
   .status-orb.off { background: var(--err); box-shadow: 0 0 10px var(--err); }
+  .status-orb.maint {
+    background: var(--warn);
+    box-shadow: 0 0 14px var(--warn), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+    animation: orbBreathe 1.6s ease-in-out infinite;
+  }
+  .status-orb.debug {
+    background: var(--violet);
+    box-shadow: 0 0 14px var(--violet), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+    animation: orbBreathe 1.4s ease-in-out infinite;
+  }
   @keyframes orbBreathe {
     0%, 100% { transform: scale3d(1, 1, 1); opacity: 1; }
     50% { transform: scale3d(1.36, 1.36, 1); opacity: 0.72; }
@@ -942,8 +956,131 @@
   .show-more-wrap { display: flex; justify-content: center; padding-top: 14px; }
   .foot { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px; letter-spacing: 0.01em; }
 
+  /* Maintenance / Debug Mode Banner & Read-Only Debug Diagnostics Panel */
+  .ctrl-debug { font-family: var(--font-mono); gap: 6px; padding: 0 12px; }
+  .ctrl-debug.active {
+    background: var(--violet-soft);
+    border-color: var(--violet-rim);
+    color: var(--violet);
+  }
+  .ctrl-debug.maint-active {
+    background: var(--warn-soft);
+    border-color: var(--warn-rim);
+    color: var(--warn);
+  }
+  .maint-banner {
+    padding: 16px var(--rail-x);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    border-radius: var(--radius-outer);
+  }
+  .maint-banner.mode-maintenance {
+    background: linear-gradient(135deg, var(--warn-soft) 0%, var(--glass-bg) 72%);
+  }
+  .maint-banner.mode-maintenance::before {
+    background: linear-gradient(135deg, var(--warn) 0%, var(--warn-rim) 50%, var(--warn) 100%);
+  }
+  .maint-banner.mode-debug {
+    background: linear-gradient(135deg, var(--violet-soft) 0%, var(--glass-bg) 72%);
+  }
+  .maint-banner.mode-debug::before {
+    background: linear-gradient(135deg, var(--violet) 0%, var(--err-rim) 50%, var(--violet) 100%);
+  }
+  .maint-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 360px; }
+  .maint-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .maint-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.02em;
+  }
+  .maint-badge.maint { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-rim); }
+  .maint-badge.debug { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-rim); }
+  .maint-title { font-size: 15px; font-weight: 680; letter-spacing: -0.01em; color: var(--text-1); }
+  .maint-reason { font-size: 13px; color: var(--text-2); line-height: 1.45; }
+  .maint-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+  }
+  .maint-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .maint-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+  .dbg-panel { display: flex; flex-direction: column; gap: 14px; }
+  .dbg-panel::before {
+    background: linear-gradient(138deg, var(--violet-rim) 0%, rgba(56, 189, 248, 0.24) 45%, var(--violet-rim) 100%);
+  }
+  .dbg-hd {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .dbg-hd-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dbg-hd-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dbg-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 1100px) { .dbg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .dbg-grid { grid-template-columns: 1fr; } }
+  .dbg-card {
+    padding: 12px 14px; border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    box-shadow: inset 0 1px 0 var(--inner-spec);
+    display: flex; flex-direction: column; gap: 7px; min-width: 0;
+  }
+  .dbg-card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--violet); font-family: var(--font-mono);
+  }
+  .dbg-kv {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 11.5px; line-height: 1.4;
+  }
+  .dbg-kv .k { color: var(--text-3); white-space: nowrap; }
+  .dbg-kv .v {
+    color: var(--text-1); font-family: var(--font-mono); font-weight: 560;
+    text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .dbg-slot-wrap {
+    border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    padding: 10px 14px; overflow-x: auto;
+  }
+  .dbg-slot-hd {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 8px; font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+  }
+  .dbg-slot-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11.5px; }
+  .dbg-slot-tbl th {
+    text-align: left; padding: 5px 8px; color: var(--text-3); font-weight: 600;
+    border-bottom: 1px solid var(--divider); white-space: nowrap;
+  }
+  .dbg-slot-tbl td {
+    padding: 6px 8px; color: var(--text-2); border-bottom: 1px solid var(--divider);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .dbg-slot-tbl tr:last-child td { border-bottom: 0; }
+  .dbg-raw-details {
+    border-radius: var(--radius-inner);
+    background: var(--glass-inner); border: 1px solid var(--inner-border);
+    padding: 10px 14px;
+  }
+  .dbg-raw-details > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-family: var(--font-mono); color: var(--text-2); user-select: none;
+  }
+  .dbg-raw-details > summary::-webkit-details-marker { display: none; }
+  .dbg-json-pre {
+    margin: 10px 0 0; padding: 12px; border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.24); border: 1px solid var(--divider);
+    color: var(--text-2); font-family: var(--font-mono); font-size: 11px; line-height: 1.48;
+    max-height: 320px; overflow: auto; white-space: pre;
+  }
+  [data-theme="light"] .dbg-json-pre { background: rgba(15, 23, 42, 0.05); }
+
   @media (prefers-reduced-motion: reduce) {
-    .reveal, .status-orb.busy, .fan-blades, .live-progress.active .bar-track::after { animation: none !important; }
+    .reveal, .status-orb.busy, .status-orb.maint, .status-orb.debug, .fan-blades, .live-progress.active .bar-track::after { animation: none !important; }
     .seg-thumb, .bar-fill, .ctrl, .chev, .glass::after { transition-duration: 0.01ms !important; }
   }
 </style>
@@ -963,6 +1100,7 @@
         <span class="svc-item"><i class="sdot"></i>Strata</span>
         <span class="svc-item"><i class="sdot"></i>Vision</span>
         <span class="svc-item"><i class="sdot"></i>New API</span>
+        <span class="svc-item"><i class="sdot"></i>Tap</span>
       </div>
       <button class="ctrl ctrl-accent" id="btn-takeover" style="display:none" title="切回当前窗口刷新并自动暂停旧窗口">接管刷新</button>
       <span class="ctrl rate-pill" id="rate-pill" title="自动刷新">
@@ -976,10 +1114,61 @@
           <option value="0">暂停</option>
         </select>
       </span>
+      <button class="ctrl ctrl-debug" id="btn-debug" title="切换只读 Debug 诊断面板" aria-pressed="false"><i class="sdot" id="dbg-btn-dot"></i><span>Debug</span></button>
       <button class="ctrl ctrl-icon" id="btn-theme" title="切换明暗液态玻璃">☀︎</button>
       <a class="ctrl ctrl-accent" id="link-newapi" href="#" onclick="this.href=location.protocol+'//'+location.hostname+':3000'" target="_blank" rel="noopener"><span>New API</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11L11 5M6.25 5H11V9.75" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
   </header>
+
+  <!-- Maintenance / Debug Isolation Banner (auto-shown when x99-api-tap blocks external IPs) -->
+  <section class="glass maint-banner mode-maintenance" id="maint-banner" style="display:none" role="status" aria-live="polite">
+    <div class="maint-left">
+      <div class="maint-title-row">
+        <span class="maint-badge maint" id="maint-badge">MAINTENANCE · 503</span>
+        <span class="maint-title" id="maint-title">运维维护模式 · 外部 IP 访问已屏蔽</span>
+      </div>
+      <div class="maint-reason" id="maint-reason">网关正在屏蔽非白名单 IP 的外部请求（返回 HTTP 503），保障当前作业与压测不受干扰。</div>
+      <div class="maint-meta" id="maint-meta"></div>
+    </div>
+    <div class="maint-actions">
+      <button class="ctrl" id="btn-maint-debug">展开 Debug 面板</button>
+    </div>
+  </section>
+
+  <!-- Read-Only Debug Diagnostics Panel -->
+  <section class="glass tile dbg-panel" id="dbg-panel" style="display:none" aria-label="前端只读 Debug 诊断面板">
+    <div class="dbg-hd">
+      <div class="dbg-hd-left">
+        <span class="tile-label">Debug 诊断视图（只读）</span>
+        <span class="tile-chip" id="dbg-mode-chip">NORMAL</span>
+        <span class="tile-chip" id="dbg-rtt-chip">RTT —</span>
+      </div>
+      <div class="dbg-hd-right">
+        <button class="ctrl" id="btn-dbg-copy" title="复制不含 6m 历史数组的实时诊断 JSON">复制快照 JSON</button>
+        <button class="ctrl" id="btn-dbg-close">收起</button>
+      </div>
+    </div>
+    <div class="dbg-grid" id="dbg-grid"></div>
+    <div class="dbg-slot-wrap">
+      <div class="dbg-slot-hd">
+        <span>引擎并发槽位底层状态（strata.work.slots）</span>
+        <span id="dbg-slot-summary">—</span>
+      </div>
+      <table class="dbg-slot-tbl">
+        <thead>
+          <tr><th>槽位</th><th>分组</th><th>状态</th><th>请求 ID</th><th>Prefill 进度</th><th>已生成</th><th>驻留 KV</th><th>速率</th></tr>
+        </thead>
+        <tbody id="dbg-slot-bd"></tbody>
+      </table>
+    </div>
+    <details class="dbg-raw-details" id="dbg-raw-wrap">
+      <summary>
+        <span>原始 /api/snapshot JSON 检查器（只读，不含密钥与对话原文）</span>
+        <span class="c-dim">点击展开 / 收起</span>
+      </summary>
+      <pre class="dbg-json-pre" id="dbg-json-pre">展开后自动渲染当前快照…</pre>
+    </details>
+  </section>
 
   <!-- Row 1: 3 Symmetric Floating Liquid Glass Hero Tiles -->
   <section class="bento-3">
@@ -1248,6 +1437,10 @@ let pendingPowerData = null;
 let isScrolling = false;
 let scrollEndTimer = null;
 let pendingSnap = null;
+let debugModeUser = localStorage.getItem("x99_debug_view") === "1";
+let debugAutoDismissed = false;
+let lastBackendMaintMode = "off";
+let lastPollRttMs = null;
 const hiddenSeries = new Set();
 
 // Smooth Hero Numeric Tween State
@@ -1408,6 +1601,200 @@ function fmtAgo(sec, nowSec) {
 function fmtUptime(sec) {
   const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
   return d > 0 ? `${d}天 ${h}小时` : `${h}小时 ${m}分`;
+}
+
+function fmtElapsed(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  if (m > 0) return `${m}m ${String(r).padStart(2, "0")}s`;
+  return `${r}s`;
+}
+
+function isDebugPanelVisible(maint) {
+  const backendDebug = Boolean(maint && maint.enabled && maint.mode === "debug");
+  if (backendDebug && !debugAutoDismissed) return true;
+  return debugModeUser;
+}
+
+function buildDebugSnapshotObj(data) {
+  if (!data) return {};
+  const clone = { ...data };
+  if (Array.isArray(clone.history)) {
+    clone.history = `[${clone.history.length} points omitted]`;
+  }
+  if (clone.newapi && Array.isArray(clone.newapi.recent_logs)) {
+    clone.newapi = { ...clone.newapi, recent_logs: `[${clone.newapi.recent_logs.length} logs omitted]` };
+  }
+  return clone;
+}
+
+function renderMaintenanceAndDebug(data) {
+  const tap = data.tap || {};
+  const maint = tap.maintenance || { enabled: false, mode: "off", reason: "", since: null, allow_count: 0, blocked_count: 0, last_blocked_at: null };
+  const strata = data.strata || {};
+  const eng = strata.engine || {};
+  const work = strata.work || {};
+  const cc = strata.conversation_cache || {};
+  const host = data.host || {};
+  const lq = data.live_queue || {};
+  const iq = tap.inference_queue || {};
+  const to = tap.timeouts || {};
+
+  // Reset auto-dismiss whenever backend freshly enters debug mode
+  if (maint.enabled && maint.mode === "debug" && lastBackendMaintMode !== "debug") {
+    debugAutoDismissed = false;
+  }
+  lastBackendMaintMode = maint.enabled ? maint.mode : "off";
+
+  const panelOpen = isDebugPanelVisible(maint);
+
+  // Sync top-dock Debug button
+  const dbgBtn = $("btn-debug");
+  const dbgDot = $("dbg-btn-dot");
+  if (dbgBtn) {
+    dbgBtn.setAttribute("aria-pressed", panelOpen ? "true" : "false");
+    dbgBtn.classList.toggle("active", panelOpen || (maint.enabled && maint.mode === "debug"));
+    dbgBtn.classList.toggle("maint-active", maint.enabled && maint.mode === "maintenance" && !panelOpen);
+    if (dbgDot) {
+      dbgDot.className = "sdot " + (maint.enabled ? (maint.mode === "debug" ? "err" : "warn") : (panelOpen ? "ok" : ""));
+    }
+  }
+
+  // Maintenance / Debug Banner
+  const banner = $("maint-banner");
+  if (banner) {
+    if (maint.enabled) {
+      const isDbg = maint.mode === "debug";
+      banner.style.display = "flex";
+      banner.classList.toggle("mode-debug", isDbg);
+      banner.classList.toggle("mode-maintenance", !isDbg);
+      const badge = $("maint-badge");
+      badge.className = `maint-badge ${isDbg ? "debug" : "maint"}`;
+      badge.textContent = isDbg ? "DEBUG MODE · HTTP 503" : "MAINTENANCE · HTTP 503";
+      $("maint-title").textContent = isDbg
+        ? "DEBUG 调试模式 · 外部 IP 访问已屏蔽"
+        : "运维维护模式 · 外部 IP 访问已屏蔽";
+      $("maint-reason").textContent = maint.reason
+        ? `当前说明：${maint.reason}`
+        : "网关 :3000 已拦截非白名单客户端请求（HTTP 503），仅允许本机与维护白名单访问。";
+      const dur = maint.since ? fmtElapsed((data.ts || Date.now() / 1000) - maint.since) : "—";
+      const lastBlk = maint.last_blocked_at ? fmtShortTime(maint.last_blocked_at) : "暂无";
+      $("maint-meta").innerHTML = `
+        <span class="maint-pill">已持续 <strong>${esc(dur)}</strong></span>
+        <span class="maint-pill">白名单设备 <strong>${maint.allow_count || 0}</strong> 个</span>
+        <span class="maint-pill">已拦截外部请求 <strong class="${maint.blocked_count > 0 ? "c-warn" : ""}">${maint.blocked_count || 0}</strong> 次</span>
+        <span class="maint-pill">最近拦截 <strong>${esc(lastBlk)}</strong></span>
+        <span class="maint-pill">控制面仅限 127.0.0.1:3009</span>
+      `;
+      const mBtn = $("btn-maint-debug");
+      if (mBtn) mBtn.textContent = panelOpen ? "收起 Debug 面板" : "展开 Debug 面板";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  // Read-Only Debug Diagnostics Panel
+  const panel = $("dbg-panel");
+  if (!panel) return;
+  if (!panelOpen) {
+    panel.style.display = "none";
+    return;
+  }
+  panel.style.display = "flex";
+
+  const modeChip = $("dbg-mode-chip");
+  if (maint.enabled && maint.mode === "debug") {
+    modeChip.className = "tile-chip warn";
+    modeChip.textContent = `GATEWAY DEBUG · 已屏蔽 ${maint.blocked_count || 0} 次`;
+  } else if (maint.enabled) {
+    modeChip.className = "tile-chip warn";
+    modeChip.textContent = `GATEWAY MAINT · 已屏蔽 ${maint.blocked_count || 0} 次`;
+  } else {
+    modeChip.className = "tile-chip ok";
+    modeChip.textContent = "GATEWAY NORMAL · 正常对外";
+  }
+  $("dbg-rtt-chip").textContent = `轮询 RTT ${lastPollRttMs != null ? lastPollRttMs + "ms" : "—"} · 间隔 ${data.monitor?.poll_interval_s ?? "—"}s`;
+
+  const mlocked = host.ram_mlocked_gib;
+  const mlockedCls = mlocked != null && mlocked <= 0.05 ? "c-ok" : (mlocked > 1 ? "c-warn" : "");
+  const expFull = eng.experts > 0 && eng.expert_slots >= eng.experts;
+  const recCount = (strata.requests || []).reduce((acc, r) => acc + (Number(r.reasoning_recoveries) || 0), 0);
+  const refusedEntries = Object.entries(cc.refused || {}).filter(([, v]) => Number(v) > 0);
+  const refusedStr = refusedEntries.length ? refusedEntries.map(([k, v]) => `${k}:${v}`).join(" ") : "0";
+  const loadStr = Array.isArray(host.loadavg) ? host.loadavg.map((x) => Number(x).toFixed(2)).join(" / ") : "—";
+
+  $("dbg-grid").innerHTML = `
+    <div class="dbg-card">
+      <div class="dbg-card-title">Engine · Strata ${esc(eng.version || "—")}</div>
+      <div class="dbg-kv"><span class="k">模型 / 上下文</span><span class="v">${esc(eng.model || "—")} · ${Math.round((eng.max_context || 0) / 1024)}K</span></div>
+      <div class="dbg-kv"><span class="k">KV / 常驻槽</span><span class="v">${esc((eng.kv || "—").toUpperCase())} · ${fmtNum(eng.kv_resident)}</span></div>
+      <div class="dbg-kv"><span class="k">Expert 驻留</span><span class="v ${expFull ? "c-ok" : "c-warn"}">${fmtNum(eng.expert_slots)}/${fmtNum(eng.experts)} (S0:${fmtNum(eng.expert_slots_primary)})</span></div>
+      <div class="dbg-kv"><span class="k">引擎上报余显存</span><span class="v">${eng.vram_free_mib ?? "—"} MiB</span></div>
+      <div class="dbg-kv"><span class="k">Spec / MTP / Lookup</span><span class="v">${eng.spec ?? 0} / ${eng.mtp_max ?? 0} / ${eng.lookup ?? 0}</span></div>
+      <div class="dbg-kv"><span class="k">近60条思考防循环触发</span><span class="v ${recCount > 0 ? "c-warn" : "c-ok"}">${recCount} 次</span></div>
+    </div>
+    <div class="dbg-card">
+      <div class="dbg-card-title">Host · Memory &amp; Thermal</div>
+      <div class="dbg-kv"><span class="k">可用 / 已用内存</span><span class="v">${host.ram_avail_gib ?? "—"} / ${host.ram_used_gib ?? "—"} GiB</span></div>
+      <div class="dbg-kv"><span class="k">Mlocked (锁定页)</span><span class="v ${mlockedCls}">${mlocked != null ? mlocked.toFixed(2) + " GiB" : "—"}</span></div>
+      <div class="dbg-kv"><span class="k">Swap 已用 / 可用</span><span class="v">${host.swap_used_gib ?? 0} / ${host.swap_free_gib ?? "—"} GiB</span></div>
+      <div class="dbg-kv"><span class="k">LoadAvg (1/5/15m)</span><span class="v">${esc(loadStr)}</span></div>
+      <div class="dbg-kv"><span class="k">NVMe / CPU 封装</span><span class="v">${host.nvme_temp_c ?? "—"}°C / ${host.cpu_temp_pkg_c ?? "—"}°C</span></div>
+      <div class="dbg-kv"><span class="k">Strata / NewAPI RTT</span><span class="v">${strata.latency_ms ?? "—"}ms / ${data.newapi?.latency_ms ?? "—"}ms</span></div>
+    </div>
+    <div class="dbg-card">
+      <div class="dbg-card-title">Gateway · x99-api-tap</div>
+      <div class="dbg-kv"><span class="k">Tap 状态 / RTT</span><span class="v ${tap.online ? "c-ok" : "c-err"}">${tap.online ? "在线" : "离线"} · ${tap.latency_ms ?? "—"}ms</span></div>
+      <div class="dbg-kv"><span class="k">运维门禁模式</span><span class="v ${maint.enabled ? "c-warn" : "c-ok"}">${esc((maint.mode || "off").toUpperCase())}</span></div>
+      <div class="dbg-kv"><span class="k">白名单 / 拦截计数</span><span class="v">${maint.allow_count || 0} 白名单 · ${maint.blocked_count || 0} 拦截</span></div>
+      <div class="dbg-kv"><span class="k">前门队列</span><span class="v">${iq.dispatched ?? 0}/${iq.parallel ?? "—"} 派发 · ${iq.waiting ?? 0} 排队</span></div>
+      <div class="dbg-kv"><span class="k">超时护栏 (B/H/S)</span><span class="v">${to.body_idle_s ?? "—"}s / ${to.upstream_headers_s ?? "—"}s / ${to.stream_idle_s ?? "—"}s</span></div>
+      <div class="dbg-kv"><span class="k">令牌 / 仅模型设备</span><span class="v">${tap.tokens_loaded ?? 0} 令牌 · ${tap.model_only_clients ?? 0} 限制</span></div>
+    </div>
+    <div class="dbg-card">
+      <div class="dbg-card-title">Session Cache &amp; Slots</div>
+      <div class="dbg-kv"><span class="k">活跃 / 槽外 / 排队</span><span class="v">${lq.running_count ?? 0} / ${work.outside_slots ?? 0} / ${lq.queued_count ?? 0}</span></div>
+      <div class="dbg-kv"><span class="k">会话池已驻留</span><span class="v">${cc.parked ?? 0}/${cc.slots ?? 0} 槽 · ${cc.used_mib ?? 0} MiB</span></div>
+      <div class="dbg-kv"><span class="k">预算 / 短槽策略</span><span class="v">${Math.round((cc.budget_mib || 0) / 1024)} GiB · 短 ${cc.short_slots ?? 0}</span></div>
+      <div class="dbg-kv"><span class="k">Park / Restore / Evict</span><span class="v">${cc.parks ?? 0} / ${cc.restores ?? 0} / ${cc.evictions ?? 0}</span></div>
+      <div class="dbg-kv"><span class="k">Refused 明细</span><span class="v">${esc(refusedStr)}</span></div>
+      <div class="dbg-kv"><span class="k">Queue Timeouts</span><span class="v">${work.queue_timeouts ?? 0} 次 · 最久 ${work.oldest_queue_s ?? 0}s</span></div>
+    </div>
+  `;
+
+  // Per-slot raw table
+  const rawSlots = Array.isArray(work.slots) ? work.slots : [];
+  $("dbg-slot-summary").textContent = `总槽位 ${rawSlots.length} · 有效并发 ${work.slots_effective ?? lq.parallel ?? 1} · 槽外单流 ${work.outside_slots ?? 0}`;
+  const slotBd = $("dbg-slot-bd");
+  if (!rawSlots.length) {
+    slotBd.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-3)">暂无槽位遥测数据</td></tr>`;
+  } else {
+    slotBd.innerHTML = rawSlots.map((s) => {
+      const st = String(s.state || "idle").toLowerCase();
+      const stCls = st === "idle" ? "c-dim" : (st === "reading" ? "c-accent" : "c-ok");
+      const pf = s.prompt_total ? `${fmtNum(s.prompt_read ?? 0)} / ${fmtNum(s.prompt_total)}` : (s.prompt_tokens ? fmtNum(s.prompt_tokens) : "—");
+      const spd = st === "reading" && s.prefill_tok_s
+        ? `${Number(s.prefill_tok_s).toFixed(0)} pf/s`
+        : (s.tok_s ? `${Number(s.tok_s).toFixed(1)} t/s` : "—");
+      return `<tr>
+        <td><strong>#${s.slot ?? "—"}</strong></td>
+        <td>${s.group ?? "—"}</td>
+        <td class="${stCls}">${esc(st.toUpperCase())}</td>
+        <td>${esc(s.request_id ? String(s.request_id).slice(0, 14) : "—")}</td>
+        <td>${pf}</td>
+        <td>${s.generated ? fmtNum(s.generated) : "—"}</td>
+        <td>${s.held_tokens ? fmtNum(s.held_tokens) : "0"}</td>
+        <td>${spd}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  // Only serialize raw JSON when user actually opened the details drawer
+  const rawWrap = $("dbg-raw-wrap");
+  if (rawWrap && rawWrap.open) {
+    $("dbg-json-pre").textContent = JSON.stringify(buildDebugSnapshotObj(data), null, 2);
+  }
 }
 
 function tempCls(c) {
@@ -2139,6 +2526,8 @@ function render(data) {
   const nas = na.summary || {};
   const host = data.host || {};
   const ts = data.tailscale || {};
+  const tap = data.tap || {};
+  const maint = tap.maintenance || { enabled: false, mode: "off", blocked_count: 0 };
   const lq = data.live_queue || {};
   const peers = ts.peers || [];
   const onlinePeers = peers.filter((p) => p.online).length;
@@ -2150,18 +2539,32 @@ function render(data) {
   if (data.monitor?.newapi_url) $("link-newapi").href = data.monitor.newapi_url;
 
   // Dock
-  $("dock-orb").className = "status-orb" + (!strata.online ? " off" : isBusy ? " busy" : "");
+  const orbCls = !strata.online
+    ? " off"
+    : maint.enabled
+      ? (maint.mode === "debug" ? " debug" : " maint")
+      : isBusy
+        ? " busy"
+        : "";
+  $("dock-orb").className = "status-orb" + orbCls;
+  const maintPrefix = maint.enabled
+    ? (maint.mode === "debug" ? "DEBUG 调试屏蔽中 · " : "运维维护屏蔽中 · ")
+    : "";
   $("dock-state").textContent = !strata.online
-    ? "Strata 离线"
+    ? `${maintPrefix}Strata 离线`
     : isBusy
-      ? `${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
-      : `空闲 · 更新于 ${fmtShortTime(data.ts)}`;
+      ? `${maintPrefix}${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
+      : `${maintPrefix}空闲 · 更新于 ${fmtShortTime(data.ts)}`;
 
+  const tapDotCls = !tap.online ? "err" : (maint.enabled ? "warn" : "ok");
   $("dock-svcs").innerHTML = `
     <span class="svc-item"><i class="sdot ${strata.online ? "ok" : "err"}"></i>Strata</span>
     <span class="svc-item"><i class="sdot ${eng.images ? "ok" : "warn"}"></i>Vision</span>
     <span class="svc-item"><i class="sdot ${na.online ? "ok" : "err"}"></i>New API</span>
+    <span class="svc-item" title="${maint.enabled ? "维护屏蔽模式已启用（外部 HTTP 503）" : "x99-api-tap 网关代理"}"><i class="sdot ${tapDotCls}"></i>Tap</span>
   `;
+
+  renderMaintenanceAndDebug(data);
 
   // Tile 1: Hero Throughput
   const chip = $("hero-chip");
@@ -2431,6 +2834,7 @@ async function poll() {
       }
     }
     const data = await r.json();
+    lastPollRttMs = Math.round(performance.now() - started);
     pollFailStreak = 0;
     if (isScrolling) {
       pendingSnap = data;
@@ -2488,6 +2892,45 @@ $("btn-theme").addEventListener("click", () => {
   document.documentElement.dataset.theme = next;
   localStorage.setItem("x99_theme", next);
   $("btn-theme").textContent = next === "dark" ? "☀︎" : "☾";
+});
+
+function toggleDebugPanel() {
+  const maint = snap?.tap?.maintenance || { enabled: false, mode: "off" };
+  const currentlyOpen = isDebugPanelVisible(maint);
+  const nextOpen = !currentlyOpen;
+  debugModeUser = nextOpen;
+  localStorage.setItem("x99_debug_view", nextOpen ? "1" : "0");
+  if (maint.enabled && maint.mode === "debug") {
+    debugAutoDismissed = !nextOpen;
+  }
+  if (snap) renderMaintenanceAndDebug(snap);
+}
+$("btn-debug")?.addEventListener("click", toggleDebugPanel);
+$("btn-maint-debug")?.addEventListener("click", toggleDebugPanel);
+$("btn-dbg-close")?.addEventListener("click", () => {
+  debugModeUser = false;
+  localStorage.setItem("x99_debug_view", "0");
+  debugAutoDismissed = true;
+  if (snap) renderMaintenanceAndDebug(snap);
+});
+$("dbg-raw-wrap")?.addEventListener("toggle", () => {
+  if ($("dbg-raw-wrap").open && snap) {
+    $("dbg-json-pre").textContent = JSON.stringify(buildDebugSnapshotObj(snap), null, 2);
+  }
+});
+$("btn-dbg-copy")?.addEventListener("click", async () => {
+  if (!snap) return;
+  const txt = JSON.stringify(buildDebugSnapshotObj(snap), null, 2);
+  const btn = $("btn-dbg-copy");
+  try {
+    await navigator.clipboard.writeText(txt);
+    btn.textContent = "已复制";
+  } catch {
+    btn.textContent = "请手动复制下方 JSON";
+    if ($("dbg-raw-wrap")) $("dbg-raw-wrap").open = true;
+    $("dbg-json-pre").textContent = txt;
+  }
+  setTimeout(() => { btn.textContent = "复制快照 JSON"; }, 1800);
 });
 
 $("dev-list").addEventListener("scroll", updateDevScrollCue, { passive: true });

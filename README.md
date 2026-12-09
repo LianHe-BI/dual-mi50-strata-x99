@@ -125,7 +125,7 @@ python3 "$REL_Q4/scripts/switch_newapi_model.py" --to-qfn
 
 - 锁定 `Niko1221/Strata v0.2.18`（`6e38f588a`）：上游主干虽然继续更新，但从 `v0.2.20` 起引入的 `gfx906` decode 回归 Issue `#6838` 尚未关闭；同时上游已主动停用 AMD HIP GPU 视觉以免视觉显存挤出 MoE 专家，与路线 B 的 AVX2 CPU 视觉设计一致。
 - `#871` 流水校验同步修复（`v2.0` 补丁基线）：上游 `v0.2.18` 在并发长上下文切回单槽零门铃图时漏掉了 `pl_prepare` / `capture_all` 对 `ar_off_` / `exec_nr_` 的同步，会在后续短请求报 `verify: layer 21 never rang (graph finished)`。`x99-p18-q4lite-v2.0.patch` 已补齐该同步并通过 192K+2 并发与 52K 复现验证。
-- `v2.1` 多流并发微补丁与 PLE 迁 SSD（现役生产调优）：在 `v2.0` 之上部署的 `x99-p18-q4lite-v2.1`（二进制 `4e7292fd5b75b8f3`，原 `v2.0` `b22fc880b43652c5` 完整保留）启用 `--ple-io direct --ple-row-cache 1048576` 将 PLE n-gram 表迁至 NVMe 直读，净释放 `10.73 GiB` 锁页内存（64K 冷预填仅 `+0.44%`）；同时开启 `SLOT_READ_MAX=1536 + WIDE=1 + AHEAD=1`（稳态显存余 `~229 MiB`）、`PIPED_READ_PIECE=8192`、`PIPED_DECODE_MAX_MS=1500`、`PARALLEL_STICKY_S=6`，并加入 `STRATA_PIPED_LEAD_IN_SKIP_MAX=3072` 与 `server.py` 槽内读取校验 / `BYIELD` 有界重试，将 4 路并发 `read-after-read` 空等从 `7,367 ms` 降至 `0 ms`。
+- `v2.1` 多流并发微补丁与 PLE 迁 SSD（现役生产调优）：在 `v2.0` 之上部署的 `x99-p18-q4lite-v2.1`（二进制 `4e7292fd5b75b8f3`，原 `v2.0` `b22fc880b43652c5` 完整保留）启用 `--ple-io direct --ple-row-cache 1048576` 将 PLE n-gram 表迁至 NVMe 直读，净释放 `10.73 GiB` 锁页内存（64K 冷预填仅 `+0.44%`）；同时开启 `SLOT_READ_MAX=1536 + WIDE=1 + AHEAD=1`、`PIPED_READ_PIECE=8192`、`PIPED_DECODE_MAX_MS=1500`、`PARALLEL_STICKY_S=6`，并加入 `STRATA_PIPED_LEAD_IN_SKIP_MAX=3072` 与 `server.py` 槽内读取校验 / `BYIELD` 有界重试，将 4 路并发 `read-after-read` 空等从 `7,367 ms` 降至 `0 ms`。针对 `100K+` 长上下文与长多轮思考，`v2.1` 进一步将常驻 KV 扩至 `KV_RESIDENT=9216`（配 `VRAM_RESERVE_MIB=448 / VRAM_RESERVE_LATER_MIB=64`，保持 `10,240/10,240` 专家全驻留，302K 冷预填充实测 `0 KV OVERFLOW`）并启用 `TEMPERATURE=1.0` + `REASONING_LOOP_RECOVERY="recover"` 抑制思考复读，详见 [路线 B 部署手册 §6](docs/qwen4-35b/01-部署手册.md#6-生产运行注意事项长上下文防-kv-overflow-与长多轮思考防复读)。
 - 会话缓存 SSD 溢写：`Strata v0.2.18` format v2 在 `--layer-split` 下支持 2-stage `O_DIRECT` SSD 溢写。路线 A 默认 `4 GiB RAM + 48 GiB SSD`（`/data/conversation-spill`）；路线 B 在 `v2.0` 为 `6 GiB RAM（12 槽）+ 32 GiB SSD`，`v2.1` 利用 PLE 迁 SSD 省出的内存扩至 `14 GiB RAM（16 槽 / 8 短槽）+ 32 GiB SSD`（`/data/conversation-spill-q4lite`），41.5K 短层回访首字由 `15.82s` 降至 `0.95s`，稳态可用内存约 `6.6–10.7 GiB`，两路目录隔离、互不覆盖。
 
 ---
@@ -149,9 +149,9 @@ python3 "$REL_Q4/scripts/switch_newapi_model.py" --to-qfn
 
 ![¥2,500 整机配置参考](assets/dual-mi50-config-2500rmb.png)
 
-### 只读监控面板（`x99-monitor :8090`）
+### 只读监控面板（`x99-monitor :8090`）与运维模式屏蔽
 
-按当前模型自动切换双卡层角色、修正全专家常驻 `100.0%` 命中率、在关联请求表中展示前缀缓存复用率（`复用 XX.X%`），并将 `6m 实时` Decode 曲线拆至独立动态纵轴。
+按当前模型自动切换双卡层角色、修正全专家常驻 `100.0%` 命中率、在关联请求表中展示前缀缓存复用率（`复用 XX.X%`），并将 `6m 实时` Decode 曲线拆至独立动态纵轴；支持经宿主机回环 `127.0.0.1:3009/maintenance`（`maint.sh`）开启运维/Debug 模式以 HTTP 503 屏蔽非白名单 IP 访问 `:3000`，同时在 `:8090` 顶部联动展示运维屏蔽横幅与只读 Debug 诊断视图（详见 [公共宿主机与网关底座 §5.4–5.5](docs/00-公共宿主机与网关底座.md#54-防僵尸代理-x99-api-tap-参数与应急中止)）。
 
 ![x99-monitor 实机界面](assets/monitor-dashboard.png)
 

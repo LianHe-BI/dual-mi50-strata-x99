@@ -8,15 +8,22 @@
  * - Guards against half-open / stalled zombie connections holding concurrency slots:
  *   inbound TCP keepalive, request-body upload idle timeout, upstream response-headers
  *   ceiling, stream idle timeout, and loopback-only POST /abort/<id>.
- * - Exposes strictly loopback-only http://127.0.0.1:3009/inflight for x99-monitor exact user attribution
+ * - Supports optional Maintenance / Debug isolation mode (loopback-only /maintenance):
+ *   blocks all non-whitelisted client IPs at :3000 with HTTP 503 + Retry-After so
+ *   maintenance & benchmarks run cleanly without external traffic interference.
+ * - Exposes strictly loopback-only http://127.0.0.1:3009/{health,inflight,maintenance}
+ *   for x99-monitor exact user attribution and read-only status display.
  */
 
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TAP_BIND = process.env.TAP_BIND || "0.0.0.0";
 const TAP_PORT = Number(process.env.TAP_PORT || 3000);
 const UPSTREAM_HOST = process.env.UPSTREAM_HOST || "127.0.0.1";
@@ -25,6 +32,8 @@ const ADMIN_BIND = process.env.ADMIN_BIND || "127.0.0.1";
 const ADMIN_PORT = Number(process.env.ADMIN_PORT || 3009);
 const NEWAPI_DB = process.env.NEWAPI_DB || `${process.env.HOME || "/var/lib"}/services/new-api/data/one-api.db`;
 const PRIORITY_IPS = new Set((process.env.TAP_PRIORITY_IPS || "").split(",").map((ip) => ip.trim()).filter(Boolean));
+const MODEL_ONLY_IPS = new Set((process.env.TAP_MODEL_ONLY_IPS || "").split(",").map((ip) => ip.trim()).filter(Boolean));
+const MAINTENANCE_FILE = process.env.TAP_MAINTENANCE_FILE || path.join(SCRIPT_DIR, "maintenance.json");
 const INFERENCE_PARALLEL = Number(process.env.TAP_INFERENCE_PARALLEL || 2);
 const MAX_WAITING = Number(process.env.TAP_INFERENCE_MAX_QUEUE || 6);
 const WAIT_TIMEOUT_MS = Number(process.env.TAP_INFERENCE_WAIT_S || 180) * 1000;
@@ -60,6 +69,15 @@ const TRACKED_PATHS = new Set([
   "/v1/completions",
   "/v1/images/generations",
 ]);
+const MODEL_POST_PATHS = new Set([...TRACKED_PATHS, "/v1/responses/compact"]);
+const MODEL_WS_PATHS = new Set(["/v1/responses", "/v1/realtime"]);
+
+function allowsModelHttp(method, route) {
+  const modelListing = /^\/v1\/models(?:\/[A-Za-z0-9][A-Za-z0-9._:-]*)?$/.test(route);
+  if (method === "OPTIONS") return modelListing || MODEL_POST_PATHS.has(route);
+  if (method === "GET" || method === "HEAD") return modelListing;
+  return method === "POST" && MODEL_POST_PATHS.has(route);
+}
 
 function sha256Hex(str) {
   return crypto.createHash("sha256").update(str, "utf8").digest("hex");
@@ -168,6 +186,213 @@ function normalizeIp(remoteAddress) {
   return remoteAddress.startsWith("::ffff:") ? remoteAddress.slice(7) : remoteAddress;
 }
 
+// ---- Maintenance / Debug IP Isolation Mode (loopback-controlled) ----
+const LOOPBACK_IPS = ["127.0.0.1", "::1"];
+
+function sanitizeReason(raw) {
+  if (raw == null) return "";
+  return String(raw).replace(/[\r\n\t]+/g, " ").trim().slice(0, 160);
+}
+
+function normalizeAllowIps(input, fallback = []) {
+  const list = Array.isArray(input)
+    ? input
+    : typeof input === "string"
+      ? input.split(",")
+      : fallback;
+  const set = new Set(LOOPBACK_IPS);
+  for (const raw of list) {
+    const ip = normalizeIp(String(raw || "").trim());
+    if (ip) set.add(ip);
+  }
+  return Array.from(set).sort();
+}
+
+const DEFAULT_MAINT_ALLOW_IPS = normalizeAllowIps(
+  (process.env.TAP_MAINTENANCE_ALLOW_IPS || "").trim()
+    ? process.env.TAP_MAINTENANCE_ALLOW_IPS
+    : (process.env.TAP_PRIORITY_IPS || "")
+);
+
+const maintenance = {
+  enabled: false,
+  mode: "off", // "off" | "maintenance" | "debug"
+  reason: "",
+  since: null,
+  allow_ips: [...DEFAULT_MAINT_ALLOW_IPS],
+  allow_set: new Set(DEFAULT_MAINT_ALLOW_IPS),
+  blocked_count: 0,
+  last_blocked_at: null,
+  last_blocked_ip: null,
+  last_blocked_path: null,
+};
+
+function applyMaintenanceState(patch, persist = true) {
+  const prevEnabled = maintenance.enabled;
+  const hasEnabled = typeof patch.enabled === "boolean";
+  const rawMode = typeof patch.mode === "string" ? patch.mode.trim().toLowerCase() : "";
+  let nextEnabled = prevEnabled;
+  if (hasEnabled) {
+    nextEnabled = patch.enabled;
+  } else if (rawMode === "off" || rawMode === "normal" || rawMode === "none") {
+    nextEnabled = false;
+  } else if (rawMode === "maintenance" || rawMode === "debug") {
+    nextEnabled = true;
+  }
+
+  let nextMode = "off";
+  if (nextEnabled) {
+    if (rawMode === "debug" || rawMode === "maintenance") {
+      nextMode = rawMode;
+    } else if (maintenance.mode === "debug" || maintenance.mode === "maintenance") {
+      nextMode = maintenance.mode;
+    } else {
+      nextMode = "maintenance";
+    }
+  }
+
+  let nextAllow = maintenance.allow_ips;
+  if (patch.allow_ips !== undefined) {
+    nextAllow = normalizeAllowIps(patch.allow_ips, DEFAULT_MAINT_ALLOW_IPS);
+  } else if (patch.add_allow_ips !== undefined) {
+    const extras = Array.isArray(patch.add_allow_ips)
+      ? patch.add_allow_ips
+      : String(patch.add_allow_ips || "").split(",");
+    nextAllow = normalizeAllowIps([...maintenance.allow_ips, ...extras]);
+  }
+
+  maintenance.enabled = nextEnabled;
+  maintenance.mode = nextMode;
+  maintenance.allow_ips = nextAllow;
+  maintenance.allow_set = new Set(nextAllow);
+
+  if (nextEnabled) {
+    if (patch.reason !== undefined) {
+      maintenance.reason = sanitizeReason(patch.reason);
+    } else if (!prevEnabled && !maintenance.reason) {
+      maintenance.reason = nextMode === "debug" ? "Debug 调试维护中，暂不对外服务" : "系统维护中，暂不对外服务";
+    }
+    if (!prevEnabled || !maintenance.since) {
+      maintenance.since = Number((Date.now() / 1000).toFixed(3));
+      maintenance.blocked_count = 0;
+      maintenance.last_blocked_at = null;
+      maintenance.last_blocked_ip = null;
+      maintenance.last_blocked_path = null;
+    }
+  } else {
+    maintenance.reason = "";
+    maintenance.since = null;
+    maintenance.blocked_count = 0;
+    maintenance.last_blocked_at = null;
+    maintenance.last_blocked_ip = null;
+    maintenance.last_blocked_path = null;
+  }
+
+  if (persist) {
+    saveMaintenanceState();
+  }
+}
+
+function saveMaintenanceState() {
+  try {
+    const tmp = `${MAINTENANCE_FILE}.tmp.${process.pid}`;
+    const payload = JSON.stringify({
+      enabled: maintenance.enabled,
+      mode: maintenance.mode,
+      reason: maintenance.reason,
+      since: maintenance.since,
+      allow_ips: maintenance.allow_ips,
+    }, null, 2) + "\n";
+    fs.writeFileSync(tmp, payload, { mode: 0o644 });
+    fs.renameSync(tmp, MAINTENANCE_FILE);
+  } catch (err) {
+    process.stderr.write(`[x99-api-tap] maintenance save warn: ${err.message}\n`);
+  }
+}
+
+function loadMaintenanceState() {
+  try {
+    if (fs.existsSync(MAINTENANCE_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(MAINTENANCE_FILE, "utf8"));
+      if (raw && typeof raw === "object") {
+        applyMaintenanceState({
+          enabled: Boolean(raw.enabled),
+          mode: raw.mode,
+          reason: raw.reason,
+          allow_ips: Array.isArray(raw.allow_ips) ? raw.allow_ips : DEFAULT_MAINT_ALLOW_IPS,
+        }, false);
+        if (maintenance.enabled && typeof raw.since === "number" && Number.isFinite(raw.since)) {
+          maintenance.since = raw.since;
+        }
+        return;
+      }
+    }
+  } catch (err) {
+    process.stderr.write(`[x99-api-tap] maintenance load warn: ${err.message}\n`);
+  }
+  const envMode = (process.env.TAP_MAINTENANCE_MODE || "").trim().toLowerCase();
+  if (envMode === "maintenance" || envMode === "debug") {
+    applyMaintenanceState({
+      enabled: true,
+      mode: envMode,
+      reason: process.env.TAP_MAINTENANCE_REASON || "",
+      allow_ips: DEFAULT_MAINT_ALLOW_IPS,
+    }, false);
+  }
+}
+
+function isMaintenanceAllowed(clientIp) {
+  return maintenance.allow_set.has(clientIp);
+}
+
+function maintenancePublicSummary() {
+  return {
+    enabled: maintenance.enabled,
+    mode: maintenance.mode,
+    reason: maintenance.reason,
+    since: maintenance.since,
+    allow_count: maintenance.allow_ips.length,
+    blocked_count: maintenance.blocked_count,
+    last_blocked_at: maintenance.last_blocked_at,
+  };
+}
+
+function maintenanceFullStatus() {
+  return {
+    ...maintenancePublicSummary(),
+    allow_ips: maintenance.allow_ips,
+    last_blocked_ip: maintenance.last_blocked_ip,
+    last_blocked_path: maintenance.last_blocked_path,
+    state_file: MAINTENANCE_FILE,
+  };
+}
+
+function recordMaintenanceBlock(clientIp, route, method) {
+  maintenance.blocked_count += 1;
+  maintenance.last_blocked_at = Number((Date.now() / 1000).toFixed(3));
+  maintenance.last_blocked_ip = clientIp || "unknown";
+  maintenance.last_blocked_path = route || "/";
+  process.stderr.write(
+    `[x99-api-tap] maintenance(${maintenance.mode}) block ${clientIp || "unknown"} ${method || "?"} ${route || "/"} (count=${maintenance.blocked_count})\n`
+  );
+}
+
+function abortNonAllowedInflight() {
+  const aborted = [];
+  for (const [id, entry] of Array.from(inflight.entries())) {
+    if (!isMaintenanceAllowed(entry.client_ip)) {
+      const fn = abortHandlers.get(id);
+      if (fn) {
+        fn("maintenance_mode");
+        aborted.push(id);
+      }
+    }
+  }
+  return aborted;
+}
+
+loadMaintenanceState();
+
 // Hold pending inference at the front door so the next slot can honor device priority.
 const waiting = [];
 let dispatched = 0;
@@ -255,6 +480,37 @@ const proxyServer = http.createServer((req, res) => {
   const clientIp = normalizeIp(req.socket?.remoteAddress || "");
   const requestPath = (req.url || "/").split("?", 1)[0];
   const route = requestPath.replace(/\/+$/, "");
+
+  if (maintenance.enabled && !isMaintenanceAllowed(clientIp)) {
+    recordMaintenanceBlock(clientIp, route || "/", req.method);
+    const label = maintenance.mode === "debug" ? "Debug mode" : "Maintenance mode";
+    const payload = JSON.stringify({
+      error: {
+        message: `${label} active${maintenance.reason ? `: ${maintenance.reason}` : ""}. External access is temporarily blocked.`,
+        type: "service_unavailable",
+        code: "maintenance_mode",
+        mode: maintenance.mode,
+        reason: maintenance.reason,
+      },
+    });
+    res.writeHead(503, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": Buffer.byteLength(payload),
+      "Retry-After": "60",
+      "Cache-Control": "no-store",
+      "Connection": "close",
+      "X-X99-Maintenance": maintenance.mode,
+    });
+    res.end(req.method === "HEAD" ? undefined : payload);
+    return;
+  }
+
+  const modelOnly = MODEL_ONLY_IPS.has(clientIp);
+  if (modelOnly && !allowsModelHttp(req.method, route)) {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Connection": "close" });
+    res.end(JSON.stringify({ error: { message: "This device can only use the model API.", code: "model_api_only" } }));
+    return;
+  }
   const tracked = req.method === "POST" && TRACKED_PATHS.has(route);
   const scheduled = PRIORITY_IPS.size > 0 && tracked && route !== "/v1/images/generations";
   const priority = scheduled && PRIORITY_IPS.has(clientIp);
@@ -432,9 +688,9 @@ const proxyServer = http.createServer((req, res) => {
     delete fwdHeaders["keep-alive"];
     delete fwdHeaders["proxy-connection"];
     delete fwdHeaders["expect"];
-    const prevXff = fwdHeaders["x-forwarded-for"];
+    const prevXff = modelOnly ? "" : fwdHeaders["x-forwarded-for"];
     fwdHeaders["x-forwarded-for"] = prevXff ? `${prevXff}, ${clientIp}` : clientIp;
-    if (!fwdHeaders["x-real-ip"]) fwdHeaders["x-real-ip"] = clientIp;
+    if (modelOnly || !fwdHeaders["x-real-ip"]) fwdHeaders["x-real-ip"] = clientIp;
 
     upReq = http.request(
       {
@@ -548,11 +804,30 @@ proxyServer.setTimeout(0);
 
 // Pass through WebSocket upgrades cleanly (New API admin UI compatibility)
 proxyServer.on("upgrade", (req, socket, head) => {
+  const clientIp = normalizeIp(socket.remoteAddress || "");
+  const route = (req.url || "/").split("?", 1)[0].replace(/\/+$/, "");
+  if (maintenance.enabled && !isMaintenanceAllowed(clientIp)) {
+    recordMaintenanceBlock(clientIp, route || "/", "WS");
+    socket.end(
+      `HTTP/1.1 503 Service Unavailable\r\nRetry-After: 60\r\nX-X99-Maintenance: ${maintenance.mode}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`
+    );
+    return;
+  }
+  const modelOnly = MODEL_ONLY_IPS.has(clientIp);
+  if (modelOnly && (req.method !== "GET" || !MODEL_WS_PATHS.has(route))) {
+    socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    return;
+  }
   if (CLIENT_KEEPALIVE_MS > 0) socket.setKeepAlive(true, CLIENT_KEEPALIVE_MS);
   const upSock = net.connect(UPSTREAM_PORT, UPSTREAM_HOST, () => {
     let raw = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
-      raw += `${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}\r\n`;
+      const name = req.rawHeaders[i];
+      if (modelOnly && ["x-forwarded-for", "x-real-ip"].includes(name.toLowerCase())) continue;
+      raw += `${name}: ${req.rawHeaders[i + 1]}\r\n`;
+    }
+    if (modelOnly) {
+      raw += `X-Forwarded-For: ${clientIp}\r\nX-Real-IP: ${clientIp}\r\n`;
     }
     raw += "\r\n";
     upSock.write(raw);
@@ -564,15 +839,47 @@ proxyServer.on("upgrade", (req, socket, head) => {
   socket.on("error", () => upSock.destroy());
 });
 
-// ---- Loopback-only telemetry & admin abort server for x99-monitor ----
+function readJsonBody(req, maxBytes = 16384) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("body_too_large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      const text = Buffer.concat(chunks).toString("utf8").trim();
+      if (!text) return resolve({});
+      try {
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return reject(new Error("invalid_json_object"));
+        }
+        resolve(parsed);
+      } catch {
+        reject(new Error("invalid_json"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+// ---- Loopback-only telemetry & admin control server for x99-monitor & local CLI ----
 const adminServer = http.createServer((req, res) => {
-  const path = (req.url || "/").split("?", 1)[0];
-  if (path === "/health") {
+  const reqPath = (req.url || "/").split("?", 1)[0];
+  if (reqPath === "/health") {
     const body = JSON.stringify({
       status: "ok",
       tokens_loaded: tokensLoadedCount,
       active: inflight.size,
+      model_only_clients: MODEL_ONLY_IPS.size,
       inference_queue: queueStatus(),
+      maintenance: maintenancePublicSummary(),
       timeouts: {
         client_keepalive_ms: CLIENT_KEEPALIVE_MS,
         body_idle_s: BODY_IDLE_MS / 1000,
@@ -584,7 +891,7 @@ const adminServer = http.createServer((req, res) => {
     res.end(body);
     return;
   }
-  if (path === "/inflight") {
+  if (reqPath === "/inflight") {
     const nowSec = Date.now() / 1000;
     const list = [];
     for (const e of inflight.values()) {
@@ -614,6 +921,15 @@ const adminServer = http.createServer((req, res) => {
       ts: Number(nowSec.toFixed(3)),
       tokens_loaded: tokensLoadedCount,
       active_count: list.length,
+      model_only_clients: MODEL_ONLY_IPS.size,
+      inference_queue: queueStatus(),
+      maintenance: maintenancePublicSummary(),
+      timeouts: {
+        client_keepalive_ms: CLIENT_KEEPALIVE_MS,
+        body_idle_s: BODY_IDLE_MS / 1000,
+        upstream_headers_s: UPSTREAM_HEADERS_MS / 1000,
+        stream_idle_s: STREAM_IDLE_MS / 1000,
+      },
       inflight: list,
       recent_done: recentDone.slice(0, 12),
     });
@@ -621,8 +937,39 @@ const adminServer = http.createServer((req, res) => {
     res.end(body);
     return;
   }
-  if (req.method === "POST" && path.startsWith("/abort/")) {
-    const id = decodeURIComponent(path.slice("/abort/".length)).trim();
+  if (reqPath === "/maintenance") {
+    if (req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ ok: true, ...maintenanceFullStatus() }));
+      return;
+    }
+    if (req.method === "POST") {
+      readJsonBody(req)
+        .then((body) => {
+          applyMaintenanceState(body, true);
+          let aborted = [];
+          if (maintenance.enabled && body.abort_others === true) {
+            aborted = abortNonAllowedInflight();
+          }
+          process.stderr.write(
+            `[x99-api-tap] maintenance updated: enabled=${maintenance.enabled} mode=${maintenance.mode} ` +
+            `allow=${maintenance.allow_ips.join(",")} aborted_others=${aborted.length} reason=${JSON.stringify(maintenance.reason)}\n`
+          );
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ ok: true, aborted_others: aborted, ...maintenanceFullStatus() }));
+        })
+        .catch((err) => {
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ ok: false, error: err.message || "bad_request" }));
+        });
+      return;
+    }
+    res.writeHead(405, { "Content-Type": "application/json; charset=utf-8" });
+    res.end('{"ok":false,"error":"method_not_allowed"}');
+    return;
+  }
+  if (req.method === "POST" && reqPath.startsWith("/abort/")) {
+    const id = decodeURIComponent(reqPath.slice("/abort/".length)).trim();
     const fn = abortHandlers.get(id);
     if (!fn) {
       res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
@@ -649,7 +996,8 @@ adminServer.listen(ADMIN_PORT, ADMIN_BIND, () => {
 proxyServer.listen(TAP_PORT, TAP_BIND, () => {
   process.stderr.write(
     `[x99-api-tap] proxy listening on http://${TAP_BIND}:${TAP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT} ` +
-    `(tokens=${tokensLoadedCount}, keepalive=${CLIENT_KEEPALIVE_MS}ms, body_idle=${BODY_IDLE_MS / 1000}s, ` +
+    `(tokens=${tokensLoadedCount}, maint=${maintenance.enabled ? maintenance.mode : "off"}, ` +
+    `keepalive=${CLIENT_KEEPALIVE_MS}ms, body_idle=${BODY_IDLE_MS / 1000}s, ` +
     `up_hdr=${UPSTREAM_HEADERS_MS / 1000}s, stream_idle=${STREAM_IDLE_MS / 1000}s)\n`
   );
 });

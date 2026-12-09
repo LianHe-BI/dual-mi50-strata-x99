@@ -279,6 +279,7 @@ if [ "$DO_SERVICES" = "1" ]; then
     /usr/local/lib/x99-monitor
 
   run_cmd install -m 755 "$BUNDLE_DIR/services/x99-api-tap/tap.mjs" "$SVC_HOME/services/x99-api-tap/tap.mjs"
+  run_cmd install -m 755 "$BUNDLE_DIR/services/x99-api-tap/maint.sh" "$SVC_HOME/services/x99-api-tap/maint.sh"
   run_cmd install -m 755 "$BUNDLE_DIR/services/x99-monitor/server.py" "$SVC_HOME/services/x99-monitor/server.py"
   run_cmd install -m 644 "$BUNDLE_DIR/services/x99-monitor/index.html" "$SVC_HOME/services/x99-monitor/index.html"
   run_cmd install -m 644 "$BUNDLE_DIR/services/x99-monitor/rapl.py" /usr/local/lib/x99-monitor/rapl.py

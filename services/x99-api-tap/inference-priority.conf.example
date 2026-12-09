@@ -12,6 +12,9 @@
 #   sudo systemctl daemon-reload && sudo systemctl restart x99-api-tap
 [Service]
 Environment=TAP_PRIORITY_IPS=127.0.0.1
+# Optional: client IPs allowed to bypass Maintenance / Debug mode HTTP 503 blocking
+# (127.0.0.1 and ::1 are always allowed; when unset, inherits TAP_PRIORITY_IPS).
+# Environment=TAP_MAINTENANCE_ALLOW_IPS=127.0.0.1,<ADMIN_TAILSCALE_IP>
 
 # --- Route B (default): Qwen4-35B-A3B (q4lite-par4-512k, PARALLEL=4) ---
 Environment=TAP_INFERENCE_PARALLEL=4

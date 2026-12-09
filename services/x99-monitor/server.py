@@ -529,6 +529,7 @@ class TelemetryCollector:
         mem_avail_gib = round(mem.get("MemAvailable", 0) / 1048576.0, 2)
         mem_used_gib = round(max(0.0, mem_total_gib - mem_avail_gib), 2)
         mem_cached_gib = round((mem.get("Cached", 0) + mem.get("Buffers", 0)) / 1048576.0, 2)
+        mem_mlocked_gib = round(mem.get("Mlocked", 0) / 1048576.0, 2)
         swap_total_gib = round(mem.get("SwapTotal", 0) / 1048576.0, 2)
         swap_free_gib = round(mem.get("SwapFree", 0) / 1048576.0, 2)
         swap_used_gib = round(max(0.0, swap_total_gib - swap_free_gib), 2)
@@ -628,7 +629,9 @@ class TelemetryCollector:
             "ram_used_gib": mem_used_gib,
             "ram_pct": round((mem_used_gib / mem_total_gib) * 100.0, 1) if mem_total_gib > 0 else 0.0,
             "ram_cached_gib": mem_cached_gib,
+            "ram_mlocked_gib": mem_mlocked_gib,
             "swap_total_gib": swap_total_gib,
+            "swap_free_gib": swap_free_gib,
             "swap_used_gib": swap_used_gib,
             "disk": disk,
             "uptime_s": int(uptime_s),
@@ -637,8 +640,8 @@ class TelemetryCollector:
     def _collect_gpus(self):
         gpus = []
         roles = {
-            "card0": "Stage 0 · Layers 0–23",
-            "card1": "Stage 1 · Layers 24–47 + Main",
+            "card0": "Stage 0 · Layers 0–22",
+            "card1": "Stage 1 · Layers 23–47 + Main",
         }
         for idx, card in enumerate(["card0", "card1"]):
             dev = f"/sys/class/drm/{card}/device"
@@ -775,6 +778,8 @@ class TelemetryCollector:
                 "draft_accept_pct": round((ra / ro) * 100.0, 1) if ro > 0 else None,
                 "drafts_accepted": ra,
                 "drafts_offered": ro,
+                "reasoning_recoveries": int(r.get("reasoning_recoveries") or 0),
+                "reasoning_repeat_coverage": r.get("reasoning_repeat_coverage"),
             }
             if sid:
                 self._strata_req_history[sid] = item
@@ -815,6 +820,7 @@ class TelemetryCollector:
                 "drafting": eng.get("drafting", ""),
                 "spec": eng.get("spec", 0),
                 "mtp_max": eng.get("mtp_max", 0),
+                "lookup": eng.get("lookup", 0),
                 "spec_min_p": eng.get("spec_min_p", ""),
                 "prefill_stages": eng.get("prefill_stages", 0),
                 "prefill_cap": eng.get("prefill_cap", 0),
@@ -1263,6 +1269,15 @@ class TelemetryCollector:
         return self._ts_cache
 
     def _collect_tap(self):
+        default_maint = {
+            "enabled": False,
+            "mode": "off",
+            "reason": "",
+            "since": None,
+            "allow_count": 0,
+            "blocked_count": 0,
+            "last_blocked_at": None,
+        }
         ok, _, lat_ms, data, err = _http_get_json(f"{TAP_BASE}/inflight", timeout=1.5)
         if not ok or not isinstance(data, dict):
             return {
@@ -1270,15 +1285,33 @@ class TelemetryCollector:
                 "latency_ms": lat_ms,
                 "tokens_loaded": 0,
                 "active_count": 0,
+                "model_only_clients": 0,
+                "inference_queue": {},
+                "maintenance": default_maint,
+                "timeouts": {},
                 "inflight": [],
                 "recent_done": [],
                 "error": err,
             }
+        raw_maint = data.get("maintenance") if isinstance(data.get("maintenance"), dict) else {}
+        maint = {
+            "enabled": bool(raw_maint.get("enabled", False)),
+            "mode": str(raw_maint.get("mode") or ("maintenance" if raw_maint.get("enabled") else "off")),
+            "reason": str(raw_maint.get("reason") or ""),
+            "since": raw_maint.get("since"),
+            "allow_count": int(raw_maint.get("allow_count") or 0),
+            "blocked_count": int(raw_maint.get("blocked_count") or 0),
+            "last_blocked_at": raw_maint.get("last_blocked_at"),
+        }
         return {
             "online": True,
             "latency_ms": lat_ms,
             "tokens_loaded": int(data.get("tokens_loaded") or 0),
             "active_count": int(data.get("active_count") or 0),
+            "model_only_clients": int(data.get("model_only_clients") or 0),
+            "inference_queue": data.get("inference_queue") if isinstance(data.get("inference_queue"), dict) else {},
+            "maintenance": maint,
+            "timeouts": data.get("timeouts") if isinstance(data.get("timeouts"), dict) else {},
             "inflight": data.get("inflight") or [],
             "recent_done": data.get("recent_done") or [],
             "error": None,
@@ -1554,7 +1587,7 @@ class TelemetryCollector:
         if "qwen4-35b" in eng_model or "q4lite" in eng_model:
             dyn_roles = {"card0": "Stage 0 · Layers 0–20 (5,376 Exp)", "card1": "Stage 1 · Layers 21–39 + 1207 MTP"}
         else:
-            dyn_roles = {"card0": "Stage 0 · Layers 0–23", "card1": "Stage 1 · Layers 24–47 + Main"}
+            dyn_roles = {"card0": "Stage 0 · Layers 0–22", "card1": "Stage 1 · Layers 23–47 + Main"}
         for g in gpus:
             if g.get("card") in dyn_roles:
                 g["role"] = dyn_roles[g["card"]]
@@ -1665,6 +1698,25 @@ class TelemetryCollector:
             "host": host,
             "gpus": gpus,
             "strata": strata,
+            "tap": {
+                "online": tap.get("online", False),
+                "latency_ms": tap.get("latency_ms"),
+                "tokens_loaded": tap.get("tokens_loaded", 0),
+                "active_count": tap.get("active_count", 0),
+                "model_only_clients": tap.get("model_only_clients", 0),
+                "inference_queue": tap.get("inference_queue") or {},
+                "maintenance": tap.get("maintenance") or {
+                    "enabled": False,
+                    "mode": "off",
+                    "reason": "",
+                    "since": None,
+                    "allow_count": 0,
+                    "blocked_count": 0,
+                    "last_blocked_at": None,
+                },
+                "timeouts": tap.get("timeouts") or {},
+                "error": tap.get("error"),
+            },
             "live_queue": live_queue,
             "newapi": self._newapi_cache,
             "power": ENERGY_METER.snapshot(),

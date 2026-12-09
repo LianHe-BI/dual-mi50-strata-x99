@@ -183,6 +183,10 @@ start_engine() {
         "gpu": '"${VISION_GPU:-false}"'
     },'
   fi
+  local LOOP_REC_JSON=""
+  if [ -n "${REASONING_LOOP_RECOVERY:-}" ] && [ "${REASONING_LOOP_RECOVERY}" != "false" ]; then
+    LOOP_REC_JSON='    "reasoning_loop_recovery": "'"$REASONING_LOOP_RECOVERY"'",'
+  fi
 
   docker exec "$C" mkdir -p /data/config
   docker exec -i "$C" bash -c "cat > '$CFG'" <<JSON
@@ -274,7 +278,8 @@ ${PLE_ARGS:+$PLE_ARGS
         "presence_penalty": $PRESENCE_PENALTY
     },
     "reasoning_budget_tokens": $THINK_BUDGET,
-${PAR_JSON:+$PAR_JSON
+${LOOP_REC_JSON:+$LOOP_REC_JSON
+}${PAR_JSON:+$PAR_JSON
 }    "max_queue": $MAX_QUEUE,
     "queue_timeout": $QUEUE_TIMEOUT,
 ${VISION_JSON:+$VISION_JSON
