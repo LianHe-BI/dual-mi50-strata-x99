@@ -39,7 +39,7 @@ usage() {
 Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
 
 Routes for --build:
-  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.0, Qwen4-35B-A3B UD-Q4_K_XL, default)
+  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2, Qwen4-35B-A3B UD-Q4_K_XL, default)
   qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
 EOF
@@ -134,20 +134,21 @@ build_route_qfn() {
 }
 
 build_route_q4lite() {
-  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.0 ==="
+  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2 ==="
   if [ ! -d "$REPO_DIR_Q4LITE/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR_Q4LITE"
-    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.0 6e38f588a
-    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.0.patch"
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -am "Apply x99-p18-q4lite-v2.0 patch"
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.0 -m "x99 P18 Q4Lite v2.0"
+    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2 6e38f588a
+    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" add -A
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2 patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2 -m "x99 P18 Q4Lite v2.2"
   else
     echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; skipping clone/apply."
   fi
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
     bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.0" BUILD_VISION="$BUILD_VISION" \
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2" BUILD_VISION="$BUILD_VISION" \
     bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible build of x99-p18-q4lite-v2.0 (Strata v0.2.18 + Qwen4-35B-A3B q4_lite kernels + vision binary).
+# Reproducible build of x99-p18-q4lite-v2.2 (Strata v0.2.18 + Qwen4-35B-A3B q4_lite Wave 1-5 gfx906 kernels + vision binary).
 # Uses mixa3607/rocm-gfx906:7.14-complete + $HOME/strata-build-tools (zero pollution of strata-run).
 set -euo pipefail
 
@@ -17,7 +17,7 @@ BUILD_TESTS="${BUILD_TESTS:-1}"
 
 mkdir -p "$OUT_DIR/bin"
 
-echo "=== [x99-p18-q4lite-v2.0 build] ==="
+echo "=== [x99-p18-q4lite-v2.2 build] ==="
 echo "REPO_DIR=$REPO_DIR OUT_DIR=$OUT_DIR HIP_ARCH=$HIP_ARCH JOBS=$JOBS"
 
 docker run --rm --name "strata-build-q4lite-v2-$$" \

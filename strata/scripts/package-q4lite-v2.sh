@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.0/ without touching QFN $DATA_DIR/current.
+# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2/ without touching QFN $DATA_DIR/current.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +7,7 @@ BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-VERSION="${VERSION:-x99-p18-q4lite-v2.0}"
+VERSION="${VERSION:-x99-p18-q4lite-v2.2}"
 BUILD_VISION="${BUILD_VISION:-1}"
 REL_DIR="$DATA_DIR/releases/$VERSION"
 
@@ -48,6 +48,15 @@ for item in sorted(src.iterdir()):
         shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".git"))
     else:
         shutil.copy2(item, target)
+# Stage Qwen4 runtime tokenizer/reader modules imported via sys.path.insert(0, ROOT / "tools") in serve/server.py
+tools_src = src / "tools"
+if tools_src.is_dir():
+    tools_dst = dst / "tools"
+    tools_dst.mkdir(parents=True, exist_ok=True)
+    for mod in ("strata_tokenizer.py", "gguf_reader.py"):
+        mp = tools_src / mod
+        if mp.is_file():
+            shutil.copy2(mp, tools_dst / mod)
 PY
 
 cp -p "$BUNDLE_STRATA/profiles/q4lite-par4-512k.env" "$TMP_REL/profiles/"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.0
+# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.2
 # Coexists cleanly with Qwen3.8-Flash-Next (x99-p18-v1.0) without modifying $DATA_DIR/current.
 # Usage:
 #   strata-q4lite.sh start [q4lite-par4-512k]
@@ -28,7 +28,7 @@ stop_engine() {
     echo "engine up -> stopping ..."
     docker exec "$C" bash -c 'pkill -f "serve[.]server"' 2>/dev/null || true
     for _ in $(seq 1 45); do
-      tcp_dead && break
+      tcp_dead && ! docker exec "$C" pgrep -f "strata-x99" >/dev/null 2>&1 && break
       sleep 2
     done
     sleep 3
@@ -99,11 +99,29 @@ start_engine() {
   if [ "${HANDOFF_PIPE:-0}" -gt 1 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_HANDOFF_PIPE=${HANDOFF_PIPE}"
   fi
+  if [ "${PIPED_LEAD_IN_SKIP_MAX:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_LEAD_IN_SKIP_MAX=${PIPED_LEAD_IN_SKIP_MAX}"
+  fi
   if [ "${SLOT_READ:-0}" -gt 0 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ=1"
     if [ "${SLOT_READ_MAX:-0}" -gt 0 ]; then
       SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ_MAX=${SLOT_READ_MAX}"
     fi
+    if [ "${SLOT_READ_WIDE:-0}" -gt 0 ]; then
+      SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ_WIDE=1"
+    fi
+    if [ "${SLOT_READ_AHEAD:-0}" -gt 0 ]; then
+      SCHED_ENV="${SCHED_ENV} STRATA_SLOT_READ_AHEAD=1"
+    fi
+  fi
+  if [ -n "${PARALLEL_STICKY_S:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PARALLEL_STICKY_S=${PARALLEL_STICKY_S}"
+  fi
+  if [ "${POST_LOAD_DROP_CACHE:-0}" -gt 0 ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_POST_LOAD_DROP_CACHE=1"
+  fi
+  if [ -n "${PLE_AUTO_RAM:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PLE_AUTO_RAM=${PLE_AUTO_RAM}"
   fi
   if [ "${KV_COPY_RESIDENT:-0}" -gt 0 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_KV_COPY_RESIDENT=1"
@@ -118,6 +136,16 @@ start_engine() {
           SPILL_ARGS="${SPILL_ARGS:+${SPILL_ARGS}\n}        \"--conversation-spill-ttl-s\",\n        \"${CONV_SPILL_TTL_S}\","
       fi
       SPILL_ARGS="$(printf '%b' "$SPILL_ARGS")"
+  fi
+  local PLE_ARGS=""
+  if [ -n "${PLE_IO:-}" ]; then
+    PLE_ARGS="        \"--ple-io\",\n        \"${PLE_IO}\","
+  fi
+  if [ "${PLE_ROW_CACHE:-0}" -gt 0 ] 2>/dev/null; then
+    PLE_ARGS="${PLE_ARGS:+${PLE_ARGS}\n}        \"--ple-row-cache\",\n        \"${PLE_ROW_CACHE}\","
+  fi
+  if [ -n "$PLE_ARGS" ]; then
+    PLE_ARGS="$(printf '%b' "$PLE_ARGS")"
   fi
   local PW_LINES=""
   if [ "${PIPELINE_WINDOWS:-0}" -gt 0 ]; then
@@ -154,6 +182,10 @@ start_engine() {
         "max_tokens": '"${VISION_MAX_TOKENS:-1024}"',
         "gpu": '"${VISION_GPU:-false}"'
     },'
+  fi
+  local LOOP_REC_JSON=""
+  if [ -n "${REASONING_LOOP_RECOVERY:-}" ] && [ "${REASONING_LOOP_RECOVERY}" != "false" ]; then
+    LOOP_REC_JSON='    "reasoning_loop_recovery": "'"$REASONING_LOOP_RECOVERY"'",'
   fi
 
   docker exec "$C" mkdir -p /data/config
@@ -225,7 +257,8 @@ ${SPILL_ARGS:+$SPILL_ARGS
         "${POOL_WORKERS:-1}",
         "--aux-cpus",
         "${AUX_CPUS:-2-15,17-31}",
-${PW_LINES:+$PW_LINES
+${PLE_ARGS:+$PLE_ARGS
+}${PW_LINES:+$PW_LINES
 }${BATCH_ARGS:+$BATCH_ARGS
 }${VISION_ARG:+$VISION_ARG
 }        "--placeholder-strip"
@@ -245,7 +278,8 @@ ${PW_LINES:+$PW_LINES
         "presence_penalty": $PRESENCE_PENALTY
     },
     "reasoning_budget_tokens": $THINK_BUDGET,
-${PAR_JSON:+$PAR_JSON
+${LOOP_REC_JSON:+$LOOP_REC_JSON
+}${PAR_JSON:+$PAR_JSON
 }    "max_queue": $MAX_QUEUE,
     "queue_timeout": $QUEUE_TIMEOUT,
 ${VISION_JSON:+$VISION_JSON

@@ -1,5 +1,5 @@
 {
-  "bundle_version": "2.1.0",
+  "bundle_version": "2.2.0",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
   "upstream_strata_commit": "6e38f588a",
@@ -24,11 +24,16 @@
       ]
     },
     "qwen4-35b": {
-      "release_id": "x99-p18-q4lite-v2.1",
+      "release_id": "x99-p18-q4lite-v2.2",
+      "previous_release_id": "x99-p18-q4lite-v2.1",
       "baseline_release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
-      "patch": "strata/patches/x99-p18-q4lite-v2.0.patch",
+      "patch": "strata/patches/x99-p18-q4lite-v2.2.patch",
       "incremental_patches": [
+        "strata/patches/x99-p18-q4lite-v2.2-delta.patch"
+      ],
+      "legacy_patches": [
+        "strata/patches/x99-p18-q4lite-v2.0.patch",
         "strata/patches/x99-p18-q4lite-v2.1-concurrency.patch"
       ],
       "prep_tools": "strata/tools/qwen4/",
@@ -38,12 +43,24 @@
       ],
       "default_profile": "q4lite-par4-512k",
       "context": "4x512K (native 1M RoPE)",
+      "prompt_cache": 4,
+      "kv_resident": 9216,
+      "ple_io": "direct",
       "vision": "AVX2 CPU 28 threads (0 MiB VRAM)",
-      "conversation_cache": "v2.1: PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite); v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
+      "conversation_cache": "v2.2: PROMPT_CACHE=4 (D4 eviction fix) + PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite); v2.1: PROMPT_CACHE=2; v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
       "hotfixes": [
         "#871 pipelined verify ar_off_/exec_nr_ sync",
-        "v2.1 STRATA_PIPED_LEAD_IN_SKIP_MAX=3072 + _turn_in_slot SLOT_READ_MAX guard + BGEN BYIELD bounded retry"
+        "v2.1 STRATA_PIPED_LEAD_IN_SKIP_MAX=3072 + _turn_in_slot SLOT_READ_MAX guard + BGEN BYIELD bounded retry",
+        "v2.2 D4 SLOT_READ=1 sl.hold init & first-token stop fix + PROMPT_CACHE=4 checkpoint eviction fix"
       ],
+      "v22_kernel_highlights": [
+        "Wave 1 (A1/A2+A3/D4): CTA-uniform LPT Q8_0 pair/triple fusion, double-buffered GDN split QFUSE (5->2 barriers) + batched gdn_commit_layers, SLOT_READ sl.hold fix",
+        "Wave 2 (D1.A): zero-VRAM adaptive EN/CJK draft-vocab slicing (40,525/106,299, -61.9% draft HBM read, +8 MiB CUDA1 free VRAM)",
+        "Wave 3 (B1a/B2a): cached bank-free MoE GU v2 & Q5_K Down v2 + piggybacked Q8_0 Shared Expert GU & fused combine ShDown (-78% GPU1 shared+quant)",
+        "Wave 4 (WP-C5/C1-C3): strided AoS persistent Q6_K LM Head (NCOLS=2..8) + HC Mixer v2 & bit-exact KS=8 fused norm+down (T=1 -19.0%)",
+        "Wave 5 (D3.A/B/C & D2): overlapped prefill host grouping on m.copy, dense MMQ R=5120 + q8_bytes fix + !HAS_IDS dispatch, Wave64 3-pass 11+11+10 radix + __ballot QSA Top-K (2.55x-4.17x standalone, 0 spills)"
+      ],
+      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 100% greedy bit-exact parity vs v2.1",
       "docs": [
         "docs/qwen4-35b/01-部署手册.md",
         "docs/qwen4-35b/02-优化与实测基准线.md"
