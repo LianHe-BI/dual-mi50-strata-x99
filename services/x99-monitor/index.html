@@ -296,6 +296,16 @@
     50% { transform: scale3d(1.36, 1.36, 1); opacity: 0.72; }
   }
   .node-title { font-weight: 680; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1.35; white-space: nowrap; }
+  .node-route-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 22px; padding: 0 8px; border-radius: 999px; flex-shrink: 0;
+    font-size: 11px; font-weight: 620; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-rim);
+    line-height: 1; white-space: nowrap;
+  }
+  .node-route-pill.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-rim); }
+  .node-route-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
+  .node-route-pill.violet { color: var(--violet); background: var(--violet-soft); border-color: var(--violet-rim); }
   .node-state {
     font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); line-height: 1.45;
     padding: 1px 0;
@@ -310,8 +320,10 @@
     font-size: 12px; color: var(--text-2);
   }
   .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1.35; white-space: nowrap; }
+  .svc-item.muted { opacity: 0.62; }
   .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
   .sdot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .sdot.accent { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
   .sdot.err { background: var(--err); box-shadow: 0 0 6px var(--err); }
   .sdot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
 
@@ -762,6 +774,11 @@
     font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
     color: var(--text-2); line-height: 1.35; white-space: nowrap;
   }
+  .lq-slot-pill.busy { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-rim); }
+  .lq-slot-pill.warm { color: var(--text-1); border-color: var(--inner-border-hi); }
+  .lq-slot-pill.solo { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-rim); }
+  .lq-slot-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
+  .lq-slot-group-sep { width: 1px; height: 14px; background: var(--divider); margin: 0 1px; flex-shrink: 0; }
   .lq-list {
     display: flex; flex-direction: column; gap: 9px;
     margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider);
@@ -1092,7 +1109,8 @@
   <header class="glass dock reveal" style="--d:0ms">
     <div class="dock-left">
       <span class="status-orb" id="dock-orb"></span>
-      <span class="node-title">x99 · Qwen4-35B</span>
+      <span class="node-title" id="dock-title">x99 · 推理状态台</span>
+      <span class="node-route-pill" id="dock-route" style="display:none"></span>
       <span class="node-state" id="dock-state">连接中…</span>
     </div>
     <div class="dock-right">
@@ -1189,7 +1207,7 @@
         <div class="live-progress" id="live-box">
           <div class="live-progress-top">
             <span id="live-phase-txt">空闲 · 等待请求</span>
-            <span id="live-prog-txt">0/2 槽活跃</span>
+            <span id="live-prog-txt">等待快照…</span>
           </div>
           <div class="bar-track"><div class="bar-fill" id="live-prog-bar" style="--p:0;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>
         </div>
@@ -1274,7 +1292,7 @@
     <div class="lq-hd">
       <div class="lq-hd-left">
         <span class="tile-label">实时并发与排队</span>
-        <span class="tile-chip" id="lq-run-chip">运行 0/2</span>
+        <span class="tile-chip" id="lq-run-chip">槽位 —</span>
         <span class="tile-chip" id="lq-q-chip">排队 0</span>
         <span class="lq-slot-pill" id="lq-tap-pill"><i class="sdot"></i>Tap 归属</span>
       </div>
@@ -2296,16 +2314,104 @@ function taskEtaText(progress) {
   return `${label} ${fmtNum(progress.remaining_s)} 秒`;
 }
 
-function renderLiveQueue(lq) {
-  const parallel = lq.parallel || 1;
+function detectModelProfile(data) {
+  const strata = data.strata || {};
+  const eng = strata.engine || {};
+  const work = strata.work || {};
+  const live = strata.live || {};
+  const lq = data.live_queue || {};
+  const online = !!strata.online;
+  const rawModel = String(eng.model || strata.health?.model || "").trim();
+  const m = rawModel.toLowerCase();
+  const ctxK = eng.max_context > 0 ? Math.round(eng.max_context / 1024) : 0;
+  const rawSlots = Array.isArray(work.slots) ? work.slots : [];
+  const parSlots = online
+    ? Number(work.slots_effective || lq.parallel || rawSlots.length || live.parallel || 1)
+    : 0;
+  const groupCount = new Set(rawSlots.map((s) => s.group).filter((g) => g != null)).size;
+
+  if (!online) {
+    return {
+      key: "offline",
+      online: false,
+      rawModel: "",
+      shortTitle: "x99 · Strata 离线",
+      docTitle: "x99 · 离线",
+      modelLabel: "Strata 离线",
+      routeBadge: "离线",
+      badgeTone: "warn",
+      supportsVision: false,
+      ctxK: 0,
+      parSlots: 0,
+      groupCount: 0,
+      tooltip: "Strata 引擎当前未在线",
+    };
+  }
+
+  let key = "custom";
+  let displayShort = rawModel ? (rawModel.length > 22 ? rawModel.slice(0, 21) + "…" : rawModel) : "Strata";
+  let modelLabel = rawModel || "未知模型";
+  let badgeTone = "violet";
+  let supportsVision = !!eng.images;
+
+  if (m === "qwen4-35b-a3b" || m === "q4lite" || (m.includes("qwen4-35b") && !m.includes("uncensored") && !m.includes("abliterated"))) {
+    key = "q4lite";
+    displayShort = "Qwen4-35B";
+    modelLabel = "Qwen4-35B-A3B";
+    badgeTone = "";
+    supportsVision = true;
+  } else if (m.includes("qwen3.8") || m.includes("flash-next") || m.includes("qfn") || m.includes("coder")) {
+    key = "qfn";
+    displayShort = "QFN";
+    modelLabel = "Qwen3.8-Flash-Next";
+    badgeTone = "ok";
+    supportsVision = true;
+  }
+
+  const slotDesc = parSlots > 1 ? `${parSlots}槽` : "单流";
+  const routeBadge = ctxK ? `${ctxK}K · ${slotDesc}` : slotDesc;
+  const tipParts = [
+    `模型: ${rawModel || modelLabel}`,
+    ctxK ? `上下文: ${ctxK}K` : "",
+    parSlots ? `并发: ${parSlots} 槽${groupCount > 1 ? ` (${groupCount} 组)` : ""}` : "",
+    eng.version ? `Strata ${eng.version}` : "",
+    eng.images ? "视觉: 已启用" : (supportsVision ? "视觉: 未加载" : "纯文本路线"),
+  ].filter(Boolean);
+
+  return {
+    key,
+    online: true,
+    rawModel,
+    shortTitle: `x99 · ${displayShort}`,
+    docTitle: `x99 · ${displayShort}`,
+    modelLabel,
+    routeBadge,
+    badgeTone,
+    supportsVision,
+    ctxK,
+    parSlots,
+    groupCount,
+    tooltip: tipParts.join(" · "),
+  };
+}
+
+function renderLiveQueue(lq, work, online, tap, profile) {
+  const parallel = online ? (profile?.parSlots || lq.parallel || 1) : 0;
   const runCnt = lq.running_count || 0;
   const qCnt = lq.queued_count || 0;
   const maxQ = lq.max_queue != null ? lq.max_queue : null;
   const qTimeout = lq.queue_timeout_s != null ? Math.round(lq.queue_timeout_s) : null;
 
   const runChip = $("lq-run-chip");
-  runChip.className = "tile-chip" + (runCnt > 0 ? " busy" : " ok");
-  runChip.textContent = `运行 ${runCnt}/${parallel} 槽`;
+  if (!online) {
+    runChip.className = "tile-chip warn";
+    runChip.textContent = "引擎离线";
+  } else {
+    runChip.className = "tile-chip" + (runCnt > 0 ? " busy" : " ok");
+    runChip.textContent = parallel > 1
+      ? `运行 ${runCnt}/${parallel} 槽`
+      : (runCnt > 0 ? "单流运行中" : "单流空闲");
+  }
 
   const qChip = $("lq-q-chip");
   qChip.className = "tile-chip" + (qCnt > 0 ? " warn" : "");
@@ -2314,20 +2420,70 @@ function renderLiveQueue(lq) {
     : `排队 ${qCnt}`;
 
   const tapPill = $("lq-tap-pill");
-  tapPill.innerHTML = lq.tap_online
-    ? `<i class="sdot ok"></i>Tap 精确归属 (${lq.tap_tokens_loaded || 0})`
-    : `<i class="sdot warn"></i>Tap 未连`;
+  const iq = (tap && tap.inference_queue) || {};
+  const tapPar = Number(iq.parallel || 0);
+  const tapParMismatch = !!(online && lq.tap_online && iq.enabled && parallel > 0 && tapPar > 0 && tapPar !== parallel);
+  if (!lq.tap_online) {
+    tapPill.className = "lq-slot-pill";
+    tapPill.title = "x99-api-tap 网关未连接";
+    tapPill.innerHTML = `<i class="sdot warn"></i>Tap 未连`;
+  } else if (tapParMismatch) {
+    tapPill.className = "lq-slot-pill warn";
+    tapPill.title = `入口队列并发 (${tapPar}) 与当前引擎槽位 (${parallel}) 不一致，建议同步 TAP_INFERENCE_PARALLEL`;
+    tapPill.innerHTML = `<i class="sdot warn"></i>Tap ${tapPar}槽 ≠ 引擎${parallel}槽`;
+  } else {
+    tapPill.className = "lq-slot-pill";
+    tapPill.title = iq.enabled
+      ? `Tap 精确归属 · 前门队列已对齐 (${tapPar || parallel} 槽)`
+      : "Tap 精确归属 · 入口队列透传模式";
+    tapPill.innerHTML = `<i class="sdot ok"></i>Tap 精确归属 (${lq.tap_tokens_loaded || 0})`;
+  }
 
   const idleBox = $("lq-idle-slots");
-  const idleSlots = lq.idle_slots || [];
-  if (idleSlots.length) {
-    idleBox.innerHTML = idleSlots.map((s) =>
-      `<span class="lq-slot-pill">Slot #${esc(s.slot)} 空闲${s.held_tokens ? ` · 驻留 ${fmtNum(s.held_tokens)}` : ""}</span>`
-    ).join("");
-  } else if (runCnt === 0 && qCnt === 0) {
-    idleBox.innerHTML = `<span class="lq-slot-pill">当前空闲待命</span>`;
+  if (!online) {
+    idleBox.innerHTML = `<span class="lq-slot-pill"><i class="sdot"></i>引擎离线</span>`;
   } else {
-    idleBox.innerHTML = "";
+    const rawSlots = Array.isArray(work?.slots) && work.slots.length
+      ? work.slots
+      : (lq.idle_slots || []).map((s) => ({ ...s, state: "idle" }));
+    const sortedSlots = [...rawSlots].sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0));
+    const hasGroups = new Set(sortedSlots.map((s) => s.group).filter((g) => g != null)).size > 1;
+    const outsideCnt = Number(work?.outside_slots || 0);
+    const pills = [];
+    if (outsideCnt > 0) {
+      pills.push(`<span class="lq-slot-pill solo" title="槽外单流快路径运行中 (${outsideCnt})"><i class="sdot ok"></i>Solo 直通</span>`);
+    }
+    let prevGroup = null;
+    for (const s of sortedSlots) {
+      if (hasGroups && prevGroup !== null && s.group !== prevGroup) {
+        pills.push(`<span class="lq-slot-group-sep" aria-hidden="true"></span>`);
+      }
+      prevGroup = s.group;
+      const st = String(s.state || "idle").toLowerCase();
+      const isBusySlot = st !== "idle";
+      const prefix = hasGroups && s.group != null ? `G${s.group}·#${s.slot}` : `Slot #${s.slot}`;
+      const grpMeta = s.group != null ? ` · Group ${s.group}` : "";
+      const held = Number(s.held_tokens || 0);
+      if (isBusySlot) {
+        const spd = s.tok_s > 0 ? `${Number(s.tok_s).toFixed(0)} t/s` : (st === "reading" ? "预填充" : "解码中");
+        const tip = `Slot #${s.slot}${grpMeta} · ${st}${held ? ` · KV ${fmtNum(held)}` : ""}`;
+        pills.push(`<span class="lq-slot-pill busy" title="${esc(tip)}"><i class="sdot accent"></i>${esc(prefix)} ${esc(spd)}</span>`);
+      } else if (held > 0) {
+        const heldK = held >= 1024 ? `${(held / 1024).toFixed(held >= 10240 ? 0 : 1)}K` : String(held);
+        const tip = `Slot #${s.slot}${grpMeta} · 空闲且驻留 ${fmtNum(held)} tok KV`;
+        pills.push(`<span class="lq-slot-pill warm" title="${esc(tip)}"><i class="sdot ok"></i>${esc(prefix)} · KV ${esc(heldK)}</span>`);
+      } else {
+        const tip = `Slot #${s.slot}${grpMeta} · 空闲`;
+        pills.push(`<span class="lq-slot-pill" title="${esc(tip)}"><i class="sdot"></i>${esc(prefix)} 空闲</span>`);
+      }
+    }
+    if (pills.length) {
+      idleBox.innerHTML = pills.join("");
+    } else if (runCnt === 0 && qCnt === 0) {
+      idleBox.innerHTML = `<span class="lq-slot-pill"><i class="sdot"></i>当前空闲待命</span>`;
+    } else {
+      idleBox.innerHTML = "";
+    }
   }
 
   const list = $("lq-list");
@@ -2519,6 +2675,7 @@ function render(data) {
   snap = data;
   const strata = data.strata || {};
   const eng = strata.engine || {};
+  const work = strata.work || {};
   const live = strata.live || {};
   const cc = strata.conversation_cache || {};
   const tot = strata.totals || {};
@@ -2529,6 +2686,8 @@ function render(data) {
   const tap = data.tap || {};
   const maint = tap.maintenance || { enabled: false, mode: "off", blocked_count: 0 };
   const lq = data.live_queue || {};
+  const profile = detectModelProfile(data);
+  const parSlots = profile.parSlots;
   const peers = ts.peers || [];
   const onlinePeers = peers.filter((p) => p.online).length;
   const runCnt = lq.running_count || 0;
@@ -2538,7 +2697,21 @@ function render(data) {
 
   if (data.monitor?.newapi_url) $("link-newapi").href = data.monitor.newapi_url;
 
-  // Dock
+  // Dock (Auto-detected active model & route badge)
+  const dockTitle = $("dock-title");
+  if (dockTitle) {
+    if (dockTitle.textContent !== profile.shortTitle) dockTitle.textContent = profile.shortTitle;
+    dockTitle.title = profile.tooltip;
+  }
+  const dockRoute = $("dock-route");
+  if (dockRoute) {
+    dockRoute.style.display = profile.routeBadge ? "inline-flex" : "none";
+    dockRoute.className = "node-route-pill" + (profile.badgeTone ? " " + profile.badgeTone : "");
+    dockRoute.textContent = profile.routeBadge;
+    dockRoute.title = profile.tooltip;
+  }
+  if (document.title !== profile.docTitle) document.title = profile.docTitle;
+
   const orbCls = !strata.online
     ? " off"
     : maint.enabled
@@ -2553,13 +2726,23 @@ function render(data) {
   $("dock-state").textContent = !strata.online
     ? `${maintPrefix}Strata 离线`
     : isBusy
-      ? `${maintPrefix}${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${lq.parallel || 2})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
+      ? `${maintPrefix}${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${parSlots || runCnt})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
       : `${maintPrefix}空闲 · 更新于 ${fmtShortTime(data.ts)}`;
 
   const tapDotCls = !tap.online ? "err" : (maint.enabled ? "warn" : "ok");
+  let visionHtml;
+  if (!strata.online) {
+    visionHtml = `<span class="svc-item muted" title="引擎离线，未探测视觉模块"><i class="sdot"></i>Vision</span>`;
+  } else if (eng.images) {
+    visionHtml = `<span class="svc-item" title="多模态视觉编码器已启用"><i class="sdot ok"></i>Vision</span>`;
+  } else if (!profile.supportsVision) {
+    visionHtml = `<span class="svc-item muted" title="当前路线 (${esc(profile.modelLabel)}) 为纯文本模型，不启用视觉编码器"><i class="sdot"></i>纯文本</span>`;
+  } else {
+    visionHtml = `<span class="svc-item" title="当前路线支持视觉但引擎未加载视觉编码器"><i class="sdot warn"></i>Vision</span>`;
+  }
   $("dock-svcs").innerHTML = `
     <span class="svc-item"><i class="sdot ${strata.online ? "ok" : "err"}"></i>Strata</span>
-    <span class="svc-item"><i class="sdot ${eng.images ? "ok" : "warn"}"></i>Vision</span>
+    ${visionHtml}
     <span class="svc-item"><i class="sdot ${na.online ? "ok" : "err"}"></i>New API</span>
     <span class="svc-item" title="${maint.enabled ? "维护屏蔽模式已启用（外部 HTTP 503）" : "x99-api-tap 网关代理"}"><i class="sdot ${tapDotCls}"></i>Tap</span>
   `;
@@ -2572,11 +2755,12 @@ function render(data) {
     chip.className = "tile-chip warn"; chip.textContent = "离线";
   } else if (isBusy) {
     chip.className = "tile-chip busy";
-    chip.textContent = (lq.parallel || 1) > 1
-      ? `运行 ${runCnt}/${lq.parallel} 槽 · 排队 ${qCnt}`
+    chip.textContent = parSlots > 1
+      ? `运行 ${runCnt}/${parSlots} 槽 · 排队 ${qCnt}`
       : `推理中 · 排队 ${qCnt}`;
   } else {
-    chip.className = "tile-chip ok"; chip.textContent = (lq.parallel || 1) > 1 ? `${lq.parallel} 并发就绪` : "运行正常";
+    chip.className = "tile-chip ok";
+    chip.textContent = parSlots > 1 ? `${parSlots} 槽并发就绪` : "单流 Solo 就绪";
   }
 
   setHeroTps(isBusy && liveAggTps ? liveAggTps : (tot.avg_decode_tok_s || 0));
@@ -2587,7 +2771,6 @@ function render(data) {
   const lb = $("live-box");
   const runItems = (lq.items || []).filter((item) => item.kind === "running");
   const activeTask = runItems.find((item) => item.state === "reading" || item.state === "prefill") || runItems.slice().sort((a, b) => Number(b.cur_tok_s || b.avg_tok_s || 0) - Number(a.cur_tok_s || a.avg_tok_s || 0))[0];
-  const parSlots = lq.parallel || 2;
   if (isBusy && activeTask) {
     lb.classList.add("active");
     const progress = activeTask.progress;
@@ -2598,12 +2781,14 @@ function render(data) {
   } else if (isBusy) {
     lb.classList.add("active");
     $("live-phase-txt").textContent = "推理处理中";
-    $("live-prog-txt").textContent = `运行 ${runCnt}/${parSlots} 槽`;
+    $("live-prog-txt").textContent = parSlots > 1 ? `运行 ${runCnt}/${parSlots} 槽` : "单流活跃";
     setBarRatio($("live-prog-bar"), 100);
   } else {
     lb.classList.remove("active");
     $("live-phase-txt").textContent = strata.online ? "空闲 · 等待请求" : "引擎离线";
-    $("live-prog-txt").textContent = strata.online ? `0/${parSlots} 槽活跃` : "—";
+    $("live-prog-txt").textContent = strata.online
+      ? (parSlots > 1 ? `0/${parSlots} 槽活跃` : "单流空闲")
+      : "—";
     setBarRatio($("live-prog-bar"), 0);
   }
 
@@ -2622,7 +2807,7 @@ function render(data) {
   renderGpus(gpus);
 
   // Live Concurrency Slots & Queue Panel
-  renderLiveQueue(lq);
+  renderLiveQueue(lq, work, !!strata.online, tap, profile);
 
   // Power & Energy Metering Drawer
   renderPower(data.power || {});
@@ -2632,11 +2817,38 @@ function render(data) {
   $("m-ram-val").textContent = `${host.ram_used_gib ?? "—"} / ${host.ram_total_gib ?? "—"} GiB`;
   setBarRatio($("m-ram-bar"), Math.min(100, host.ram_pct || 0));
 
-  const ccPct = cc.budget_mib > 0 ? Math.min(100, Math.round((cc.used_mib / cc.budget_mib) * 100)) : 0;
-  const ccBudgetG = cc.budget_mib > 0 ? Math.round(cc.budget_mib / 1024) : 0;
-  if ($("m-cc-lbl")) $("m-cc-lbl").textContent = ccBudgetG ? `会话缓存 (${ccBudgetG}G / ${cc.slots ?? 0}槽)` : "会话缓存";
-  $("m-cc-val").textContent = `${cc.parked ?? 0}/${cc.slots ?? 0} 槽 · ${cc.used_mib ?? 0} MiB`;
-  setBarRatio($("m-cc-bar"), ccPct);
+  const ccLbl = $("m-cc-lbl");
+  const ccVal = $("m-cc-val");
+  if (!strata.online) {
+    if (ccLbl) { ccLbl.textContent = "会话缓存"; ccLbl.title = "Strata 引擎离线"; }
+    ccVal.textContent = "引擎离线";
+    ccVal.title = "Strata 引擎离线";
+    setBarRatio($("m-cc-bar"), 0);
+  } else if (cc.enabled === false) {
+    if (ccLbl) { ccLbl.textContent = "会话缓存 (未启用)"; ccLbl.title = "当前配置未开启 RAM 会话缓存"; }
+    ccVal.textContent = "已关闭";
+    ccVal.title = "";
+    setBarRatio($("m-cc-bar"), 0);
+  } else {
+    const ccPct = cc.budget_mib > 0 ? Math.min(100, Math.round(((cc.used_mib || 0) / cc.budget_mib) * 100)) : 0;
+    const ccBudgetG = cc.budget_mib > 0
+      ? (cc.budget_mib % 1024 === 0 ? `${cc.budget_mib / 1024}G` : `${(cc.budget_mib / 1024).toFixed(1)}G`)
+      : "";
+    const shortNote = cc.short_slots > 0 ? `·短${cc.short_slots}` : "";
+    const ccTip = [
+      `RAM 驻留 ${cc.parked ?? 0}/${cc.slots ?? 0} 槽 (${cc.used_mib ?? 0} / ${cc.budget_mib ?? 0} MiB)`,
+      cc.short_slots ? `短槽 ${cc.short_slots} (TTL ${Math.round((cc.short_ttl_s || 0) / 60)}m)` : "",
+      cc.min_tokens ? `准入 ≥${fmtNum(cc.min_tokens)}${cc.long_tokens ? ` / 长会话 ≥${fmtNum(cc.long_tokens)}` : ""} tok` : "",
+      `命中复用 ${cc.requests_reused ?? 0}/${cc.requests ?? 0}`,
+    ].filter(Boolean).join(" · ");
+    if (ccLbl) {
+      ccLbl.textContent = ccBudgetG ? `会话缓存 (${ccBudgetG} / ${cc.slots ?? 0}槽${shortNote})` : "会话缓存";
+      ccLbl.title = ccTip;
+    }
+    ccVal.textContent = `${cc.parked ?? 0}/${cc.slots ?? 0} 槽 · ${cc.used_mib ?? 0} MiB`;
+    ccVal.title = ccTip;
+    setBarRatio($("m-cc-bar"), ccPct);
+  }
 
   $("m-disk-val").textContent = `余 ${host.disk?.free_gib ?? "—"} GiB`;
   setBarRatio($("m-disk-bar"), Math.min(100, host.disk?.pct || 0));
@@ -2766,15 +2978,34 @@ function render(data) {
   `).join("");
 
   // Collapsible 4: Engine & Hardware Details
-  $("specs-summary").textContent = `${Math.round((eng.max_context || 0) / 1024)}K · KV ${(eng.kv || "").toUpperCase()} · ${fmtNum(eng.expert_slots)} Experts`;
+  if (!strata.online) {
+    $("specs-summary").textContent = "Strata 离线 · 等待引擎上线";
+  } else {
+    const slotTag = parSlots > 1 ? `${parSlots}槽` : "单流";
+    $("specs-summary").textContent = `${profile.modelLabel} · ${profile.ctxK}K · ${slotTag} · KV ${(eng.kv || "—").toUpperCase()} · ${fmtNum(eng.expert_slots)} Experts`;
+  }
+  const expGib = Number.isFinite(Number(eng.expert_cache_mib)) && Number(eng.expert_cache_mib) > 0
+    ? `${(Number(eng.expert_cache_mib) / 1024).toFixed(1)} GiB`
+    : "—";
+  const arenaGib = Number.isFinite(Number(eng.arena_mib)) && Number(eng.arena_mib) > 0
+    ? `${(Number(eng.arena_mib) / 1024).toFixed(1)} GiB`
+    : "—";
+  const ccBudgetGiB = Number(cc.budget_mib || 0) > 0
+    ? (Number(cc.budget_mib) % 1024 === 0 ? `${Number(cc.budget_mib) / 1024}` : `${(Number(cc.budget_mib) / 1024).toFixed(1)}`)
+    : "0";
+  const parDesc = !strata.online
+    ? "—"
+    : parSlots > 1
+      ? `${parSlots} 槽${profile.groupCount > 1 ? ` (${profile.groupCount} 组 × ${Math.round(parSlots / profile.groupCount)})` : ""}`
+      : "1 槽 (Solo)";
   const specs = [
-    ["模型", eng.model || "—"],
-    ["引擎版本", `${eng.version || "—"} (${eng.prefill_stages || 2}-Stage)`],
-    ["上下文 / 常驻 KV", `${Math.round((eng.max_context || 0) / 1024)}K / ${Math.round((eng.kv_resident || 0) / 1024)}K (${(eng.kv || "").toUpperCase()})`],
-    ["Expert 显存缓存", `${fmtNum(eng.expert_slots)} / ${fmtNum(eng.experts)} (${(eng.expert_cache_mib / 1024).toFixed(1)} GiB)`],
-    ["宿主权重 Arena", `${(eng.arena_mib / 1024).toFixed(1)} GiB · ${eng.pool_workers || 0} 线程`],
-    ["MTP 投机参数", `Spec ${eng.spec} · Max ${eng.mtp_max} · min_p ${eng.spec_min_p}`],
-    ["会话缓存策略", `${Math.round((cc.budget_mib || 0) / 1024)} GiB · ${cc.slots}槽 (短槽 ${cc.short_slots} / ${Math.round((cc.short_ttl_s || 0) / 60)}m)`],
+    ["模型", strata.online ? `${eng.model || profile.modelLabel}${eng.images ? " · Vision" : " · 纯文本"}` : "Strata 离线"],
+    ["引擎版本", strata.online ? `${eng.version || "—"} (${eng.prefill_stages || 2}-Stage · ${parDesc})` : "—"],
+    ["上下文 / 常驻 KV", strata.online ? `${profile.ctxK}K / ${Math.round((eng.kv_resident || 0) / 1024)}K (${(eng.kv || "—").toUpperCase()})` : "—"],
+    ["Expert 显存缓存", strata.online ? `${fmtNum(eng.expert_slots)} / ${fmtNum(eng.experts)} (${expGib})` : "—"],
+    ["宿主权重 Arena", strata.online ? `${arenaGib} · ${eng.pool_workers || 0} 线程` : "—"],
+    ["MTP 投机参数", strata.online ? `Spec ${eng.spec ?? "—"} · Max ${eng.mtp_max ?? "—"} · min_p ${eng.spec_min_p || "—"}` : "—"],
+    ["会话缓存策略", strata.online ? `${ccBudgetGiB} GiB · ${cc.slots ?? 0}槽${cc.short_slots ? ` (短槽 ${cc.short_slots} / ${Math.round((cc.short_ttl_s || 0) / 60)}m)` : ""}` : "—"],
     ["New API 版本", na.version || "—"],
   ];
   $("specs-grid").innerHTML = specs.map(([k, v]) => `
