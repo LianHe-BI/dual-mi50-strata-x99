@@ -17,6 +17,7 @@ import gzip
 import json
 import math
 import os
+import re
 import signal
 import socket
 import sqlite3
@@ -437,6 +438,8 @@ class TelemetryCollector:
         self._prev_cpu = None
         self._last_newapi_poll = None
         self._newapi_cache = {}
+        self._newapi_alltime_key = None
+        self._newapi_alltime_cache = None
         self._last_ts_poll = 0.0
         self._ts_cache = {"online": False, "self": None, "peers": [], "error": None}
         self._pp_anchor = {}
@@ -445,7 +448,40 @@ class TelemetryCollector:
         self._index_bytes = b""
         self._index_gz = b""
         self._index_mtime = 0.0
+        self._cpu_model = self._detect_cpu_model()
         self._reload_index()
+
+    @staticmethod
+    def _detect_cpu_model() -> str:
+        raw_name = ""
+        phys_cores = set()
+        logical = 0
+        cur_phys = None
+        try:
+            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("model name") and ":" in line:
+                        if not raw_name:
+                            raw_name = line.split(":", 1)[1].strip()
+                        logical += 1
+                    elif line.startswith("physical id") and ":" in line:
+                        cur_phys = line.split(":", 1)[1].strip()
+                    elif line.startswith("core id") and ":" in line:
+                        cid = line.split(":", 1)[1].strip()
+                        if cur_phys is not None:
+                            phys_cores.add((cur_phys, cid))
+        except OSError:
+            pass
+        logical = logical or (os.cpu_count() or 0)
+        name = re.sub(r"\(R\)|\(TM\)", "", raw_name)
+        name = re.sub(r"\b(Intel|AMD|CPU)\b", "", name)
+        name = re.sub(r"\s*@\s*[\d.]+\s*[GM]Hz\b", "", name, flags=re.I)
+        name = re.sub(r"\s+", " ", name).strip() or "Unknown CPU"
+        if phys_cores and logical:
+            return f"{name} ({len(phys_cores)}C/{logical}T)"
+        if logical:
+            return f"{name} ({logical}T)"
+        return name
 
     def _reload_index(self):
         try:
@@ -620,7 +656,7 @@ class TelemetryCollector:
 
         return {
             "hostname": socket.gethostname(),
-            "cpu_model": "Xeon E5-2698B v3 (16C/32T)",
+            "cpu_model": self._cpu_model,
             "cpu_pct": cpu_pct,
             "cpu_temp_pkg_c": cpu_temp_pkg_c,
             "cpu_temp_core_max_c": cpu_temp_core_max_c,
@@ -679,54 +715,123 @@ class TelemetryCollector:
             hip_idx += 1
         return by_uid, by_minor
 
-    def _read_active_route_layout(self, eng_model: str):
-        m = (eng_model or "").strip().lower()
-        is_q4 = ("qwen4-35b" in m) or ("q4lite" in m)
-        is_qfn = ("qwen3.8" in m) or ("flash-next" in m) or ("qfn" in m) or ("coder" in m)
-        if not is_q4 and not is_qfn:
-            return None
-        if is_q4:
-            gpus_cfg, split, total_layers = [0, 1], 21, 40
-            s0_sfx, s1_sfx = " (5,376 Exp)", " + 1207 MTP"
-            prof_p = os.path.join(DATA_DIR, "current-q4lite-profile")
-            prof = (_read_text(prof_p) or "").strip()
-            cfg_candidates = []
-            if prof:
-                cfg_candidates.append(os.path.join(DATA_DIR, "config", f"strata-{prof}.json"))
-            cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-q4lite-par4-512k.json"))
-        else:
-            gpus_cfg, split, total_layers = [1, 0], 24, 48
-            s0_sfx, s1_sfx = "", " + Main"
-            prof_p = os.path.join(DATA_DIR, "current-profile")
-            prof = (_read_text(prof_p) or "").strip()
-            cfg_candidates = []
-            if prof == "tier-c-solo":
-                cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-c-solo.json"))
-            elif prof == "tier-d-par2":
-                cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-d-par2.json"))
-            cfg_candidates.extend(sorted(glob.glob(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-*.json"))))
-
-        for cp in cfg_candidates:
-            if not os.path.isfile(cp):
-                continue
+    def _read_live_strata_proc_layout(self):
+        """Read actual --layer-split / --config / --gpu from the running Strata process cmdline."""
+        for pdir in glob.glob("/proc/[0-9]*"):
             try:
-                cfg = json.loads(_read_text(cp) or "{}")
-                cfg_gpus = cfg.get("gpu") if isinstance(cfg.get("gpu"), list) else cfg.get("gpus")
-                if isinstance(cfg_gpus, list) and len(cfg_gpus) >= 2:
-                    gpus_cfg = [int(cfg_gpus[0]), int(cfg_gpus[1])]
-                ls_raw = str(cfg.get("layer_split", "")).strip()
-                if ls_raw.isdigit() and 0 < int(ls_raw) < total_layers:
-                    split = int(ls_raw)
-                break
-            except Exception:
+                raw = open(os.path.join(pdir, "cmdline"), "rb").read()
+            except OSError:
                 continue
+            if not raw:
+                continue
+            args = [a.decode("utf-8", errors="ignore") for a in raw.split(b"\x00") if a]
+            if not args or "--serve" not in args:
+                continue
+            exe_base = os.path.basename(args[0]).lower()
+            if "strata" not in exe_base:
+                continue
+            split = None
+            gpus_cfg = None
+            cfg_path = None
+            for i, tok in enumerate(args):
+                nxt = args[i + 1] if i + 1 < len(args) else ""
+                if tok == "--layer-split" and nxt.isdigit():
+                    split = int(nxt)
+                elif tok.startswith("--layer-split=") and tok.split("=", 1)[1].isdigit():
+                    split = int(tok.split("=", 1)[1])
+                elif tok == "--config" and nxt:
+                    cfg_path = nxt
+                elif tok.startswith("--config="):
+                    cfg_path = tok.split("=", 1)[1]
+                elif tok in ("--gpu", "--gpus") and nxt:
+                    nums = [int(x) for x in re.split(r"[,\s]+", nxt) if x.isdigit()]
+                    if len(nums) >= 2:
+                        gpus_cfg = nums[:2]
+            if cfg_path:
+                host_cfg = cfg_path
+                if host_cfg.startswith("/data/"):
+                    host_cfg = os.path.join(DATA_DIR, host_cfg[len("/data/"):])
+                if os.path.isfile(host_cfg):
+                    try:
+                        cfg = json.loads(_read_text(host_cfg) or "{}")
+                        if gpus_cfg is None:
+                            cg = cfg.get("gpu") if isinstance(cfg.get("gpu"), list) else cfg.get("gpus")
+                            if isinstance(cg, list) and len(cg) >= 2:
+                                gpus_cfg = [int(cg[0]), int(cg[1])]
+                        if split is None:
+                            ls_raw = str(cfg.get("layer_split", "")).strip()
+                            if ls_raw.isdigit() and int(ls_raw) > 0:
+                                split = int(ls_raw)
+                    except Exception:
+                        pass
+            return {"split": split, "gpus": gpus_cfg or [0, 1]}
+        return None
+
+    def _read_active_route_layout(self, eng: dict, online: bool):
+        if not online:
+            return None
+        eng = eng or {}
+        proc_layout = self._read_live_strata_proc_layout()
+        gpus_cfg = None
+        split = None
+        if proc_layout:
+            gpus_cfg = proc_layout.get("gpus")
+            split = proc_layout.get("split")
+
+        # Fallback: inspect active profile config JSONs in DATA_DIR/config when /proc cmdline is inaccessible
+        if split is None or gpus_cfg is None:
+            cfg_candidates = []
+            for pfile in ("current-q4lite-profile", "current-profile"):
+                prof = (_read_text(os.path.join(DATA_DIR, pfile)) or "").strip()
+                if not prof:
+                    continue
+                cfg_candidates.append(os.path.join(DATA_DIR, "config", f"strata-{prof}.json"))
+                if prof == "tier-c-solo":
+                    cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-c-solo.json"))
+                elif prof == "tier-d-par2":
+                    cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-d-par2.json"))
+            cfg_candidates.extend(sorted(glob.glob(os.path.join(DATA_DIR, "config", "strata-*.json"))))
+            for cp in cfg_candidates:
+                if not os.path.isfile(cp):
+                    continue
+                try:
+                    cfg = json.loads(_read_text(cp) or "{}")
+                    if gpus_cfg is None:
+                        cg = cfg.get("gpu") if isinstance(cfg.get("gpu"), list) else cfg.get("gpus")
+                        if isinstance(cg, list) and len(cg) >= 2:
+                            gpus_cfg = [int(cg[0]), int(cg[1])]
+                    if split is None:
+                        ls_raw = str(cfg.get("layer_split", "")).strip()
+                        if ls_raw.isdigit() and int(ls_raw) > 0:
+                            split = int(ls_raw)
+                    if split is not None and gpus_cfg is not None:
+                        break
+                except Exception:
+                    continue
+
+        if gpus_cfg is None:
+            gpus_cfg = [0, 1]
+
+        exp_p = int(eng.get("expert_slots_primary") or 0)
+        exp_tot = int(eng.get("expert_slots") or 0)
+        exp_s = max(0, exp_tot - exp_p) if (exp_p > 0 and exp_tot > exp_p) else 0
+        drafting = str(eng.get("drafting") or "").strip()
+        draft_tag = f" + {drafting.upper()}" if (drafting and drafting.lower() not in ("none", "off")) else ""
+        s0_exp = f" ({exp_p:,} Exp)" if exp_p > 0 else ""
+        s1_exp = f" ({exp_s:,} Exp)" if exp_s > 0 else ""
+
+        if split is not None and split > 0:
+            stage0 = f"Stage 0 · Layers 0–{split - 1}{s0_exp}"
+            stage1 = f"Stage 1 · Layers {split}+{s1_exp}{draft_tag}"
+        else:
+            stage0 = f"Stage 0{s0_exp}"
+            stage1 = f"Stage 1{s1_exp}{draft_tag}"
         return {
             "gpu_a": gpus_cfg[0],
             "gpu_b": gpus_cfg[1],
             "split": split,
-            "total_layers": total_layers,
-            "stage0": f"Stage 0 · Layers 0–{split - 1}{s0_sfx}",
-            "stage1": f"Stage 1 · Layers {split}–{total_layers - 1}{s1_sfx}",
+            "stage0": stage0,
+            "stage1": stage1,
         }
 
     def _collect_gpus(self):
@@ -791,12 +896,22 @@ class TelemetryCollector:
                         if hip_idx is not None:
                             break
             idx = len(gpus)
+            vram_gb = int(round(vram_total_mib / 1024.0)) if vram_total_mib > 0 else 0
+            prod_name = (_read_text(os.path.join(dev, "product_name")) or "").strip()
+            if prod_name:
+                gpu_name = f"{prod_name} {vram_gb}GB" if (vram_gb and f"{vram_gb}GB" not in prod_name.upper()) else prod_name
+            elif devid in VEGA20_DEV_IDS:
+                gpu_name = f"MI50 {vram_gb}GB (Vega 20)" if vram_gb else "MI50 (Vega 20)"
+            else:
+                gpu_name = f"AMD GPU {vram_gb}GB ({devid or card})"
+            short_name = prod_name.split()[0] if prod_name else ("MI50" if devid in VEGA20_DEV_IDS else "GPU")
             gpus.append({
                 "index": idx,
                 "hip_index": hip_idx,
                 "card": card,
-                "name": "MI50 16GB (Vega 20)",
-                "role": f"MI50 ({card})",
+                "name": gpu_name,
+                "short_name": short_name,
+                "role": f"{short_name} ({card})",
                 "unique_id_tail": uid_lc[-6:] if len(uid_lc) >= 6 else uid_lc,
                 "busy_pct": busy if busy is not None else 0,
                 "vram_used_mib": int(vram_used_mib),
@@ -944,6 +1059,8 @@ class TelemetryCollector:
                 "prefill_stages": eng.get("prefill_stages", 0),
                 "prefill_cap": eng.get("prefill_cap", 0),
                 "pool_workers": eng.get("pool_workers", 0),
+                "batch_groups": int(eng.get("batch_groups") or 0),
+                "drafting_note": eng.get("drafting_note", ""),
             },
             "live": {
                 "state": live.get("state") or "idle",
@@ -1030,8 +1147,14 @@ class TelemetryCollector:
                 "requests_24h": 0,
                 "requests_1h": 0,
                 "prompt_tokens_total": 0,
+                "input_tokens_total": 0,
+                "cache_read_tokens_total": 0,
+                "cache_write_tokens_total": 0,
                 "completion_tokens_total": 0,
                 "prompt_tokens_24h": 0,
+                "input_tokens_24h": 0,
+                "cache_read_tokens_24h": 0,
+                "cache_write_tokens_24h": 0,
                 "completion_tokens_24h": 0,
                 "errors_24h": 0,
                 "avg_frt_ms_24h": None,
@@ -1075,6 +1198,9 @@ class TelemetryCollector:
                     "requests_total": 0,
                     "requests_24h": 0,
                     "prompt_tokens": 0,
+                    "input_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cache_write_tokens": 0,
                     "completion_tokens": 0,
                     "errors_24h": 0,
                     "frt_sum": 0.0,
@@ -1082,37 +1208,75 @@ class TelemetryCollector:
                     "last_seen": 0,
                 }
 
-            # All-time totals from logs (type=2 is consume log)
-            row_all = cur.execute(
-                "SELECT COUNT(*), COALESCE(SUM(prompt_tokens),0), COALESCE(SUM(completion_tokens),0) "
-                "FROM logs WHERE type=2"
-            ).fetchone()
-            res["summary"]["total_requests"] = int(row_all[0] or 0)
-            res["summary"]["prompt_tokens_total"] = int(row_all[1] or 0)
-            res["summary"]["completion_tokens_total"] = int(row_all[2] or 0)
+            # All-time totals + per-token 4-way rollup (cached by MAX(id), COUNT(*) to keep steady-state ~0.1ms)
+            sig = cur.execute("SELECT COALESCE(MAX(id), 0), COUNT(*) FROM logs WHERE type=2").fetchone()
+            alltime_key = (int(sig[0] or 0), int(sig[1] or 0))
+            if self._newapi_alltime_key != alltime_key or self._newapi_alltime_cache is None:
+                per_tok_rows = cur.execute(
+                    "SELECT COALESCE(NULLIF(token_name,''), username, 'unknown') AS tn, "
+                    "COUNT(*), COALESCE(SUM(prompt_tokens), 0), "
+                    "COALESCE(SUM(CASE WHEN json_valid(other) THEN MAX(0, MIN(prompt_tokens, COALESCE(CAST(json_extract(other, '$.cache_tokens') AS INTEGER), 0))) ELSE 0 END), 0), "
+                    "COALESCE(SUM(CASE WHEN json_valid(other) THEN MAX(0, MIN(MAX(0, prompt_tokens - MAX(0, MIN(prompt_tokens, COALESCE(CAST(json_extract(other, '$.cache_tokens') AS INTEGER), 0)))), COALESCE(CAST(json_extract(other, '$.cache_creation_tokens') AS INTEGER), 0))) ELSE 0 END), 0), "
+                    "COALESCE(SUM(completion_tokens), 0), MAX(created_at) "
+                    "FROM logs WHERE type=2 GROUP BY tn"
+                ).fetchall()
+                tot_req = tot_p = tot_cr = tot_cw = tot_c = 0
+                cached_per_tok = []
+                for tname, cnt, ptok, cr_tok, cw_tok, ctok, last_ts in per_tok_rows:
+                    cnt_i = int(cnt or 0)
+                    p_i = int(ptok or 0)
+                    cr_i = min(p_i, max(0, int(cr_tok or 0)))
+                    cw_i = min(max(0, p_i - cr_i), max(0, int(cw_tok or 0)))
+                    in_i = max(0, p_i - cr_i - cw_i)
+                    c_i = int(ctok or 0)
+                    tot_req += cnt_i
+                    tot_p += p_i
+                    tot_cr += cr_i
+                    tot_cw += cw_i
+                    tot_c += c_i
+                    cached_per_tok.append((tname, cnt_i, p_i, in_i, cr_i, cw_i, c_i, int(last_ts or 0)))
+                self._newapi_alltime_cache = {
+                    "total_requests": tot_req,
+                    "prompt_tokens_total": tot_p,
+                    "input_tokens_total": max(0, tot_p - tot_cr - tot_cw),
+                    "cache_read_tokens_total": tot_cr,
+                    "cache_write_tokens_total": tot_cw,
+                    "completion_tokens_total": tot_c,
+                    "per_tok": cached_per_tok,
+                }
+                self._newapi_alltime_key = alltime_key
 
-            # Per-token all-time rollup
-            for tname, cnt, ptok, ctok, last_ts in cur.execute(
-                "SELECT COALESCE(NULLIF(token_name,''), username, 'unknown') AS tn, "
-                "COUNT(*), COALESCE(SUM(prompt_tokens),0), COALESCE(SUM(completion_tokens),0), MAX(created_at) "
-                "FROM logs WHERE type=2 GROUP BY tn"
-            ).fetchall():
+            at = self._newapi_alltime_cache
+            res["summary"]["total_requests"] = at["total_requests"]
+            res["summary"]["prompt_tokens_total"] = at["prompt_tokens_total"]
+            res["summary"]["input_tokens_total"] = at["input_tokens_total"]
+            res["summary"]["cache_read_tokens_total"] = at["cache_read_tokens_total"]
+            res["summary"]["cache_write_tokens_total"] = at["cache_write_tokens_total"]
+            res["summary"]["completion_tokens_total"] = at["completion_tokens_total"]
+
+            for tname, cnt_i, p_i, in_i, cr_i, cw_i, c_i, last_i in at["per_tok"]:
                 entry = token_meta.setdefault(tname, {
                     "name": tname,
                     "status": 1,
                     "requests_total": 0,
                     "requests_24h": 0,
                     "prompt_tokens": 0,
+                    "input_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cache_write_tokens": 0,
                     "completion_tokens": 0,
                     "errors_24h": 0,
                     "frt_sum": 0.0,
                     "frt_cnt": 0,
                     "last_seen": 0,
                 })
-                entry["requests_total"] = int(cnt or 0)
-                entry["prompt_tokens"] = int(ptok or 0)
-                entry["completion_tokens"] = int(ctok or 0)
-                entry["last_seen"] = int(last_ts or 0)
+                entry["requests_total"] = cnt_i
+                entry["prompt_tokens"] = p_i
+                entry["input_tokens"] = in_i
+                entry["cache_read_tokens"] = cr_i
+                entry["cache_write_tokens"] = cw_i
+                entry["completion_tokens"] = c_i
+                entry["last_seen"] = last_i
 
             # Last 24h logs for hourly chart + FRT/error metrics
             now_dt = datetime.fromtimestamp(now, tz=CST).replace(minute=0, second=0, microsecond=0)
@@ -1127,6 +1291,9 @@ class TelemetryCollector:
                     "label": dt.strftime("%H:00"),
                     "requests": 0,
                     "prompt_tokens": 0,
+                    "input_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cache_write_tokens": 0,
                     "completion_tokens": 0,
                     "errors": 0,
                 }
@@ -1138,6 +1305,9 @@ class TelemetryCollector:
             cnt_1h = 0
             err_24h = 0
             ptok_24h = 0
+            in_24h = 0
+            cr_24h = 0
+            cw_24h = 0
             ctok_24h = 0
 
             rows_24h = cur.execute(
@@ -1152,10 +1322,17 @@ class TelemetryCollector:
                 ptok = int(ptok or 0)
                 ctok = int(ctok or 0)
                 utime = float(utime or 0.0)
+                cr_raw, cw_raw = self._parse_log_cache_tokens(other_raw)
+                cr_tok = min(ptok, max(0, cr_raw))
+                cw_tok = min(max(0, ptok - cr_tok), max(0, cw_raw))
+                in_tok = max(0, ptok - cr_tok - cw_tok)
                 cnt_24h += 1
                 if c_at >= ts_1h:
                     cnt_1h += 1
                 ptok_24h += ptok
+                in_24h += in_tok
+                cr_24h += cr_tok
+                cw_24h += cw_tok
                 ctok_24h += ctok
                 use_sum_24h += utime
 
@@ -1172,6 +1349,9 @@ class TelemetryCollector:
                     b = buckets[h_ts]
                     b["requests"] += 1
                     b["prompt_tokens"] += ptok
+                    b["input_tokens"] += in_tok
+                    b["cache_read_tokens"] += cr_tok
+                    b["cache_write_tokens"] += cw_tok
                     b["completion_tokens"] += ctok
                     if is_err:
                         b["errors"] += 1
@@ -1188,6 +1368,9 @@ class TelemetryCollector:
             res["summary"]["requests_24h"] = cnt_24h
             res["summary"]["requests_1h"] = cnt_1h
             res["summary"]["prompt_tokens_24h"] = ptok_24h
+            res["summary"]["input_tokens_24h"] = in_24h
+            res["summary"]["cache_read_tokens_24h"] = cr_24h
+            res["summary"]["cache_write_tokens_24h"] = cw_24h
             res["summary"]["completion_tokens_24h"] = ctok_24h
             res["summary"]["errors_24h"] = err_24h
             res["summary"]["avg_frt_ms_24h"] = round(frt_sum_24h / frt_cnt_24h, 0) if frt_cnt_24h > 0 else None
@@ -1204,6 +1387,9 @@ class TelemetryCollector:
                     "requests_total": tm["requests_total"],
                     "requests_24h": tm["requests_24h"],
                     "prompt_tokens": tm["prompt_tokens"],
+                    "input_tokens": tm["input_tokens"],
+                    "cache_read_tokens": tm["cache_read_tokens"],
+                    "cache_write_tokens": tm["cache_write_tokens"],
                     "completion_tokens": tm["completion_tokens"],
                     "errors_24h": tm["errors_24h"],
                     "avg_frt_ms": avg_frt,
@@ -1269,6 +1455,26 @@ class TelemetryCollector:
                 con.close()
 
         return res
+
+    @staticmethod
+    def _parse_log_cache_tokens(other_raw):
+        if not other_raw:
+            return 0, 0
+        try:
+            obj = json.loads(other_raw)
+        except Exception:
+            return 0, 0
+        if not isinstance(obj, dict):
+            return 0, 0
+        try:
+            cr = int(obj.get("cache_tokens") or 0)
+        except (TypeError, ValueError):
+            cr = 0
+        try:
+            cw = int(obj.get("cache_creation_tokens") or 0)
+        except (TypeError, ValueError):
+            cw = 0
+        return max(0, cr), max(0, cw)
 
     @staticmethod
     def _parse_log_other(other_raw):
@@ -1695,8 +1901,8 @@ class TelemetryCollector:
             "items": items,
         }
 
-    def _assign_gpu_roles(self, gpus, eng_model: str):
-        layout = self._read_active_route_layout(eng_model)
+    def _assign_gpu_roles(self, gpus, eng: dict, online: bool):
+        layout = self._read_active_route_layout(eng, online)
         kfd_mapped = layout is not None and len(gpus) >= 2 and all(g.get("hip_index") is not None for g in gpus)
         for g in gpus:
             eff_idx = g.get("hip_index") if kfd_mapped else None
@@ -1705,7 +1911,7 @@ class TelemetryCollector:
             elif layout is not None and eff_idx == layout["gpu_b"]:
                 g["role"] = layout["stage1"]
             else:
-                g["role"] = f"MI50 ({g.get('card', '?')})"
+                g["role"] = f"{g.get('short_name') or 'GPU'} ({g.get('card', '?')})"
         return layout
 
     def poll_once(self, sample_interval):
@@ -1715,8 +1921,7 @@ class TelemetryCollector:
         power = _machine_power(gpus)
         ENERGY_METER.update(power)
         strata = self._collect_strata()
-        eng_model = ((strata.get("engine") or {}).get("model") or "").lower()
-        self._assign_gpu_roles(gpus, eng_model)
+        self._assign_gpu_roles(gpus, strata.get("engine") or {}, bool(strata.get("online")))
         tap = self._collect_tap()
         live_queue = self._build_live_queue(strata, tap, now)
         # Smooth intra-chunk prefill progress between 5120-token PP updates at 0.5s polling
