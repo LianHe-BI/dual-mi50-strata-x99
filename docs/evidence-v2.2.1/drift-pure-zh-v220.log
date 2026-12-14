@@ -1,0 +1,170 @@
+Duration: 1m54s
+Command exited with code 0.
+
+Command output:
+=== [EXP 1] Cold restart v2.2 (default env) -> 6x pure ZH (no warmup, no EN) + 3x edit_typo ===
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=~/strata-data/releases/x99-p18-q4lite-v2.2 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=none)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+[PURE-ZH #0] sha=ca8a8ac20697 ctok=256 dt=2.19s
+   LOG: strata serve: 419 MiB of the card's memory are free at the start of this request. The model and its cache use most of the card on purpose, and the display and other programs use some. Below 512 MiB the driver can move GPU memory to system RAM, and decode can then fall to a few tokens a second. If decode speed is normal, nothing needs to be done. If it drops: add --vram-reserve-mib 576 to the config's args, or lower --max-context.
+   LOG: strata verify: capturing the 1-token window (419 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 192.6 ms
+   LOG: strata verify: capturing the 2-token window (361 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 3-token window (357 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 4-token window (353 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 3.1 ms
+   LOG: strata verify: capturing the 5-token window (349 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 6-token window (345 MiB of VRAM free)
+   LOG: strata verify: captured the 6-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 7-token window (341 MiB of VRAM free)
+   LOG: strata verify: captured the 7-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 8-token window (337 MiB of VRAM free)
+   LOG: strata verify: captured the 8-token window (upload no error, sync no error) in 3.1 ms
+   LOG: strata verify: capturing the 1-token window (333 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 3.3 ms
+   LOG: strata verify: capturing the 2-token window (331 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 3-token window (327 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 4-token window (323 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 5-token window (319 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 6-token window (315 MiB of VRAM free)
+   LOG: strata verify: captured the 6-token window (upload no error, sync no error) in 3.1 ms
+   LOG: strata verify: capturing the 7-token window (311 MiB of VRAM free)
+   LOG: strata verify: captured the 7-token window (upload no error, sync no error) in 3.5 ms
+   LOG: strata verify: capturing the 8-token window (307 MiB of VRAM free)
+   LOG: strata verify: captured the 8-token window (upload no error, sync no error) in 3.1 ms
+   LOG: strata verify: capturing the 1-token window (301 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 3.1 ms
+   LOG: strata verify: capturing the 2-token window (299 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.8 ms
+   LOG: strata verify: capturing the 3-token window (295 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 4-token window (291 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 5-token window (287 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 1-token window (283 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 3.3 ms
+   LOG: strata verify: capturing the 2-token window (281 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 3-token window (277 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.9 ms
+   LOG: strata verify: capturing the 4-token window (273 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 5-token window (269 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 1-token window (211 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 12.1 ms
+   LOG: strata verify: capturing the 2-token window (193 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 3-token window (189 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 4-token window (185 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 5-token window (181 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 6-token window (177 MiB of VRAM free)
+   LOG: strata verify: captured the 6-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 7-token window (173 MiB of VRAM free)
+   LOG: strata verify: captured the 7-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 8-token window (169 MiB of VRAM free)
+   LOG: strata verify: captured the 8-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 1-token window (165 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 2-token window (163 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.7 ms
+   LOG: strata verify: capturing the 3-token window (159 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 4-token window (155 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 5-token window (151 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 3.7 ms
+   LOG: strata verify: capturing the 6-token window (147 MiB of VRAM free)
+   LOG: strata verify: captured the 6-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 7-token window (143 MiB of VRAM free)
+   LOG: strata verify: captured the 7-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 8-token window (139 MiB of VRAM free)
+   LOG: strata verify: captured the 8-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 1-token window (133 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 2.8 ms
+   LOG: strata verify: capturing the 2-token window (131 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.5 ms
+   LOG: strata verify: capturing the 3-token window (127 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.5 ms
+   LOG: strata verify: capturing the 4-token window (123 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 5-token window (119 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 1-token window (115 MiB of VRAM free)
+   LOG: strata verify: captured the 1-token window (upload no error, sync no error) in 3.0 ms
+   LOG: strata verify: capturing the 2-token window (113 MiB of VRAM free)
+   LOG: strata verify: captured the 2-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 3-token window (109 MiB of VRAM free)
+   LOG: strata verify: captured the 3-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 4-token window (105 MiB of VRAM free)
+   LOG: strata verify: captured the 4-token window (upload no error, sync no error) in 2.6 ms
+   LOG: strata verify: capturing the 5-token window (101 MiB of VRAM free)
+   LOG: strata verify: captured the 5-token window (upload no error, sync no error) in 2.7 ms
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 482 ms (120.3 tok/s), 256 generated in 1687 ms (151.7 tok/s), drafts accepted 95 of 155, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 29785.0 MB from storage (55 major faults) for 21394.9 MB of expert reads
+   LOG: strata serve: KV streaming: 99.66% of 116040 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 2 windows, 1 of 4 drafts accepted
+[PURE-ZH #1] sha=ca8a8ac20697 ctok=256 dt=1.79s
+   LOG: strata serve: 255 MiB of the card's memory are free at the start of this request. The model and its cache use most of the card on purpose, and the display and other programs use some. Below 512 MiB the driver can move GPU memory to system RAM, and decode can then fall to a few tokens a second. If decode speed is normal, nothing needs to be done. If it drops: add --vram-reserve-mib 768 to the config's args, or lower --max-context.
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 106 ms (545.0 tok/s), 256 generated in 1672 ms (153.1 tok/s), drafts accepted 95 of 155, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 0.1 MB from storage (0 major faults) for 0.0 MB of expert reads
+   LOG: strata serve: KV streaming: 99.66% of 116040 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 2 windows, 1 of 4 drafts accepted
+[PURE-ZH #2] sha=ca8a8ac20697 ctok=256 dt=1.80s
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 105 ms (551.6 tok/s), 256 generated in 1683 ms (152.1 tok/s), drafts accepted 95 of 155, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 0.1 MB from storage (0 major faults) for 0.0 MB of expert reads
+   LOG: strata serve: KV streaming: 99.66% of 116040 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 2 windows, 1 of 4 drafts accepted
+[PURE-ZH #3] sha=4cb6641317aa ctok=256 dt=1.81s
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 106 ms (548.8 tok/s), 256 generated in 1687 ms (151.8 tok/s), drafts accepted 96 of 153, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 4.8 MB from storage (0 major faults) for 0.0 MB of expert reads
+   LOG: strata serve: KV streaming: 99.67% of 118590 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[PURE-ZH #4] sha=4cb6641317aa ctok=256 dt=1.81s
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (540.7 tok/s), 256 generated in 1686 ms (151.8 tok/s), drafts accepted 96 of 153, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 0.1 MB from storage (0 major faults) for 0.0 MB of expert reads
+   LOG: strata serve: KV streaming: 99.67% of 118590 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[PURE-ZH #5] sha=4cb6641317aa ctok=256 dt=1.81s
+   LOG: strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (541.5 tok/s), 256 generated in 1692 ms (151.3 tok/s), drafts accepted 96 of 153, 0 checkpoints
+   LOG: strata serve: resident RAM: 4.38 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+   LOG: strata serve: expert tiers: GPU 0 hits this request; since the start RAM 0 blobs, files 0 blobs 21394.9 MB read (the GGUF in place)
+   LOG: strata serve: file tier I/O this request: the OS read 0.1 MB from storage (0 major faults) for 0.0 MB of expert reads
+   LOG: strata serve: KV streaming: 99.67% of 118590 block reads hit VRAM, 1.6 MiB read from RAM
+   LOG: strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+
+--- Unique PURE-ZH SHAs: ['ca8a8ac20697', '4cb6641317aa'] ---
+
+DIFF ca8a8ac20697 vs 4cb6641317aa: first char diff at 547 (len 784 vs 797)
+  COMMON PREFIX TAIL: '                                │\n│   物理内存可能只有 16GB，且被多个进程共享'
+  [ca8a8ac20697]: '、碎片化分布              │\n└─────────────────────────────────────────────────────────────────┘\n```\n\n**核心矛盾**：进程看到的是一个巨大、连续、私有'
+  [4cb6641317aa]: '/竞争                      │\n└─────────────────────────────────────────────────────────────────┘\n```\n\n核心矛盾：**进程以为自己有巨大连续内存'
+
+--- Now 3x edit_typo ---
+[EDIT #0] sha=1cb41ddcf768 ctok=188 dt=1.60s | strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off) // prefill: STRATA_V22_PF_GROUP=1: overlapped cached host grouping on copy stream active // strata prefill: QSA layers: norm + rope in one pass on, attention gate in the attention epilogue off // strata: STRATA_QSA_DOT2_FAST=1: prompt attention on single-pass FP16 v_dot2_f32_f16 (non-split, FP32 softmax) // strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off) // prefill gemm: dense MMQ on (STRATA_DENSE_MMQ=1, fast_f16=0, v22_dense=1, R_max=5120, min_t=512, buf=11.3 MiB) // prefill gemm: dense projections through the repacked GEMM (STRATA_DENSE_RP=1, v22_dense=1) // strata serve: draft layer prompt K/V batched on CUDA1 (E-9 on the layer split, K/V mode 2) // strata serve: prompt 238 tokens = 0 reused + 238 read in 933 ms (255.0 tok/s), 188 generated in 653 ms (287.9 tok/s), drafts accepted 119 of 131, 0 checkpoints // strata serve: suffix drafts: 3 windows, 4 of 10 drafts accepted
+[EDIT #1] sha=1cb41ddcf768 ctok=188 dt=1.17s | strata serve: prompt 238 tokens = 0 reused + 238 read in 526 ms (452.9 tok/s), 188 generated in 634 ms (296.6 tok/s), drafts accepted 120 of 128, 0 checkpoints // strata serve: suffix drafts: 1 windows, 3 of 4 drafts accepted
+[EDIT #2] sha=1cb41ddcf768 ctok=188 dt=1.19s | strata serve: prompt 238 tokens = 0 reused + 238 read in 526 ms (452.8 tok/s), 188 generated in 649 ms (289.8 tok/s), drafts accepted 119 of 129, 0 checkpoints // strata serve: suffix drafts: 1 windows, 2 of 4 drafts accepted
+

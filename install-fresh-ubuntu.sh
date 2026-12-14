@@ -11,7 +11,7 @@
 set -euo pipefail
 
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SVC_USER="${SVC_USER:-${SUDO_USER:-$USER}}"
+SVC_USER="${SVC_USER:-${SUDO_USER:-${USER:-$(id -un)}}}"
 SVC_GROUP="${SVC_GROUP:-$(id -gn "$SVC_USER" 2>/dev/null || echo "$SVC_USER")}"
 SVC_HOME="${SVC_HOME:-$(eval echo "~$SVC_USER")}"
 DATA_DIR="${DATA_DIR:-$SVC_HOME/strata-data}"
@@ -39,7 +39,7 @@ usage() {
 Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
 
 Routes for --build:
-  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2, Qwen4-35B-A3B UD-Q4_K_XL, default)
+  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.1, Qwen4-35B-A3B UD-Q4_K_XL, default)
   qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
 EOF
@@ -124,7 +124,12 @@ build_route_qfn() {
     run_cmd git -C "$REPO_DIR_QFN" -c user.name=repro -c user.email=repro@localhost am --keep-cr "$BUNDLE_DIR/strata/patches/x99-p18-full-v1.0.patch"
     run_cmd git -C "$REPO_DIR_QFN" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-v1.0 -m "x99 P18 Full v1.0"
   else
-    echo "QFN repo already exists at $REPO_DIR_QFN; skipping clone/am."
+    echo "QFN repo already exists at $REPO_DIR_QFN; verifying x99-p18-v1.0 patch signature..."
+    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && ! grep -rq 'STRATA_PF_QKV_H16' "$REPO_DIR_QFN/engine" 2>/dev/null; then
+      echo "ERROR: existing repo $REPO_DIR_QFN does not appear to have x99-p18-full-v1.0.patch applied (missing STRATA_PF_QKV_H16)." >&2
+      echo "       Move or remove $REPO_DIR_QFN before re-running --build --route qfn (or pass ALLOW_EXISTING_REPO=1 to override)." >&2
+      exit 1
+    fi
   fi
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_QFN" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" RUN_ASAN_TESTS="$BUILD_TESTS" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" \
@@ -134,21 +139,26 @@ build_route_qfn() {
 }
 
 build_route_q4lite() {
-  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2 ==="
+  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2.1 ==="
   if [ ! -d "$REPO_DIR_Q4LITE/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR_Q4LITE"
-    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2 6e38f588a
-    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2.1 6e38f588a
+    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.1.patch"
     run_cmd git -C "$REPO_DIR_Q4LITE" add -A
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2 patch"
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2 -m "x99 P18 Q4Lite v2.2"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2.1 patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.1 -m "x99 P18 Q4Lite v2.2.1"
   else
-    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; skipping clone/apply."
+    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.1 patch signature..."
+    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" || ! grep -q 'struct ReadPin' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" || ! grep -q 'conversations.reclaim_short' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp"; }; then
+      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.1 applied (missing kernel or SSD retry changes)." >&2
+      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, on v2.2 apply strata/patches/x99-p18-q4lite-v2.2.1-delta.patch, or pass ALLOW_EXISTING_REPO=1." >&2
+      exit 1
+    fi
   fi
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
     bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2" BUILD_VISION="$BUILD_VISION" \
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2.1" BUILD_VISION="$BUILD_VISION" \
     bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 
@@ -183,7 +193,7 @@ if [ "$DO_PREFLIGHT" = "1" ]; then
     fi
   done
   if command -v docker >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
-    echo "ERROR: cannot talk to Docker daemon as '$USER' (re-login after 'usermod -aG docker' or start docker.service)" >&2
+    echo "ERROR: cannot talk to Docker daemon as '${USER:-$(id -un)}' (re-login after 'usermod -aG docker' or start docker.service)" >&2
     PREFLIGHT_FAIL=1
   fi
 
@@ -206,9 +216,13 @@ if [ "$DO_PREFLIGHT" = "1" ]; then
     fi
   fi
 
-  echo "Verify bundle SHA256SUMS:"
-  (cd "$BUNDLE_DIR" && sha256sum -c --quiet SHA256SUMS)
-  echo "  SHA256SUMS PASS"
+  if command -v python3 >/dev/null 2>&1; then
+    if ! python3 -c 'import numpy, regex' >/dev/null 2>&1; then
+      echo "ERROR: host python3 is missing 'numpy' and/or 'regex' (required by strata/tools/qwen4/iq_pack.py & strata_tokenizer.py)." >&2
+      echo "       Install with: sudo apt-get install -y python3-numpy python3-regex" >&2
+      PREFLIGHT_FAIL=1
+    fi
+  fi
 
   if [ "$PREFLIGHT_FAIL" != "0" ]; then
     if [ "$DRY_RUN" = "1" ]; then

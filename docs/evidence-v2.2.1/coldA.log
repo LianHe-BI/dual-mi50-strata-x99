@@ -1,0 +1,2 @@
+strata serve: prompt 258008 tokens = 0 reused + 258008 read in 182265 ms (1415.6 tok/s), 3 generated in 64 ms (47.2 tok/s), drafts accepted 1 of 2, 3 checkpoints
+strata serve: prompt 258043 tokens = 258010 reused + 33 read in 5397 ms (6.1 tok/s), 13 generated in 228 ms (57.1 tok/s), drafts accepted 7 of 10, 3 checkpoints

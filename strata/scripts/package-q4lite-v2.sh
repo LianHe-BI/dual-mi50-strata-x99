@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2/ without touching QFN $DATA_DIR/current.
+# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2.1/ without touching QFN $DATA_DIR/current.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +7,7 @@ BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-VERSION="${VERSION:-x99-p18-q4lite-v2.2}"
+VERSION="${VERSION:-x99-p18-q4lite-v2.2.1}"
 BUILD_VISION="${BUILD_VISION:-1}"
 REL_DIR="$DATA_DIR/releases/$VERSION"
 
@@ -24,6 +24,13 @@ elif [ "$BUILD_VISION" = "1" ]; then
 elif [ -x "$DATA_DIR/releases/x99-p18-v1.0/bin/strata-vision-x99-hip" ]; then
   VISION_SRC="$DATA_DIR/releases/x99-p18-v1.0/bin/strata-vision-x99-hip"
   echo "Notice: BUILD_VISION=0; reusing existing $VISION_SRC"
+elif [ -x "$DATA_DIR/current/bin/strata-vision-x99-hip" ]; then
+  VISION_SRC="$DATA_DIR/current/bin/strata-vision-x99-hip"
+  echo "Notice: BUILD_VISION=0; reusing existing $VISION_SRC"
+elif [ "${ALLOW_NO_VISION:-0}" != "1" ] && grep -Eq '^[[:space:]]*VISION_ENABLE=1([[:space:]]|#|$)' "$BUNDLE_STRATA/profiles/q4lite-par4-512k.env"; then
+  echo "ERROR: BUILD_VISION=0 and no reusable strata-vision-x99-hip binary was found, while default profile enables VISION_ENABLE=1." >&2
+  echo "       Rebuild with BUILD_VISION=1, place an existing strata-vision-x99-hip in $OUT_DIR/bin/, or pass ALLOW_NO_VISION=1 (and set VISION_ENABLE=0)." >&2
+  exit 1
 fi
 
 TMP_REL="$DATA_DIR/releases/.${VERSION}.staging.$$"
@@ -63,6 +70,7 @@ cp -p "$BUNDLE_STRATA/profiles/q4lite-par4-512k.env" "$TMP_REL/profiles/"
 cp -p "$BUNDLE_STRATA/scripts/strata-q4lite.sh" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/switch_newapi_model.py" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_v2_prod.py" "$TMP_REL/scripts/"
+cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_spill.py" "$TMP_REL/scripts/"
 chmod 755 "$TMP_REL/scripts/strata-q4lite.sh"
 
 cp -p "$BUNDLE_STRATA/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt" "$DATA_DIR/tuning/"

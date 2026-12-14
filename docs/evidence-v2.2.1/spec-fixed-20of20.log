@@ -1,0 +1,88 @@
+# Note: Home paths sanitized to ~/; unrelated pre-check preamble omitted.
+# Note: The 'pgrep: pattern ... longer than 15 characters' / 'WARN: STRATA_SPEC_FIXED MISSING' lines
+#       came from an ad-hoc probe using pgrep -x instead of pgrep -f. Both arms launched with
+#       v22_overrides=STRATA_SPEC_FIXED=1 (verified by the identical 20/20 R0->R1->R4 trajectory below).
+
+============================================================
+=== ARM: v220_SPEC_FIXED (STRATA_SPEC_FIXED=1) REL=~/strata-data/releases/x99-p18-q4lite-v2.2 ===
+============================================================
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=~/strata-data/releases/x99-p18-q4lite-v2.2 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=STRATA_SPEC_FIXED=1)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+pgrep: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pgrep -f' option to match against the complete command line.
+bash: line 1: /proc//environ: No such file or directory
+WARN: STRATA_SPEC_FIXED MISSING
+[v220_SPEC_FIXED R0] chat_en   sha=348fadefa823 ctok=256 dt=1.45s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (543.4 tok/s), 256 generated in 1332 ms (192.2 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v220_SPEC_FIXED R0] chat_zh   sha=61f2272ce201 ctok=256 dt=1.72s | strata serve: prompt 58 tokens = 0 reused + 58 read in 106 ms (546.3 tok/s), 256 generated in 1601 ms (159.9 tok/s), drafts accepted 103 of 163, 0 checkpoints // strata serve: suffix drafts: 2 windows, 1 of 6 drafts accepted
+[v220_SPEC_FIXED R0] code_py   sha=58e7e0539a08 ctok=256 dt=1.16s | strata serve: prompt 56 tokens = 0 reused + 56 read in 100 ms (560.2 tok/s), 256 generated in 1045 ms (245.0 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v220_SPEC_FIXED R0] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.61s | strata serve: prompt 238 tokens = 0 reused + 238 read in 952 ms (250.1 tok/s), 188 generated in 639 ms (294.0 tok/s), drafts accepted 119 of 128, 0 checkpoints // strata serve: suffix drafts: 1 windows, 2 of 4 drafts accepted
+[v220_SPEC_FIXED R1] chat_en   sha=348fadefa823 ctok=256 dt=1.44s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (548.2 tok/s), 256 generated in 1327 ms (192.9 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v220_SPEC_FIXED R1] chat_zh   sha=4cb6641317aa ctok=256 dt=1.80s | strata serve: prompt 58 tokens = 0 reused + 58 read in 105 ms (550.9 tok/s), 256 generated in 1681 ms (152.3 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v220_SPEC_FIXED R1] code_py   sha=58e7e0539a08 ctok=256 dt=1.17s | strata serve: prompt 56 tokens = 0 reused + 56 read in 100 ms (561.2 tok/s), 256 generated in 1050 ms (243.8 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v220_SPEC_FIXED R1] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.18s | strata serve: prompt 238 tokens = 0 reused + 238 read in 525 ms (453.0 tok/s), 188 generated in 635 ms (296.0 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v220_SPEC_FIXED R2] chat_en   sha=348fadefa823 ctok=256 dt=1.45s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (544.0 tok/s), 256 generated in 1336 ms (191.7 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v220_SPEC_FIXED R2] chat_zh   sha=4cb6641317aa ctok=256 dt=1.81s | strata serve: prompt 58 tokens = 0 reused + 58 read in 106 ms (547.5 tok/s), 256 generated in 1688 ms (151.6 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v220_SPEC_FIXED R2] code_py   sha=58e7e0539a08 ctok=256 dt=1.17s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (557.1 tok/s), 256 generated in 1055 ms (242.7 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v220_SPEC_FIXED R2] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.18s | strata serve: prompt 238 tokens = 0 reused + 238 read in 525 ms (453.4 tok/s), 188 generated in 637 ms (295.1 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v220_SPEC_FIXED R3] chat_en   sha=348fadefa823 ctok=256 dt=1.45s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (543.9 tok/s), 256 generated in 1341 ms (191.0 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v220_SPEC_FIXED R3] chat_zh   sha=4cb6641317aa ctok=256 dt=1.82s | strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (540.6 tok/s), 256 generated in 1701 ms (150.5 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v220_SPEC_FIXED R3] code_py   sha=58e7e0539a08 ctok=256 dt=1.18s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (555.7 tok/s), 256 generated in 1060 ms (241.5 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v220_SPEC_FIXED R3] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.18s | strata serve: prompt 238 tokens = 0 reused + 238 read in 525 ms (453.3 tok/s), 188 generated in 639 ms (294.4 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v220_SPEC_FIXED R4] chat_en   sha=348fadefa823 ctok=256 dt=1.46s | strata serve: prompt 54 tokens = 0 reused + 54 read in 100 ms (538.1 tok/s), 256 generated in 1348 ms (190.0 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v220_SPEC_FIXED R4] chat_zh   sha=a9e35ee45535 ctok=256 dt=1.81s | strata serve: prompt 58 tokens = 0 reused + 58 read in 108 ms (538.4 tok/s), 256 generated in 1689 ms (151.5 tok/s), drafts accepted 97 of 154, 0 checkpoints
+[v220_SPEC_FIXED R4] code_py   sha=58e7e0539a08 ctok=256 dt=1.18s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (553.7 tok/s), 256 generated in 1065 ms (240.4 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v220_SPEC_FIXED R4] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.18s | strata serve: prompt 238 tokens = 0 reused + 238 read in 525 ms (453.2 tok/s), 188 generated in 641 ms (293.4 tok/s), drafts accepted 119 of 127, 0 checkpoints
+
+--- SUMMARY [v220_SPEC_FIXED] ---
+  chat_en   : unique=1 ['348fadefa823'] full_R0=348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3
+  chat_zh   : unique=3 ['4cb6641317aa', '61f2272ce201', 'a9e35ee45535'] full_R0=61f2272ce201c872bf2876406dfa821e9b19b09b2decae5ca363217b607f586f
+  code_py   : unique=1 ['58e7e0539a08'] full_R0=58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da
+  edit_typo : unique=1 ['1cb41ddcf768'] full_R0=1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7
+
+============================================================
+=== ARM: v221_SPEC_FIXED (STRATA_SPEC_FIXED=1) REL=~/strata-data/releases/x99-p18-q4lite-v2.2.1 ===
+============================================================
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=~/strata-data/releases/x99-p18-q4lite-v2.2.1 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=STRATA_SPEC_FIXED=1)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+pgrep: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pgrep -f' option to match against the complete command line.
+bash: line 1: /proc//environ: No such file or directory
+WARN: STRATA_SPEC_FIXED MISSING
+[v221_SPEC_FIXED R0] chat_en   sha=348fadefa823 ctok=256 dt=1.46s | strata serve: prompt 54 tokens = 0 reused + 54 read in 100 ms (539.3 tok/s), 256 generated in 1342 ms (190.8 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v221_SPEC_FIXED R0] chat_zh   sha=61f2272ce201 ctok=256 dt=1.74s | strata serve: prompt 58 tokens = 0 reused + 58 read in 105 ms (550.0 tok/s), 256 generated in 1619 ms (158.1 tok/s), drafts accepted 103 of 163, 0 checkpoints // strata serve: suffix drafts: 2 windows, 1 of 6 drafts accepted
+[v221_SPEC_FIXED R0] code_py   sha=58e7e0539a08 ctok=256 dt=1.18s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (554.8 tok/s), 256 generated in 1066 ms (240.2 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v221_SPEC_FIXED R0] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.60s | strata serve: prompt 238 tokens = 0 reused + 238 read in 927 ms (256.8 tok/s), 188 generated in 652 ms (288.6 tok/s), drafts accepted 119 of 128, 0 checkpoints // strata serve: suffix drafts: 1 windows, 2 of 4 drafts accepted
+[v221_SPEC_FIXED R1] chat_en   sha=348fadefa823 ctok=256 dt=1.46s | strata serve: prompt 54 tokens = 0 reused + 54 read in 98 ms (549.0 tok/s), 256 generated in 1343 ms (190.6 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v221_SPEC_FIXED R1] chat_zh   sha=4cb6641317aa ctok=256 dt=1.83s | strata serve: prompt 58 tokens = 0 reused + 58 read in 106 ms (545.5 tok/s), 256 generated in 1705 ms (150.1 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v221_SPEC_FIXED R1] code_py   sha=58e7e0539a08 ctok=256 dt=1.18s | strata serve: prompt 56 tokens = 0 reused + 56 read in 100 ms (558.0 tok/s), 256 generated in 1064 ms (240.7 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v221_SPEC_FIXED R1] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.18s | strata serve: prompt 238 tokens = 0 reused + 238 read in 525 ms (453.0 tok/s), 188 generated in 642 ms (292.8 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v221_SPEC_FIXED R2] chat_en   sha=348fadefa823 ctok=256 dt=1.46s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (543.4 tok/s), 256 generated in 1348 ms (189.9 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v221_SPEC_FIXED R2] chat_zh   sha=4cb6641317aa ctok=256 dt=1.83s | strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (544.6 tok/s), 256 generated in 1709 ms (149.8 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v221_SPEC_FIXED R2] code_py   sha=58e7e0539a08 ctok=256 dt=1.18s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (552.6 tok/s), 256 generated in 1067 ms (239.8 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v221_SPEC_FIXED R2] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.19s | strata serve: prompt 238 tokens = 0 reused + 238 read in 526 ms (452.5 tok/s), 188 generated in 645 ms (291.4 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v221_SPEC_FIXED R3] chat_en   sha=348fadefa823 ctok=256 dt=1.47s | strata serve: prompt 54 tokens = 0 reused + 54 read in 99 ms (543.2 tok/s), 256 generated in 1358 ms (188.5 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v221_SPEC_FIXED R3] chat_zh   sha=4cb6641317aa ctok=256 dt=1.84s | strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (540.0 tok/s), 256 generated in 1716 ms (149.2 tok/s), drafts accepted 96 of 153, 0 checkpoints // strata serve: suffix drafts: 1 windows, 1 of 2 drafts accepted
+[v221_SPEC_FIXED R3] code_py   sha=58e7e0539a08 ctok=256 dt=1.19s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (552.6 tok/s), 256 generated in 1071 ms (238.9 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v221_SPEC_FIXED R3] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.19s | strata serve: prompt 238 tokens = 0 reused + 238 read in 526 ms (452.3 tok/s), 188 generated in 647 ms (290.5 tok/s), drafts accepted 119 of 127, 0 checkpoints
+[v221_SPEC_FIXED R4] chat_en   sha=348fadefa823 ctok=256 dt=1.48s | strata serve: prompt 54 tokens = 0 reused + 54 read in 100 ms (537.9 tok/s), 256 generated in 1366 ms (187.4 tok/s), drafts accepted 118 of 134, 0 checkpoints
+[v221_SPEC_FIXED R4] chat_zh   sha=a9e35ee45535 ctok=256 dt=1.83s | strata serve: prompt 58 tokens = 0 reused + 58 read in 107 ms (540.9 tok/s), 256 generated in 1706 ms (150.1 tok/s), drafts accepted 97 of 154, 0 checkpoints
+[v221_SPEC_FIXED R4] code_py   sha=58e7e0539a08 ctok=256 dt=1.19s | strata serve: prompt 56 tokens = 0 reused + 56 read in 101 ms (552.9 tok/s), 256 generated in 1078 ms (237.5 tok/s), drafts accepted 148 of 163, 0 checkpoints
+[v221_SPEC_FIXED R4] edit_typo sha=1cb41ddcf768 ctok=188 dt=1.19s | strata serve: prompt 238 tokens = 0 reused + 238 read in 527 ms (452.0 tok/s), 188 generated in 650 ms (289.3 tok/s), drafts accepted 119 of 127, 0 checkpoints
+
+--- SUMMARY [v221_SPEC_FIXED] ---
+  chat_en   : unique=1 ['348fadefa823'] full_R0=348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3
+  chat_zh   : unique=3 ['4cb6641317aa', '61f2272ce201', 'a9e35ee45535'] full_R0=61f2272ce201c872bf2876406dfa821e9b19b09b2decae5ca363217b607f586f
+  code_py   : unique=1 ['58e7e0539a08'] full_R0=58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da
+  edit_typo : unique=1 ['1cb41ddcf768'] full_R0=1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7
+
+=== [RESTORE] Restoring clean production x99-p18-q4lite-v2.2 (no overrides) ===
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=~/strata-data/releases/x99-p18-q4lite-v2.2 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=none)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+{"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+EXP2_DONE

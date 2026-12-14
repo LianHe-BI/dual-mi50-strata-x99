@@ -37,6 +37,10 @@ STRATA_BASE = os.environ.get("STRATA_BASE", "http://127.0.0.1:8080").rstrip("/")
 NEWAPI_BASE = os.environ.get("NEWAPI_BASE", "http://127.0.0.1:3000").rstrip("/")
 TAP_BASE = os.environ.get("TAP_BASE", "http://127.0.0.1:3009").rstrip("/")
 NEWAPI_DB = os.environ.get("NEWAPI_DB", os.path.expanduser("~/services/new-api/data/one-api.db"))
+DATA_DIR = os.environ.get("DATA_DIR", os.path.expanduser("~/strata-data"))
+DRM_ROOT = os.environ.get("DRM_ROOT", "/sys/class/drm")
+KFD_NODES_ROOT = os.environ.get("KFD_NODES_ROOT", "/sys/class/kfd/kfd/topology/nodes")
+VEGA20_DEV_IDS = {"0x66a0", "0x66a1", "0x66a2", "0x66a3", "0x66a7", "0x66af"}
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL_S", "2.5"))
 FAST_POLL_INTERVAL = 0.5
 FAST_SAMPLE_LEASE_S = 4.0
@@ -637,15 +641,115 @@ class TelemetryCollector:
             "uptime_s": int(uptime_s),
         }
 
+    def _kfd_gpu_order(self):
+        """Map KFD GPU unique_id (lowercase hex) / drm_render_minor -> 0-based HIP device index."""
+        by_uid = {}
+        by_minor = {}
+        if not os.path.isdir(KFD_NODES_ROOT):
+            return by_uid, by_minor
+        node_dirs = []
+        for name in os.listdir(KFD_NODES_ROOT):
+            if name.isdigit():
+                node_dirs.append((int(name), os.path.join(KFD_NODES_ROOT, name)))
+        node_dirs.sort()
+        hip_idx = 0
+        for _, ndir in node_dirs:
+            props_p = os.path.join(ndir, "properties")
+            txt = _read_text(props_p)
+            if not txt:
+                continue
+            props = {}
+            for ln in txt.splitlines():
+                parts = ln.split()
+                if len(parts) >= 2:
+                    props[parts[0]] = parts[1]
+            try:
+                simd = int(props.get("simd_count", "0"))
+            except ValueError:
+                simd = 0
+            if simd <= 0:
+                continue
+            uid_raw = props.get("unique_id", "")
+            if uid_raw.isdigit() and int(uid_raw) > 0:
+                by_uid[f"{int(uid_raw):016x}"] = hip_idx
+                by_uid[f"{int(uid_raw):x}"] = hip_idx
+            rm_raw = props.get("drm_render_minor", "")
+            if rm_raw.isdigit() and int(rm_raw) > 0:
+                by_minor[int(rm_raw)] = hip_idx
+            hip_idx += 1
+        return by_uid, by_minor
+
+    def _read_active_route_layout(self, eng_model: str):
+        m = (eng_model or "").strip().lower()
+        is_q4 = ("qwen4-35b" in m) or ("q4lite" in m)
+        is_qfn = ("qwen3.8" in m) or ("flash-next" in m) or ("qfn" in m) or ("coder" in m)
+        if not is_q4 and not is_qfn:
+            return None
+        if is_q4:
+            gpus_cfg, split, total_layers = [0, 1], 21, 40
+            s0_sfx, s1_sfx = " (5,376 Exp)", " + 1207 MTP"
+            prof_p = os.path.join(DATA_DIR, "current-q4lite-profile")
+            prof = (_read_text(prof_p) or "").strip()
+            cfg_candidates = []
+            if prof:
+                cfg_candidates.append(os.path.join(DATA_DIR, "config", f"strata-{prof}.json"))
+            cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-q4lite-par4-512k.json"))
+        else:
+            gpus_cfg, split, total_layers = [1, 0], 24, 48
+            s0_sfx, s1_sfx = "", " + Main"
+            prof_p = os.path.join(DATA_DIR, "current-profile")
+            prof = (_read_text(prof_p) or "").strip()
+            cfg_candidates = []
+            if prof == "tier-c-solo":
+                cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-c-solo.json"))
+            elif prof == "tier-d-par2":
+                cfg_candidates.append(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-d-par2.json"))
+            cfg_candidates.extend(sorted(glob.glob(os.path.join(DATA_DIR, "config", "strata-coder-x99-p12-*.json"))))
+
+        for cp in cfg_candidates:
+            if not os.path.isfile(cp):
+                continue
+            try:
+                cfg = json.loads(_read_text(cp) or "{}")
+                cfg_gpus = cfg.get("gpu") if isinstance(cfg.get("gpu"), list) else cfg.get("gpus")
+                if isinstance(cfg_gpus, list) and len(cfg_gpus) >= 2:
+                    gpus_cfg = [int(cfg_gpus[0]), int(cfg_gpus[1])]
+                ls_raw = str(cfg.get("layer_split", "")).strip()
+                if ls_raw.isdigit() and 0 < int(ls_raw) < total_layers:
+                    split = int(ls_raw)
+                break
+            except Exception:
+                continue
+        return {
+            "gpu_a": gpus_cfg[0],
+            "gpu_b": gpus_cfg[1],
+            "split": split,
+            "total_layers": total_layers,
+            "stage0": f"Stage 0 · Layers 0–{split - 1}{s0_sfx}",
+            "stage1": f"Stage 1 · Layers {split}–{total_layers - 1}{s1_sfx}",
+        }
+
     def _collect_gpus(self):
         gpus = []
-        roles = {
-            "card0": "Stage 0 · Layers 0–22",
-            "card1": "Stage 1 · Layers 23–47 + Main",
-        }
-        for idx, card in enumerate(["card0", "card1"]):
-            dev = f"/sys/class/drm/{card}/device"
+        by_uid, by_minor = self._kfd_gpu_order()
+        card_entries = []
+        if os.path.isdir(DRM_ROOT):
+            for name in os.listdir(DRM_ROOT):
+                if name.startswith("card") and name[4:].isdigit():
+                    card_entries.append((int(name[4:]), name))
+        card_entries.sort()
+
+        for _, card in card_entries:
+            dev = os.path.join(DRM_ROOT, card, "device")
             if not os.path.isdir(dev):
+                continue
+            vend = (_read_text(os.path.join(dev, "vendor")) or "").strip().lower()
+            if vend and vend != "0x1002":
+                continue
+            devid = (_read_text(os.path.join(dev, "device")) or "").strip().lower()
+            if devid and devid not in VEGA20_DEV_IDS:
+                continue
+            if not os.path.isfile(os.path.join(dev, "mem_info_vram_total")):
                 continue
             busy = _read_int(os.path.join(dev, "gpu_busy_percent"))
             vram_used = _read_int(os.path.join(dev, "mem_info_vram_used")) or 0
@@ -672,13 +776,28 @@ class TelemetryCollector:
             # MI50 (Vega 20) exposes power1_input (PPT in uW) rather than power1_average; read both
             power_avg = uwatt("power1_average")
             power_now = uwatt("power1_input")
-            uid = _read_text(os.path.join(dev, "unique_id")) or ""
+            uid_raw = (_read_text(os.path.join(dev, "unique_id")) or "").strip().lower()
+            if uid_raw.startswith("0x"):
+                uid_raw = uid_raw[2:]
+            uid_lc = "".join(ch for ch in uid_raw if ch in "0123456789abcdef")
+            hip_idx = by_uid.get(uid_lc)
+            if hip_idx is None and uid_lc:
+                hip_idx = by_uid.get(uid_lc.lstrip("0") or "0")
+            if hip_idx is None:
+                for rd in sorted(glob.glob(os.path.join(dev, "drm/renderD*"))):
+                    bn = os.path.basename(rd)
+                    if bn.startswith("renderD") and bn[7:].isdigit():
+                        hip_idx = by_minor.get(int(bn[7:]))
+                        if hip_idx is not None:
+                            break
+            idx = len(gpus)
             gpus.append({
                 "index": idx,
+                "hip_index": hip_idx,
                 "card": card,
                 "name": "MI50 16GB (Vega 20)",
-                "role": roles.get(card, ""),
-                "unique_id_tail": uid[-6:] if len(uid) >= 6 else uid,
+                "role": f"MI50 ({card})",
+                "unique_id_tail": uid_lc[-6:] if len(uid_lc) >= 6 else uid_lc,
                 "busy_pct": busy if busy is not None else 0,
                 "vram_used_mib": int(vram_used_mib),
                 "vram_total_mib": int(vram_total_mib),
@@ -1576,6 +1695,19 @@ class TelemetryCollector:
             "items": items,
         }
 
+    def _assign_gpu_roles(self, gpus, eng_model: str):
+        layout = self._read_active_route_layout(eng_model)
+        kfd_mapped = layout is not None and len(gpus) >= 2 and all(g.get("hip_index") is not None for g in gpus)
+        for g in gpus:
+            eff_idx = g.get("hip_index") if kfd_mapped else None
+            if layout is not None and eff_idx == layout["gpu_a"]:
+                g["role"] = layout["stage0"]
+            elif layout is not None and eff_idx == layout["gpu_b"]:
+                g["role"] = layout["stage1"]
+            else:
+                g["role"] = f"MI50 ({g.get('card', '?')})"
+        return layout
+
     def poll_once(self, sample_interval):
         now = time.time()
         host = self._collect_host()
@@ -1584,13 +1716,7 @@ class TelemetryCollector:
         ENERGY_METER.update(power)
         strata = self._collect_strata()
         eng_model = ((strata.get("engine") or {}).get("model") or "").lower()
-        if "qwen4-35b" in eng_model or "q4lite" in eng_model:
-            dyn_roles = {"card0": "Stage 0 · Layers 0–20 (5,376 Exp)", "card1": "Stage 1 · Layers 21–39 + 1207 MTP"}
-        else:
-            dyn_roles = {"card0": "Stage 0 · Layers 0–22", "card1": "Stage 1 · Layers 23–47 + Main"}
-        for g in gpus:
-            if g.get("card") in dyn_roles:
-                g["role"] = dyn_roles[g["card"]]
+        self._assign_gpu_roles(gpus, eng_model)
         tap = self._collect_tap()
         live_queue = self._build_live_queue(strata, tap, now)
         # Smooth intra-chunk prefill progress between 5120-token PP updates at 0.5s polling

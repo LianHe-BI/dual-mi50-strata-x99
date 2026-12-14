@@ -1,0 +1,13 @@
+=== PREFILL-64K BENCH [v220] model=qwen4-35b-a3b temps=['41.0', '54.0'] unique=False ===
+
+[Cold Prefill ~64K tok + Needle Recall, runs=2]
+  64k r1 (W5-HELIOS-ALPHA) | ptok=64014 | reused=0 | TTFT=22.617s | ttft_pf=2830.4 tok/s | eng_ms=22501.0 | eng_pf=2844.9 | needle_ok=True | sha=25ea909d568fd95bb12117a081b6d33b3afbaa501a9ccef48918c06c76735774
+    reply: 'HELIOS-9472-KRONOS-381 (#0714)'
+    [engine log extract]:
+      strata serve: prompt 64014 tokens = 0 reused + 64014 read in 22501 ms (2844.9 tok/s), 22 generated in 101 ms (218.0 tok/s), drafts accepted 13 of 15, 0 checkpoints
+  64k r2 (W5-SELENE-BETA) | ptok=64013 | reused=0 | TTFT=22.591s | ttft_pf=2833.6 tok/s | eng_ms=22494.0 | eng_pf=2845.8 | needle_ok=True | sha=c67c35b685ffbd811591d9c0a35e224050ca1828692c5e30e46b670977b4fece
+    reply: '**SELENE-5184-ORION-629 (#0829)**'
+    [engine log extract]:
+      strata serve: prompt 64013 tokens = 0 reused + 64013 read in 22494 ms (2845.8 tok/s), 23 generated in 100 ms (229.4 tok/s), drafts accepted 14 of 14, 0 checkpoints
+
+JSON_PREFILL64K: {"label": "v220", "temps_start": ["41.0", "54.0"], "pp5300": {}, "pp64k": [{"doc": "W5-HELIOS-ALPHA", "ptok": 64014, "reused": 0, "ttft_s": 22.617, "ttft_tps": 2830.4, "eng_ms": 22501.0, "eng_tps": 2844.9, "dec_tps": 278.5, "needle_ok": true, "sha": "25ea909d568fd95bb12117a081b6d33b3afbaa501a9ccef48918c06c76735774", "reply": "HELIOS-9472-KRONOS-381 (#0714)"}, {"doc": "W5-SELENE-BETA", "ptok": 64013, "reused": 0, "ttft_s": 22.591, "ttft_tps": 2833.6, "eng_ms": 22494.0, "eng_tps": 2845.8, "dec_tps": 286.1, "needle_ok": true, "sha": "c67c35b685ffbd811591d9c0a35e224050ca1828692c5e30e46b670977b4fece", "reply": "**SELENE-5184-ORION-629 (#0829)**"}], "temps_end": ["47.0", "62.0"]}

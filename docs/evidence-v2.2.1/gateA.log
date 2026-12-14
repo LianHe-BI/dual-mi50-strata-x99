@@ -1,0 +1,45 @@
+=== [1] Health & New API check ===
+strata :8080/health OK: {'status': 'ok', 'max_context': 262144, 'model': 'qwen3.8-flash-next', 'images': True, 'api_key': False, 'image_generation': False, 'loaded': True, 'service': 'strata'}
+new-api http://127.0.0.1:3000/api/status OK
+
+=== [2] Short chat smoke ===
+short chat: 0.66s text='OK' usage={'prompt_tokens': 20, 'completion_tokens': 2, 'total_tokens': 22, 'prompt_tokens_details': {'cached_tokens': 0}}
+
+=== [3] 2K prefill smoke & exact tokenizer calibration ===
+2K prefill: 6.10s prompt_tokens=3649 calibrated=45.17 tok/line text='PREFILL_OK'
+
+=== [4] Vision 64x64 red PNG smoke ===
+vision red PNG: 1.34s text='Red'
+
+=== [5] Hardware & Memory guardrails ===
+RAM (MiB): {'MemAvailable': 8596, 'Mlocked': 48448, 'SwapTotal': 4095, 'SwapFree': 4095}
+card0: uid=<redacted> cap=180W (expect=100..250W) junc=35C pwm1=255
+card1: uid=<redacted> cap=180W (expect=100..250W) junc=40C pwm1=255
+active log strata-coder-x99-p12-d-par2.log (latest boot): below_512_warnings=0
+
+=== [6] BYIELD short-request preemption gate (68K cold prefill + concurrent short query) ===
+BYIELD short: 6.85s text='SHORT_OK' usage={'prompt_tokens': 35, 'completion_tokens': 3, 'total_tokens': 38, 'prompt_tokens_details': {'cached_tokens': 0}}
+BYIELD long : 55.50s text='LONG_DONE' usage={'prompt_tokens': 66795, 'completion_tokens': 3, 'total_tokens': 66798, 'prompt_tokens_details': {'cached_tokens': 0}}
+BYIELD log hits (1): ['strata batch: the prompt read gives way at 8192 of 66795 tokens; slot 0 holds it (copied in 123.1 ms)']
+
+=== [7] #6936 Oversize direct-to-NVMe spill gate (~258K > 4 GiB RAM cap -> forced 2-slot evict -> SSD restore) ===
+Sending Session A (~258K)...
+Session A turn 1: 182.56s prompt=258008 text='ACK_A'
+Forcing Session A out of active slot via 2 concurrent short sessions (fills both parallel=2 slots)...
+Evictors finished: B=5.74s C=5.61s
+Target 258010 tokens, snapshot 4213 MiB > 4096 MiB
+fincore (newly written spill files):
+0 4418249792 ~/strata-data/conversation-spill/<namespace>/conv-1.session
+Sending Session A turn 2 (recall codeword from NVMe SSD)...
+Session A turn 2: 5.85s prompt=258043 text='SAPPHIRE-6936-ALPHA'
+  LOG: strata serve: conversation cache: direct-spilled 258010 tokens (oversize RAM budget; snapshot 4213 MiB, held 0 MiB, budget 4096 MiB, async) in 2400.7 ms; parked=1 bytes=1376272824 on_ssd=0 ssd_mib=0 reused_kv_bytes=0
+  LOG: strata serve: conversation cache: skip parking (37 tokens, below the 4096 minimum; parked=1)
+  LOG: strata serve: conversation cache: skip parking (44 tokens, below the 4096 minimum; parked=1)
+  LOG: strata serve: conversation cache: slot 0 not parked before its overwrite (a parked copy of its conversation holds checkpoints the slot does not; it stays)
+  LOG: strata serve: conversation cache: spilled 258010 tokens (2 stages) to the SSD tier (evicted from RAM, written in the background) in 10279.5 ms; on SSD 1, 4213 MiB
+  LOG: strata serve: conversation cache: skip parking (46 tokens, below the 4096 minimum; parked=1)
+  LOG: strata serve: conversation cache: read 258010 tokens (2 stages) back from the SSD tier in 4599.4 ms (this prompt starts with 258010 of them); on SSD 0, 0 MiB
+  LOG: strata serve: conversation cache: skip parking (72 tokens, below the 4096 minimum; parked=1)
+  LOG: strata serve: conversation cache: restored 258010 tokens (live) in 553.8 ms; parked=1 bytes=1376272824
+
+=== ALL REQUESTED VERIFY GATES PASSED ===

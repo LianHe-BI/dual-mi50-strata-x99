@@ -1,0 +1,9 @@
+INVALID RUN - diagnostic hard link triggered file safety check.
+target=350064, prefill+answer=131.20s, available=21150 MiB
+pressure 1: 215068 tokens, 76.9s, available=15427 MiB
+pressure 2: 215068 tokens, 76.9s, available=12452 MiB
+pressure 3: 215068 tokens, 77.0s, available=9494 MiB
+pressure 4: 215068 tokens, 76.8s, available=6496 MiB
+read target=350065, available=6654 MiB
+strata serve: conversation cache: could not read 350065 tokens back from the SSD tier (session file: /data/conversation-spill-q4lite/<namespace>/conv-1.session: the file has more than one name (hard link)); the prompt is read again
+strata serve: prompt 350091 tokens = 0 reused + 350091 read in 131021 ms (2672.0 tok/s), 10 generated in 112 ms (89.5 tok/s), drafts accepted 3 of 7, 4 checkpoints

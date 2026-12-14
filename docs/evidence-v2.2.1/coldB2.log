@@ -1,0 +1,10 @@
+strata serve: prompt 350062 tokens = 0 reused + 350062 read in 130722 ms (2677.9 tok/s), 2 generated in 35 ms (56.6 tok/s), drafts accepted 0 of 2, 4 checkpoints
+strata serve: conversation cache: parked 350063 tokens in 1867.9 ms; parked=1 bytes=4857651112 evictions=0 snapshot_bytes=4857651112 reused_kv_bytes=0 expired=0 short_dropped=0 long_spilled=0
+strata serve: conversation cache: parked 215067 tokens in 1675.2 ms; parked=2 bytes=7970134368 evictions=0 snapshot_bytes=3112483256 reused_kv_bytes=0 expired=0 short_dropped=0 long_spilled=0
+strata serve: conversation cache: parked 215067 tokens in 1677.8 ms; parked=3 bytes=11082617624 evictions=0 snapshot_bytes=3112483256 reused_kv_bytes=0 expired=0 short_dropped=0 long_spilled=0
+strata serve: conversation cache: parked 215067 tokens in 1680.3 ms; parked=4 bytes=14195100880 evictions=0 snapshot_bytes=3112483256 reused_kv_bytes=0 expired=0 short_dropped=0 long_spilled=0
+strata serve: conversation cache: parked 215067 tokens in 1689.3 ms; parked=4 bytes=12449933024 evictions=1 snapshot_bytes=3112483256 reused_kv_bytes=0 expired=0 short_dropped=0 long_spilled=1
+strata serve: conversation cache: spilled 350063 tokens (2 stages) to the SSD tier (evicted from RAM, written in the background) in 9777.9 ms; on SSD 1, 4632 MiB
+strata serve: conversation cache: read 350063 tokens (2 stages) back from the SSD tier in 4514.4 ms (this prompt starts with 350063 of them); on SSD 0, 0 MiB
+strata serve: conversation cache: restored 350063 tokens (live) in 576.1 ms; parked=4 bytes=12449933024
+strata serve: prompt 350089 tokens = 350063 reused + 26 read in 5212 ms (5.0 tok/s), 10 generated in 97 ms (103.3 tok/s), drafts accepted 3 of 5, 4 checkpoints

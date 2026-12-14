@@ -1,0 +1,329 @@
+diff --git a/engine/include/strata/core/conversation_cache.hpp b/engine/include/strata/core/conversation_cache.hpp
+--- a/engine/include/strata/core/conversation_cache.hpp
++++ b/engine/include/strata/core/conversation_cache.hpp
+@@ -442,6 +442,13 @@
+     // moment ago keeps its place.
+     void guard(uint64_t serial) { guarded_ = serial; guard_blocked_ = false; }
+     void unguard() { guarded_ = 0; }
++
++    // One bounded pass. Never evict a long session or the pending RAM fallback.
++    size_t reclaim_short(size_t need, uint64_t keep) {
++        const size_t before = bytes_;
++        while (before - bytes_ < need && drop_oldest_short(keep)) {}
++        return before - bytes_;
++    }
+     bool guard_blocked() const { return guard_blocked_; }
+     size_t borrowed() const { return borrowed_; }
+     void touch(uint64_t serial) const {
+@@ -682,10 +689,10 @@
+         if (long_tokens_ <= 0 || short_ttl_s_ <= 0 || !is_short(i)) return false;
+         return t >= last_used_[i] && (t - last_used_[i]) >= std::chrono::seconds(short_ttl_s_);
+     }
+-    size_t oldest_short_index() const {
++    size_t oldest_short_index(uint64_t keep = 0) const {
+         size_t victim = SIZE_MAX;
+         for (size_t i = 0; i < entries_.size(); ++i) {
+-            if (stays(i) || !is_short(i)) continue;
++            if (stays(i) || serials_[i] == keep || !is_short(i)) continue;
+             if (victim == SIZE_MAX || last_used_[i] < last_used_[victim]) victim = i;
+         }
+         return victim;
+@@ -713,8 +720,8 @@
+         if (victim_is_short) *victim_is_short = false;
+         return oldest_long_index();
+     }
+-    bool drop_oldest_short() {
+-        const size_t i = oldest_short_index();
++    bool drop_oldest_short(uint64_t keep = 0) {
++        const size_t i = oldest_short_index(keep);
+         if (i == SIZE_MAX) return false;
+         bytes_ -= entries_[i].bytes();
+         erase(i);
+diff --git a/engine/include/strata/core/conversation_spill.hpp b/engine/include/strata/core/conversation_spill.hpp
+--- a/engine/include/strata/core/conversation_spill.hpp
++++ b/engine/include/strata/core/conversation_spill.hpp
+@@ -225,8 +225,8 @@
+ /// The SSD tier's entries: parked conversations written as session files into this process's namespace, oldest first.
+ /// What stays in RAM per entry is only what matching needs: the token ids and picture keys of its live state and of each
+ /// checkpoint (no running state, no K/V).  put() deletes the oldest entries when the budget needs the room, and never
+-/// leaves a partial file behind; take() reads an entry back under the caller's read limits and removes it either way (a
+-/// file that does not read back is not tried again).
++/// leaves a partial file behind; take() reads an entry back under the caller's read limits and retains it on
++/// resource failures. A pinned entry counts against the budget until the reader finishes.
+ /// Thread-safe (P2 step 2c: a background writer puts while the serve loop matches and takes): the entry list and the budget are
+ /// under one lock, a file is written and read outside it, and an entry is reached by its serial (an index can shift when the
+ /// writer drops the oldest).  An entry is listed only once its file is complete.
+@@ -234,6 +234,7 @@
+ public:
+     struct Entry {
+         uint64_t serial = 0;
++        bool reading = false;
+         std::filesystem::path file;
+         uint64_t bytes = 0;
+         bool cvec = false;
+@@ -246,6 +247,7 @@
+     bool open(const std::filesystem::path& root, uint64_t cap, std::string& error, size_t* cleaned = nullptr,
+               uint64_t min_free_bytes = 0) {
+         std::lock_guard<std::mutex> lk(mu_);
++        if (readers_) { error = "SSD reads in progress"; return false; }
+         entries_.clear();
+         budget_ = SpillBudget{cap, 0, 0};
+         min_free_bytes_ = min_free_bytes;
+@@ -290,8 +292,7 @@
+             prune_expired_locked(std::chrono::steady_clock::now());
+             if (need > budget_.cap) { error = "larger than the whole SSD tier"; return false; }
+             while (!budget_.reserve(need)) {
+-                if (entries_.empty()) { error = "no room in the SSD tier"; return false; }
+-                drop_locked(0);
++                if (!evict_locked()) { error = "no room in the SSD tier"; return false; }
+             }
+             serial = next_serial_++;
+             min_free = min_free_bytes_;
+@@ -318,7 +319,7 @@
+         budget_.finish(need, ok ? written : 0);
+         if (!ok) return false;
+         entries_.push_back(std::move(e));
+-        while (budget_.over() && entries_.size() > 1) drop_locked(0);   // (a file larger than its estimate)
++        while (budget_.over() && evict_locked(serial)) {}   // (a file larger than its estimate)
+         if (budget_.over()) {
+             drop_locked(entries_.size() - 1);
+             error = "written file exceeds the SSD tier cap";
+@@ -339,7 +340,7 @@
+         for (size_t i = entries_.size(); i-- > 0;) {
+             const Entry& e = entries_[i];
+             if (ttl_s_ > 0 && now >= e.written_at && (now - e.written_at) >= ttl) continue;
+-            if (e.cvec != cvec) continue;
++            if (e.reading || e.cvec != cvec) continue;
+             auto consider = [&](const ConversationCheckpoint& c, bool live) {
+                 const int64_t n = conversation_prefix(c, prompt, images);
+                 if (n > m.tokens) m = {i, n, live, e.serial};
+@@ -350,8 +351,7 @@
+         return m;
+     }
+ 
+-    /// Reads entry `serial` back into `out` (bounded by `limits`, the identity checked) and removes the entry.  False: `out` is
+-    /// unchanged and the entry is gone (or was not there).  The file is read outside the lock: the entry leaves the list first.
++    /// Memory and I/O failures are retryable. Never hold mu_ across a file read.
+     bool take_serial(uint64_t serial, const SessionFileIdentity& id, const SessionReadLimits& limits, SavedConversation& out,
+                      std::string& error) {
+         std::filesystem::path f;
+@@ -359,16 +359,16 @@
+             std::lock_guard<std::mutex> lk(mu_);
+             const size_t i = index_locked(serial);
+             if (i == SIZE_MAX) { error = "no such SSD entry"; return false; }
++            if (entries_[i].reading) { error = "SSD entry busy"; return false; }
+             f = entries_[i].file;
+-            budget_.drop(entries_[i].bytes);
+-            entries_.erase(entries_.begin() + (std::ptrdiff_t) i);
+-        }
+-        SavedConversation image;
++            entries_[i].reading = true;
++            ++readers_;
++        }
++        ReadPin pin{*this, serial};
+         size_t read = 0;
+-        const bool ok = session_file_read(f.string(), id, image, read, error, limits);
+-        std::error_code ec;
+-        std::filesystem::remove(f, ec);
+-        if (ok) out = std::move(image);
++        SessionStatus status;
++        const bool ok = session_file_read(f.string(), id, out, read, error, limits, &status);
++        pin.consume = ok || status.error == SessionError::invalid;
+         return ok;
+     }
+     bool take(size_t i, const SessionFileIdentity& id, const SessionReadLimits& limits, SavedConversation& out, std::string& error) {
+@@ -386,19 +386,21 @@
+     bool drop_serial(uint64_t serial) {
+         std::lock_guard<std::mutex> lk(mu_);
+         const size_t i = index_locked(serial);
+-        if (i == SIZE_MAX) return false;
++        if (i == SIZE_MAX || entries_[i].reading) return false;
+         drop_locked(i);
+         return true;
+     }
+     /// Drops every entry and keeps the tier open (#879: after non-finite logits no parked conversation is kept).  Returns how many.
+     size_t clear() {
+-        std::lock_guard<std::mutex> lk(mu_);
++        std::unique_lock<std::mutex> lk(mu_);
++        idle_.wait(lk, [&] { return !readers_; });
+         const size_t n = entries_.size();
+         while (!entries_.empty()) drop_locked(entries_.size() - 1);
+         return n;
+     }
+     void close() {
+-        std::lock_guard<std::mutex> lk(mu_);
++        std::unique_lock<std::mutex> lk(mu_);
++        idle_.wait(lk, [&] { return !readers_; });
+         while (!entries_.empty()) drop_locked(entries_.size() - 1);
+         ns_.close();
+     }
+@@ -410,7 +412,30 @@
+             if (entries_[i].serial == serial) return i;
+         return SIZE_MAX;
+     }
++    size_t readers_ = 0;
++    std::condition_variable idle_;
++    struct ReadPin {
++        ConversationSpill& owner;
++        uint64_t serial;
++        bool consume = false;
++        ~ReadPin() {
++            std::lock_guard<std::mutex> lk(owner.mu_);
++            const size_t i = owner.index_locked(serial); // other entries may have moved
++            owner.entries_[i].reading = false;
++            if (consume) owner.drop_locked(i);
++            if (!--owner.readers_) owner.idle_.notify_all();
++        }
++    };
++    bool evict_locked(uint64_t except = 0) {
++        for (size_t i = 0; i < entries_.size(); ++i) {
++            if (entries_[i].reading || entries_[i].serial == except) continue;
++            drop_locked(i);
++            return true;
++        }
++        return false;
++    }
+     void drop_locked(size_t i) {
++        if (entries_.at(i).reading) return;
+         std::error_code ec;
+         std::filesystem::remove(entries_.at(i).file, ec);
+         budget_.drop(entries_[i].bytes);
+@@ -423,7 +448,7 @@
+         size_t dropped = 0;
+         uint64_t freed = 0;
+         for (size_t i = entries_.size(); i-- > 0;) {
+-            if (now >= entries_[i].written_at && (now - entries_[i].written_at) >= ttl) {
++            if (!entries_[i].reading && now >= entries_[i].written_at && (now - entries_[i].written_at) >= ttl) {
+                 freed += entries_[i].bytes;
+                 drop_locked(i);
+                 ++dropped;
+diff --git a/engine/src/core/conversation_cache_test.cpp b/engine/src/core/conversation_cache_test.cpp
+--- a/engine/src/core/conversation_cache_test.cpp
++++ b/engine/src/core/conversation_cache_test.cpp
+@@ -1042,6 +1042,12 @@
+             // Long entry still fits beside pinned short
+             check(cache.put(make_session(kLongTokens, 52)) && cache.size() == 2,
+                   "heavy >=80k entry still parks beside pinned short");
++            check(cache.reclaim_short(SIZE_MAX, 0) == 0, "reclaim protects pinned and long entries");
++            ConversationCache rcache(size_t(64) << 20, 5, 0, kLongTokens, kShortTtl, 4);
++            check(rcache.put(make_session(1000, 61)) && rcache.put(make_session(1000, 62)), "two short entries");
++            const auto keep = rcache.best(prompt_for(1000, 62), {}, true);
++            check(keep.tokens > 0 && rcache.reclaim_short(SIZE_MAX, keep.serial) > 0 &&
++                  rcache.size() == 1 && rcache.index_of(keep.serial) == 0, "fallback survives shifted index");
+             // Guarded short donor
+             ConversationCache gcache(size_t(64) << 20, 4, 0, kLongTokens, kShortTtl, 1);
+             gcache.set_clock([&] { return clk; });
+diff --git a/engine/src/core/conversation_spill_test.cpp b/engine/src/core/conversation_spill_test.cpp
+--- a/engine/src/core/conversation_spill_test.cpp
++++ b/engine/src/core/conversation_spill_test.cpp
+@@ -236,6 +236,45 @@
+         const SessionFileIdentity id{31, 41};
+         ConversationSpill sp;
+         std::string err;
++        {
++            ConversationSpill tier;
++            auto a = img({1, 2, 3}, 7);
++            uint64_t key = 0;
++            check(tier.open(root, a.bytes() + (1u << 20), err) && tier.put(a, id, err, &key), "single-entry budget");
++            const auto path = tier.entry(0).file;
++            const auto used = tier.bytes();
++            SavedConversation back;
++            SessionReadLimits lim;
++            Gate gate;
++            lim.admit = [&](uint64_t, std::string&) { gate.enter(); return false; };
++            bool result = true;
++            std::thread reader([&] {
++                std::string why;
++                result = tier.take_serial(key, id, lim, back, why);
++            });
++            gate.wait_entered(1);
++            tier.set_ttl_s(1);
++            check(!tier.drop_serial(key) && tier.prune_expired(std::chrono::steady_clock::now()+60s) == 0,
++                  "pin protects against drop and TTL");
++            check(!tier.best(std::vector<int32_t>{1,2,3,4}, {}, true).tokens && !tier.take_serial(key, id, {}, back, err),
++                  "pinned snapshot cannot be selected twice");
++            check(!tier.put(a, id, err), "all pinned: writer fails without spinning");
++            gate.release();
++            reader.join();
++            tier.set_ttl_s(0);
++            check(!result && tier.bytes() == used && tier.find(key) && fs::exists(path), "denied: budget and file retained");
++            lim.admit = [](uint64_t, std::string&) -> bool { throw std::bad_alloc(); };
++            check(!tier.take_serial(key, id, lim, back, err) && tier.bytes() == used, "allocation failure retains entry");
++            lim.admit = [](uint64_t, std::string&) -> bool { throw 42; };
++            try { tier.take_serial(key, id, lim, back, err); } catch (int) {}
++            check(tier.take_serial(key, id, {}, back, err) && back.live.gdn == a.live.gdn &&
++                  !tier.bytes() && !fs::exists(path), "same serial readable after retries and exception");
++            check(tier.put(a, id, err, &key), "install snapshot for truncation");
++            const auto bad = tier.entry(0).file;
++            touch(bad);
++            check(!tier.take_serial(key, id, {}, back, err) && !tier.size() && !fs::exists(bad), "discard invalid file");
++            tier.close();
++        }
+         check(sp.open(root, uint64_t(64) << 20, err), "a tier for the writer");
+         {
+             BackgroundWriter<SavedConversation> w([&](const SavedConversation& s) -> uint64_t {
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -18866,7 +18866,7 @@
+                              n_exp, n_exp == 1 ? "" : "s", (long long) o.conversation_cache_short_ttl_s,
+                              conversations.size(), conversations.bytes(),
+                              conversations.expired(), conversations.short_dropped(), conversations.long_spilled());
+-            const auto parked = conversations.best(ids, req_imgs, want_cvec, /*touch_hit=*/false);
++            auto parked = conversations.best(ids, req_imgs, want_cvec, /*touch_hit=*/false);
+             // STRATA_SLOT_READ (opt-in: =1, with STRATA_PIPED_MTP; asked for by the server with slot_read=1, which then
+             // takes DONE and BADM without a token): the next turn of the conversation an idle slot holds is read IN
+             // that slot - its new tokens as rows of the slot's own windows in the pipelined groups, all kept - instead
+@@ -19009,7 +19009,7 @@
+             // (a layer split restores whole stage images only, so it never borrows; a batch slot that holds a longer
+             // start of this prompt wins as before)
+             // The SSD tier (P2): a spilled conversation that gives this prompt a longer start than the session, a batch slot and
+-            // every RAM entry is read back (the session RESTORE's limits and RAM check); one that does not read back is dropped
++            // every RAM entry is read back (the session RESTORE's limits and RAM check); resource failures keep the SSD entry
+             // and the RAM tier's choice stands.  Never borrowed from (it comes back whole).
+             bool from_ssd = false;
+             strata::core::ConversationCache::Match taken = parked;   // the match whose image is restored: RAM's, or the SSD tier's
+@@ -19067,10 +19067,20 @@
+                         strata::core::SessionReadLimits limits;
+                         const uint64_t floor = (uint64_t) o.conversation_cache_min_free_mib << 20;
+                         pools_budget.shrink((size_t) -1);
+-                        limits.admit = [floor, &o](uint64_t need, std::string& w) {
+-                            const auto mem = strata::core::sample_host_memory();
+-                            if (strata::core::conversation_memory_admit(mem ? std::optional<uint64_t>(mem->available) : std::nullopt,
+-                                                                        need, floor)) return true;
++                        limits.admit = [floor, &o, &conversations, &parked, &pools_budget](uint64_t need, std::string& w) {
++                            auto mem = strata::core::sample_host_memory();
++                            const auto fits = [&] {
++                                return strata::core::conversation_memory_admit(
++                                    mem ? std::optional<uint64_t>(mem->available) : std::nullopt, need, floor);
++                            };
++                            if (fits()) return true;
++                            if (mem && need <= UINT64_MAX - floor && need + floor > mem->available &&
++                                conversations.reclaim_short(need + floor - mem->available, parked.serial)) {
++                                if (parked.tokens > 0) parked.index = conversations.index_of(parked.serial);
++                                pools_budget.shrink((size_t) -1);
++                                mem = strata::core::sample_host_memory();
++                                if (fits()) return true;
++                            }
+                             w = "not enough RAM to read it (" + std::to_string(need >> 20) + " MiB plus a floor of " +
+                                 std::to_string((long long) o.conversation_cache_min_free_mib) + " MiB needed, " + ram_note(mem) + ")";
+                             return false;
+@@ -19097,14 +19107,14 @@
+                                 limits.stages.push_back(std::move(sl));
+                             }
+                         }
+-                        if (limits_ok && spill.take_serial(sp.serial, *spill_id, limits, image, why))
+-                            from_ssd = true;
++                        if (limits_ok)
++                            from_ssd = spill.take_serial(sp.serial, *spill_id, limits, image, why);
+                         else
+-                            spill.drop_serial(sp.serial);   // (limits that cannot be formed: the entry cannot be read here either)
++                            spill.drop_serial(sp.serial);
+                     } catch (const std::bad_alloc&) {
+                         why = "not enough RAM to read it";
+-                        spill.drop_serial(sp.serial);
+                     }
++                    if (!from_ssd) taken = parked;
+                     if (from_ssd) {
+                         std::lock_guard<std::mutex> lk(spill_cost_mu);
+                         spill_cost.saw_read(sp_bytes, std::chrono::duration<double, std::milli>(Clock::now() - t0).count());

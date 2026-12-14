@@ -1,0 +1,40 @@
+=== DET-BENCH [v220] model=qwen4-35b-a3b temps=['26.0', '36.0'] ===
+ROUND 0 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 0 chat_zh 3e1d3d31d4917b53d693c2fc8b2d4febd4d2c88d00f74eb460119bfdc41e1a35 256
+ROUND 0 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 0 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 1 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 1 chat_zh 4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 256
+ROUND 1 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 1 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 2 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 2 chat_zh 4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 256
+ROUND 2 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 2 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 3 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 3 chat_zh 4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 256
+ROUND 3 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 3 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 4 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 4 chat_zh 4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 256
+ROUND 4 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 4 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+
+[Single 256t T=0 FIXED prompts, interleaved 5 rounds, reused>0 count=0]
+PER_ROUND {"chat_en": ["348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3"], "chat_zh": ["3e1d3d31d4917b53d693c2fc8b2d4febd4d2c88d00f74eb460119bfdc41e1a35", "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344", "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344", "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344", "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344"], "code_py": ["58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da"], "edit_typo": ["1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7", "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7", "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7", "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7", "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7"]}
+  chat_en    | sha=348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 | ctok=256 | runs=188.8 / 188.7 / 188.6 / 191.0 / 193.0 | med= 188.8 tok/s
+  chat_zh    | sha=4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 | ctok=256 | runs=155.8 / 149.7 / 149.4 / 150.1 / 152.1 | med= 150.1 tok/s
+  code_py    | sha=58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da | ctok=256 | runs=239.7 / 241.0 / 239.3 / 244.1 / 245.6 | med= 241.0 tok/s
+  edit_typo  | sha=1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 | ctok=188 | runs=296.1 / 297.5 / 299.8 / 302.7 / 304.1 | med= 299.8 tok/s
+
+[Par4 Concurrent 4x256t: steady4 = [max(t_first)..min(t_last)] ALL 4 active]
+  warm_tech    | steady4=407.9 (992t/2.43s) | e2e=310.3 (1024t/3.30s) | eng=339.0r/s (594/809=73%)
+  tech_T0_r1   | steady4=423.8 (965t/2.28s) | e2e=316.6 (1024t/3.23s) | eng=345.2r/s (600/794=76%)
+  prose_T0     | steady4=341.5 (940t/2.75s) | e2e=269.6 (1024t/3.80s) | eng=288.6r/s (505/943=54%)
+  tech_T0_r2   | steady4=438.9 (955t/2.18s) | e2e=329.7 (1024t/3.11s) | eng=360.1r/s (614/778=79%)
+  tech_T1.0    | steady4=402.2 (965t/2.40s) | e2e=297.4 (1024t/3.44s) | eng=323.9r/s (591/813=73%)
+
+[Cold Prefill ~5.3K tok, reused=0]
+  r1 (ALPHA) | ptok=5267 | TTFT=2.696s | pf=1953.3 tok/s | dec32=166.5
+  r2 (BETA-) | ptok=5268 | TTFT=2.690s | pf=1958.7 tok/s | dec32=176.8
+JSON_SUMMARY: {"label": "v220", "parity": {"chat_en": "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "chat_zh": "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344", "code_py": "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "edit_typo": "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7"}, "single": {"chat_en": 188.8, "chat_zh": 150.1, "code_py": 241.0, "edit_typo": 299.8}, "par4": {"tech_steady4": 431.4, "tech_e2e": 323.1, "prose_steady4": 341.5, "sampled_T1_steady4": 402.2, "sampled_T1_e2e": 297.4}, "prefill": {"pp5300": 1956.0}}

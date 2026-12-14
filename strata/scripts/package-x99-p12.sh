@@ -4,6 +4,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 VERSION="${VERSION:-x99-p18-v1.0}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-out}"
@@ -48,8 +49,18 @@ for item in sorted(src.iterdir()):
 PY
 
 echo "=== [3/6] Staging profiles & ops scripts ==="
-cp -p "$REPO_DIR/x99-pack/profiles/"*.env "$TMP_REL/profiles/"
-cp -p "$REPO_DIR/x99-pack/scripts/"*.sh "$TMP_REL/scripts/"
+if [ ! -f "$BUNDLE_STRATA/profiles/tier-d-par2.env" ] || [ ! -f "$BUNDLE_STRATA/scripts/strata-env.sh" ]; then
+  echo "ERROR: missing required QFN profiles/scripts under $BUNDLE_STRATA (incomplete repro bundle)" >&2
+  exit 1
+fi
+STAGE_SRC="$BUNDLE_STRATA"
+for p in "$STAGE_SRC/profiles"/tier-*.env; do
+  [ -f "$p" ] || continue
+  cp -p "$p" "$TMP_REL/profiles/"
+done
+for s in build-x99-p12.sh package-x99-p12.sh strata-env.sh verify-x99-p12.sh; do
+  cp -p "$STAGE_SRC/scripts/$s" "$TMP_REL/scripts/"
+done
 chmod 755 "$TMP_REL/scripts/"*.sh
 
 echo "=== [4/6] Freezing pylibs-lock.txt & generating manifest.json ==="
@@ -62,7 +73,10 @@ rel_p = pathlib.Path(rel_dir)
 data_p = pathlib.Path(data_dir)
 
 def sh(cmd, cwd=None):
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except FileNotFoundError:
+        return ""
     return p.stdout.strip() if p.returncode == 0 else ""
 
 def sha256_file(fp: pathlib.Path) -> str:
@@ -105,6 +119,8 @@ if tuning_dir.is_dir():
 
 gpu_caps = {}
 for card_p in sorted(pathlib.Path("/sys/class/drm").glob("card[0-9]*")):
+    if not card_p.name[4:].isdigit():
+        continue
     dev = card_p / "device"
     hws = sorted((dev / "hwmon").glob("hwmon*")) if (dev / "hwmon").is_dir() else []
     if hws and (hws[0] / "power1_cap").is_file() and (hws[0] / "pwm1").is_file():

@@ -6,7 +6,7 @@
 #   strata-env.sh stop
 #   strata-env.sh restart
 #   strata-env.sh status
-#   strata-env.sh rollback
+#   strata-env.sh rollback [release-name|toggle-script]
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
@@ -14,10 +14,10 @@ CUR_HOST="$DATA_DIR/current"
 PROFILE_STATE="$DATA_DIR/current-profile"
 C="${STRATA_CONTAINER:-strata-run}"
 URL="http://127.0.0.1:8080/health"
-ROLLBACK_TOGGLE="$DATA_DIR/strata-toggle.sh.bak.20261128-pre-piece"
+ROLLBACK_TOGGLE="${ROLLBACK_TOGGLE:-}"
 
-alive() { curl -s -m 3 "$URL" 2>/dev/null | grep -Eq '"status":[[:space:]]*"ok"'; }
-tcp_dead() { ! curl -s -m 2 "$URL" >/dev/null 2>&1; }
+alive() { curl --noproxy '*' -s -m 3 "$URL" 2>/dev/null | grep -Eq '"status":[[:space:]]*"ok"'; }
+tcp_dead() { ! curl --noproxy '*' -s -m 2 "$URL" >/dev/null 2>&1; }
 
 stop_engine() {
   if ! tcp_dead; then
@@ -52,7 +52,7 @@ start_engine() {
     exit 1
   fi
   if alive; then
-    echo "engine already up: $(curl -s -m 3 "$URL")"
+    echo "engine already up: $(curl --noproxy '*' -s -m 3 "$URL")"
     return 0
   fi
 
@@ -243,7 +243,7 @@ JSON
     for _ in $(seq 1 180); do
       sleep 2
       if alive; then
-        echo "engine up: $(curl -s -m 3 "$URL")"
+        echo "engine up: $(curl --noproxy '*' -s -m 3 "$URL")"
         return 0
       fi
       if docker exec "$C" grep -q "already in use" /data/serve.log 2>/dev/null; then
@@ -262,31 +262,127 @@ JSON
 show_status() {
   echo "current release : $(readlink -f "$CUR_HOST" 2>/dev/null || echo 'UNSET')"
   echo "active profile  : $(cat "$PROFILE_STATE" 2>/dev/null || echo 'UNSET')"
-  echo "health (:8080)  : $(curl -s -m 3 "$URL" 2>/dev/null || echo 'DOWN')"
+  echo "health (:8080)  : $(curl --noproxy '*' -s -m 3 "$URL" 2>/dev/null || echo 'DOWN')"
   grep -E '^(MemAvailable|Mlocked|SwapFree):' /proc/meminfo || true
   for cdir in /sys/class/drm/card[0-9]*; do
+    case "$(basename "$cdir")" in *-*) continue ;; esac
+    [ -d "$cdir/device" ] || continue
+    if [ -f "$cdir/device/vendor" ]; then
+      vend="$(tr 'A-F' 'a-f' < "$cdir/device/vendor" | tr -d '[:space:]')"
+      [ "$vend" = "0x1002" ] || continue
+    fi
+    if [ -f "$cdir/device/device" ]; then
+      devid="$(tr 'A-F' 'a-f' < "$cdir/device/device" | tr -d '[:space:]')"
+      case "$devid" in
+        0x66a0|0x66a1|0x66a2|0x66a3|0x66a7|0x66af) ;;
+        *) continue ;;
+      esac
+    fi
     card="$(basename "$cdir")"
     hw=$(ls -d "$cdir/device/hwmon/hwmon"* 2>/dev/null | head -n 1 || true)
     if [ -n "$hw" ] && [ -r "$cdir/device/mem_info_vram_used" ] && [ -r "$hw/power1_cap" ] && [ -r "$hw/pwm1" ]; then
       used=$(($(cat "$cdir/device/mem_info_vram_used") / 1048576))
       tot=$(($(cat "$cdir/device/mem_info_vram_total") / 1048576))
       cap=$(($(cat "$hw/power1_cap") / 1000000))
-      t2=$(($(cat "$hw/temp2_input") / 1000))
+      if [ -r "$hw/temp2_input" ]; then
+        t_str="junc=$(($(cat "$hw/temp2_input") / 1000))C"
+      elif [ -r "$hw/temp1_input" ]; then
+        t_str="edge=$(($(cat "$hw/temp1_input") / 1000))C"
+      else
+        t_str="temp=n/a"
+      fi
       pwm=$(cat "$hw/pwm1")
-      echo "$card: vram=${used}/${tot}MiB junc=${t2}C cap=${cap}W pwm1=${pwm}"
+      echo "$card: vram=${used}/${tot}MiB ${t_str} cap=${cap}W pwm1=${pwm}"
     fi
   done
 }
 
 do_rollback() {
-  if [ ! -x "$ROLLBACK_TOGGLE" ]; then
-    echo "ERROR: rollback script not found: $ROLLBACK_TOGGLE" >&2
+  local target="${1:-}"
+  if [ -n "$target" ] && [ -x "$target" ]; then
+    ROLLBACK_TOGGLE="$target"
+  fi
+  if [ -n "$ROLLBACK_TOGGLE" ]; then
+    if [ ! -x "$ROLLBACK_TOGGLE" ]; then
+      echo "ERROR: ROLLBACK_TOGGLE is not executable: $ROLLBACK_TOGGLE" >&2
+      exit 1
+    fi
+    stop_engine
+    cp -p "$ROLLBACK_TOGGLE" "$DATA_DIR/strata-toggle.sh"
+    echo "Restored $DATA_DIR/strata-toggle.sh from $ROLLBACK_TOGGLE; starting legacy baseline..."
+    bash "$DATA_DIR/strata-toggle.sh"
+    return 0
+  fi
+
+  local cur_real=""
+  if [ -e "$CUR_HOST" ]; then
+    cur_real="$(readlink -f "$CUR_HOST" 2>/dev/null || true)"
+  fi
+  local prev_rel=""
+  if [ -n "$target" ]; then
+    if [ -d "$DATA_DIR/releases/$target" ] && [ -x "$DATA_DIR/releases/$target/bin/strata-x99-p12-full" ]; then
+      prev_rel="$target"
+    else
+      echo "ERROR: rollback release not found or missing bin/strata-x99-p12-full: $DATA_DIR/releases/$target" >&2
+      exit 1
+    fi
+  elif [ -d "$DATA_DIR/releases" ]; then
+    prev_rel="$(python3 - "$DATA_DIR/releases" "$cur_real" <<'PY'
+import os, pathlib, sys
+rel_root = pathlib.Path(sys.argv[1])
+cur_real = sys.argv[2]
+cands = []
+for d in rel_root.iterdir():
+    if not d.is_dir() or d.name.startswith("."):
+        continue
+    b = d / "bin" / "strata-x99-p12-full"
+    s = d / "scripts" / "strata-env.sh"
+    if not (b.is_file() and os.access(b, os.X_OK) and s.is_file() and os.access(s, os.X_OK)):
+        continue
+    real_p = str(d.resolve())
+    if cur_real and real_p == cur_real:
+        continue
+    cands.append((d.stat().st_mtime, d.name))
+cands.sort(reverse=True)
+if cands:
+    print(cands[0][1])
+PY
+)"
+  fi
+
+  if [ -z "$prev_rel" ]; then
+    echo "ERROR: no previous QFN release found under $DATA_DIR/releases and ROLLBACK_TOGGLE is unset." >&2
+    echo "       Pass a release name ('$0 rollback <release>') or set ROLLBACK_TOGGLE=/path/to/backup-toggle.sh." >&2
     exit 1
   fi
+
+  local target_dir="$DATA_DIR/releases/$prev_rel"
+  local target_prof=""
+  if [ -f "$PROFILE_STATE" ]; then
+    target_prof="$(tr -d '[:space:]' < "$PROFILE_STATE")"
+  fi
+  [ -n "$target_prof" ] || target_prof="tier-d-par2"
+  if [ ! -f "$target_dir/profiles/${target_prof}.env" ]; then
+    if [ -f "$target_dir/profiles/tier-d-par2.env" ]; then
+      target_prof="tier-d-par2"
+    elif [ -f "$target_dir/profiles/tier-c-solo.env" ]; then
+      target_prof="tier-c-solo"
+    else
+      echo "ERROR: rollback target $target_dir has no matching profile (${target_prof}.env / tier-d-par2.env / tier-c-solo.env)." >&2
+      exit 1
+    fi
+  fi
+
+  if [ ! -x "$target_dir/scripts/strata-env.sh" ]; then
+    echo "ERROR: rollback target $target_dir is missing executable scripts/strata-env.sh; aborting before stopping current engine." >&2
+    exit 1
+  fi
+
   stop_engine
-  cp -p "$ROLLBACK_TOGGLE" "$DATA_DIR/strata-toggle.sh"
-  echo "Restored $DATA_DIR/strata-toggle.sh from $ROLLBACK_TOGGLE; starting legacy baseline..."
-  bash "$DATA_DIR/strata-toggle.sh"
+  ln -sfn "releases/$prev_rel" "$DATA_DIR/.current.new"
+  mv -Tf "$DATA_DIR/.current.new" "$DATA_DIR/current"
+  echo "Rolled back $CUR_HOST -> releases/$prev_rel (profile=$target_prof); starting engine..."
+  DATA_DIR="$DATA_DIR" STRATA_CONTAINER="$C" exec "$DATA_DIR/current/scripts/strata-env.sh" start "$target_prof"
 }
 
 cmd="${1:-status}"
@@ -310,10 +406,10 @@ case "$cmd" in
     show_status
     ;;
   rollback)
-    do_rollback
+    do_rollback "${2:-}"
     ;;
   *)
-    echo "Usage: $0 {switch <profile>|start [profile]|stop|restart|status|rollback}" >&2
+    echo "Usage: $0 {switch <profile>|start [profile]|stop|restart|status|rollback [release|script]}" >&2
     exit 2
     ;;
 esac

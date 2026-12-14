@@ -1,0 +1,5 @@
+serial=1 size=4857693072
+admission denied; need=4650 MiB; index, file, budget intact
+process-only allocation refusal: session file: out of memory while reading replay1/<namespace>/conv-1.session
+I/O retryable: session file: replay1/<namespace>/conv-1.session: No such file or directory
+RETRY_OK serial=1 tokens=350065 stages=2

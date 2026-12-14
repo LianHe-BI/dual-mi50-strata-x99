@@ -1,0 +1,4 @@
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=~/strata-data/releases/x99-p18-q4lite-v2.2 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=STRATA_V22_GDN=1)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}

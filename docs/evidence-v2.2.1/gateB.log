@@ -1,0 +1,9 @@
+[1/7] :8080/health OK: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+[2/7] Direct :8080 chat OK (0.54s): 'OK'
+[3/7] Direct :8080 vision 64x64 OK (0.90s, vram_delta={'card0': 9, 'card1': 9}): 'red'
+[4/7] Direct :8080 vision 800x480 OK (3.31s, vram_delta={'card0': 15, 'card1': 27}, step_delta={'card0': 6, 'card1': 18}): '这是一张从深蓝色渐变到浅蓝色（接近白色）的纯色背景图，没有具体的主体内容或场景。'
+[5/7] Gateway :3000 OK: {'api_status_ok': True, 'url': 'http://127.0.0.1:3000'}
+[6/7] Monitor :8090 (http://<monitor>:8090/api/snapshot) OK: model=qwen4-35b-a3b max_context=524288
+[7/7] Guardrails OK: MemAvail=21463MiB vision_vram_delta={'card0': 15, 'card1': 27} Log={'resident_10240': True, 'no_loan': True, 'trained_ctx_262144_warnings': 0, 'kv_overflow': 0, 'nonfinite': 0} QFN_rollback=INTACT (x99-p18-v1.0)
+
+ALL_CHECKS_PASSED

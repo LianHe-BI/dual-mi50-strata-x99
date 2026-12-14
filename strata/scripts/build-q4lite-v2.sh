@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible build of x99-p18-q4lite-v2.2 (Strata v0.2.18 + Qwen4-35B-A3B q4_lite Wave 1-5 gfx906 kernels + vision binary).
+# Reproducible build of x99-p18-q4lite-v2.2.1 (Strata v0.2.18 + Qwen4-35B-A3B q4_lite Wave 1-5 gfx906 kernels + vision binary).
 # Uses mixa3607/rocm-gfx906:7.14-complete + $HOME/strata-build-tools (zero pollution of strata-run).
 set -euo pipefail
 
@@ -17,7 +17,7 @@ BUILD_TESTS="${BUILD_TESTS:-1}"
 
 mkdir -p "$OUT_DIR/bin"
 
-echo "=== [x99-p18-q4lite-v2.2 build] ==="
+echo "=== [x99-p18-q4lite-v2.2.1 build] ==="
 echo "REPO_DIR=$REPO_DIR OUT_DIR=$OUT_DIR HIP_ARCH=$HIP_ARCH JOBS=$JOBS"
 
 docker run --rm --name "strata-build-q4lite-v2-$$" \
@@ -47,15 +47,16 @@ docker run --rm --name "strata-build-q4lite-v2-$$" \
     echo "--- [1/3] Configure & build Strata Engine ($HIP_ARCH Release, -j $JOBS) ---"
     cmake -S /work/engine -B "/work/$ENGINE_BUILD_SUBDIR" -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
-      -DSTRATA_HIP_GFX906=ON \
+      -DSTRATA_HIP_GFX906=ON -DSTRATA_GEOMETRY=q4_lite \
       -DCMAKE_HIP_ARCHITECTURES="$HIP_ARCH" \
       -DSTRATA_BUILD_TESTS="$( [ "$BUILD_TESTS" = "1" ] && echo ON || echo OFF )" \
-      -DSTRATA_BUILD_CONVERSATION_TESTS=OFF \
+      -DSTRATA_BUILD_CONVERSATION_TESTS="$( [ "$BUILD_TESTS" = "1" ] && echo ON || echo OFF )" \
       -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang \
       -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
       -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++
     if [ "$BUILD_TESTS" = "1" ]; then
-      cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata native_expert_bench -j "$JOBS"
+      cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata native_expert_bench conversation_{cache,buffer_pool,segment_pool,split_failure,memory,file,spill}_test -j "$JOBS"
+      ctest --test-dir "/work/$ENGINE_BUILD_SUBDIR" -R "^conversation_(cache|buffer_pool|segment_pool|split_failure|memory|file|spill)_test$" --output-on-failure --no-tests=error --timeout 240
     else
       cmake --build "/work/$ENGINE_BUILD_SUBDIR" --target strata -j "$JOBS"
     fi

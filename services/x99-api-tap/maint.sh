@@ -37,10 +37,10 @@ shift || true
 
 case "$cmd" in
   status)
-    curl -fsS "$ADMIN_URL" | python3 -m json.tool
+    curl --noproxy '*' -fsS "$ADMIN_URL" | python3 -m json.tool
     ;;
   off)
-    curl -fsS -X POST "$ADMIN_URL" \
+    curl --noproxy '*' -fsS -X POST "$ADMIN_URL" \
       -H "Content-Type: application/json" \
       -d '{"enabled":false,"mode":"off"}' | python3 -m json.tool
     ;;
@@ -101,7 +101,7 @@ elif add_allow_ips:
 print(json.dumps(obj, ensure_ascii=False))
 PY
 )"
-    curl -fsS -X POST "$ADMIN_URL" \
+    curl --noproxy '*' -fsS -X POST "$ADMIN_URL" \
       -H "Content-Type: application/json" \
       -d "$payload" | python3 -m json.tool
     ;;

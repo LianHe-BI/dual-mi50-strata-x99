@@ -15,13 +15,53 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REL_HOST="$(cd "$SCRIPT_DIR/.." && pwd)"
 DATA_DIR="${DATA_DIR:-$(cd "$REL_HOST/../.." && pwd)}"
 REL_CTR="/data/releases/$(basename "$REL_HOST")"
-QFN_SCRIPT="$DATA_DIR/releases/x99-p18-v1.0/scripts/strata-env.sh"
+if [ -z "${QFN_SCRIPT:-}" ]; then
+  if [ -x "$DATA_DIR/current/scripts/strata-env.sh" ]; then
+    QFN_SCRIPT="$DATA_DIR/current/scripts/strata-env.sh"
+  else
+    QFN_SCRIPT="$DATA_DIR/releases/x99-p18-v1.0/scripts/strata-env.sh"
+  fi
+fi
 PROFILE_STATE="$DATA_DIR/current-q4lite-profile"
 C="${STRATA_CONTAINER:-strata-run}"
 URL="http://127.0.0.1:8080/health"
 
-alive() { curl -s -m 3 "$URL" 2>/dev/null | grep -Eq '"status":[[:space:]]*"ok"'; }
-tcp_dead() { ! curl -s -m 2 "$URL" >/dev/null 2>&1; }
+alive() { curl --noproxy '*' -s -m 3 "$URL" 2>/dev/null | grep -Eq '"status":[[:space:]]*"ok"'; }
+tcp_dead() { ! curl --noproxy '*' -s -m 2 "$URL" >/dev/null 2>&1; }
+
+resolve_aux_cpus() {
+  local val="${1:-auto}"
+  if [ -n "$val" ] && [ "$val" != "auto" ]; then
+    printf '%s\n' "$val"
+    return 0
+  fi
+  local ncpu="${STRATA_HOST_NCPU:-$(nproc 2>/dev/null || echo 8)}"
+  if [ "$ncpu" -eq 32 ]; then
+    printf '%s\n' "2-15,17-31"
+  elif [ "$ncpu" -ge 4 ]; then
+    printf '2-%d\n' $((ncpu - 1))
+  elif [ "$ncpu" -ge 2 ]; then
+    printf '1-%d\n' $((ncpu - 1))
+  else
+    printf '0\n'
+  fi
+}
+
+resolve_vision_threads() {
+  local val="${1:-auto}"
+  if [ -n "$val" ] && [ "$val" != "auto" ]; then
+    printf '%s\n' "$val"
+    return 0
+  fi
+  local ncpu="${STRATA_HOST_NCPU:-$(nproc 2>/dev/null || echo 8)}"
+  if [ "$ncpu" -gt 4 ]; then
+    printf '%d\n' $((ncpu - 4))
+  elif [ "$ncpu" -gt 1 ]; then
+    printf '%d\n' $((ncpu - 1))
+  else
+    printf '1\n'
+  fi
+}
 
 stop_engine() {
   if ! tcp_dead; then
@@ -56,13 +96,15 @@ start_engine() {
     exit 1
   fi
   if alive; then
-    echo "engine already up on :8080: $(curl -s -m 3 "$URL")"
+    echo "engine already up on :8080: $(curl --noproxy '*' -s -m 3 "$URL")"
     echo "use '$0 switch $profile' or '$0 switch-to-q4lite $profile' to replace the running model"
     return 0
   fi
 
   # shellcheck disable=SC1090
   source "$prof_file"
+  AUX_CPUS="$(resolve_aux_cpus "${AUX_CPUS:-auto}")"
+  VISION_THREADS="$(resolve_vision_threads "${VISION_THREADS:-auto}")"
   printf '%s\n' "$PROFILE_NAME" > "$PROFILE_STATE"
 
   docker start "$C" >/dev/null 2>&1 || true
@@ -178,7 +220,7 @@ start_engine() {
         "exe": "'"$VISION_EXE"'",
         "mmproj": "'"$MODEL_DIR"'/mmproj-BF16.gguf",
         "model": "'"$MODEL_DIR"'/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf",
-        "threads": '"${VISION_THREADS:-28}"',
+        "threads": '"$VISION_THREADS"',
         "max_tokens": '"${VISION_MAX_TOKENS:-1024}"',
         "gpu": '"${VISION_GPU:-false}"'
     },'
@@ -256,7 +298,7 @@ ${SPILL_ARGS:+$SPILL_ARGS
         "--pool-workers",
         "${POOL_WORKERS:-1}",
         "--aux-cpus",
-        "${AUX_CPUS:-2-15,17-31}",
+        "$AUX_CPUS",
 ${PLE_ARGS:+$PLE_ARGS
 }${PW_LINES:+$PW_LINES
 }${BATCH_ARGS:+$BATCH_ARGS
@@ -298,14 +340,14 @@ JSON
 
   local LAUNCH="cd $SERVE_DIR && $BASE_ENV $KERNEL_ENV $PAR_ENV $SCHED_ENV PYTHONPATH=/data/pylibs python3 -m serve.server --engine strata --config $CFG --port 8080 > /data/serve-q4lite.log 2>&1"
 
-  echo "starting q4lite release=$REL_HOST profile=$PROFILE_NAME (parallel=$PARALLEL, ctx=$MAX_CONTEXT, split=$LAYER_SPLIT, kv_res=$KV_RESIDENT, reserve=${VRAM_RESERVE_MIB}/${VRAM_RESERVE_LATER_MIB:-96}MiB, pw=${PIPELINE_WINDOWS:-0}, spec=$SPEC@${SPEC_MIN_P}, mtp_q4=${MTP_Q4:-none}, hc_q8=${HC_Q8:-2}, q6_down=${Q6_DOWN_SUB16:-1}, vision=${VISION_ENABLE:-1}@gpu=${VISION_GPU:-false}/th=${VISION_THREADS:-28})"
+  echo "starting q4lite release=$REL_HOST profile=$PROFILE_NAME (parallel=$PARALLEL, ctx=$MAX_CONTEXT, split=$LAYER_SPLIT, kv_res=$KV_RESIDENT, reserve=${VRAM_RESERVE_MIB}/${VRAM_RESERVE_LATER_MIB:-96}MiB, pw=${PIPELINE_WINDOWS:-0}, spec=$SPEC@${SPEC_MIN_P}, mtp_q4=${MTP_Q4:-none}, hc_q8=${HC_Q8:-2}, q6_down=${Q6_DOWN_SUB16:-1}, aux_cpus=$AUX_CPUS, vision=${VISION_ENABLE:-1}@gpu=${VISION_GPU:-false}/th=$VISION_THREADS)"
   for _ in 1 2 3; do
     docker exec -d "$C" bash -c "$LAUNCH"
     local raced=""
     for _ in $(seq 1 180); do
       sleep 2
       if alive; then
-        echo "engine up: $(curl -s -m 3 "$URL")"
+        echo "engine up: $(curl --noproxy '*' -s -m 3 "$URL")"
         return 0
       fi
       if docker exec "$C" grep -q "already in use" /data/serve-q4lite.log 2>/dev/null; then
@@ -325,19 +367,38 @@ show_status() {
   echo "q4lite release  : $REL_HOST"
   echo "q4lite profile  : $(cat "$PROFILE_STATE" 2>/dev/null || echo 'UNSET')"
   echo "qfn current     : $(readlink -f "$DATA_DIR/current" 2>/dev/null || echo 'UNSET')"
-  echo "health (:8080)  : $(curl -s -m 3 "$URL" 2>/dev/null || echo 'DOWN')"
-  echo "models (:8080)  : $(curl -s -m 3 http://127.0.0.1:8080/v1/models 2>/dev/null || echo 'DOWN')"
+  echo "health (:8080)  : $(curl --noproxy '*' -s -m 3 "$URL" 2>/dev/null || echo 'DOWN')"
+  echo "models (:8080)  : $(curl --noproxy '*' -s -m 3 http://127.0.0.1:8080/v1/models 2>/dev/null || echo 'DOWN')"
   grep -E '^(MemAvailable|Mlocked|SwapFree):' /proc/meminfo || true
   for cdir in /sys/class/drm/card[0-9]*; do
+    case "$(basename "$cdir")" in *-*) continue ;; esac
+    [ -d "$cdir/device" ] || continue
+    if [ -f "$cdir/device/vendor" ]; then
+      vend="$(tr 'A-F' 'a-f' < "$cdir/device/vendor" | tr -d '[:space:]')"
+      [ "$vend" = "0x1002" ] || continue
+    fi
+    if [ -f "$cdir/device/device" ]; then
+      devid="$(tr 'A-F' 'a-f' < "$cdir/device/device" | tr -d '[:space:]')"
+      case "$devid" in
+        0x66a0|0x66a1|0x66a2|0x66a3|0x66a7|0x66af) ;;
+        *) continue ;;
+      esac
+    fi
     card="$(basename "$cdir")"
     hw=$(ls -d "$cdir/device/hwmon/hwmon"* 2>/dev/null | head -n 1 || true)
     if [ -n "$hw" ] && [ -r "$cdir/device/mem_info_vram_used" ] && [ -r "$hw/power1_cap" ] && [ -r "$hw/pwm1" ]; then
       used=$(($(cat "$cdir/device/mem_info_vram_used") / 1048576))
       tot=$(($(cat "$cdir/device/mem_info_vram_total") / 1048576))
       cap=$(($(cat "$hw/power1_cap") / 1000000))
-      t2=$(($(cat "$hw/temp2_input") / 1000))
+      if [ -r "$hw/temp2_input" ]; then
+        t_str="junc=$(($(cat "$hw/temp2_input") / 1000))C"
+      elif [ -r "$hw/temp1_input" ]; then
+        t_str="edge=$(($(cat "$hw/temp1_input") / 1000))C"
+      else
+        t_str="temp=n/a"
+      fi
       pwm=$(cat "$hw/pwm1")
-      echo "$card: vram=${used}/${tot}MiB junc=${t2}C cap=${cap}W pwm1=${pwm}"
+      echo "$card: vram=${used}/${tot}MiB ${t_str} cap=${cap}W pwm1=${pwm}"
     fi
   done
 }
@@ -352,6 +413,10 @@ case "$cmd" in
     start_engine "${2:-q4lite-par4-512k}"
     ;;
   switch-to-qfn)
+    if [ ! -x "$QFN_SCRIPT" ]; then
+      echo "ERROR: QFN launcher not found or not executable: $QFN_SCRIPT" >&2
+      exit 1
+    fi
     stop_engine
     DATA_DIR="$DATA_DIR" exec "$QFN_SCRIPT" start "${2:-tier-d-par2}"
     ;;

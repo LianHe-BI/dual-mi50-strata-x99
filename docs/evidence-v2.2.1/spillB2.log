@@ -1,0 +1,9 @@
+target=350062, prefill+answer=131.11s, available=21189 MiB
+pressure 1: 215066 tokens, 76.9s, available=15494 MiB
+pressure 2: 215066 tokens, 76.9s, available=12515 MiB
+pressure 3: 215066 tokens, 77.0s, available=9534 MiB
+pressure 4: 215066 tokens, 76.8s, available=6545 MiB
+read target=350063, available=6752 MiB
+strata serve: conversation cache: read 350063 tokens (2 stages) back from the SSD tier in 4514.4 ms (this prompt starts with 350063 of them); on SSD 0, 0 MiB
+strata serve: prompt 350089 tokens = 350063 reused + 26 read in 5212 ms (5.0 tok/s), 10 generated in 97 ms (103.3 tok/s), drafts accepted 3 of 5, 4 checkpoints
+SSD_ROUND_TRIP_OK restored=350063, recall=5.67s

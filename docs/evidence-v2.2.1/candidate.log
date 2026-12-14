@@ -1,0 +1,31 @@
+=== DET-BENCH [v221] model=qwen4-35b-a3b temps=['29.0', '42.0'] ===
+ROUND 0 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 0 chat_zh ca8a8ac206974391815023b9a1e1e3aa2c761d3624ff2e59261fd155cde62feb 256
+ROUND 0 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 0 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 1 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 1 chat_zh ca8a8ac206974391815023b9a1e1e3aa2c761d3624ff2e59261fd155cde62feb 256
+ROUND 1 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 1 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+ROUND 2 chat_en 348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 256
+ROUND 2 chat_zh 4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 256
+ROUND 2 code_py 58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da 256
+ROUND 2 edit_typo 1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 188
+
+[Single 256t T=0 FIXED prompts, interleaved 3 rounds, reused>0 count=0]
+  chat_en    | sha=348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3 | ctok=256 | runs=191.9 / 192.9 / 192.2  | med= 192.2 tok/s
+  chat_zh    | sha=4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344 | ctok=256 | runs=151.7 / 152.5 / 151.2  | med= 151.7 tok/s
+  code_py    | sha=58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da | ctok=256 | runs=244.2 / 245.9 / 243.7  | med= 244.2 tok/s
+  edit_typo  | sha=1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7 | ctok=188 | runs=300.6 / 302.6 / 301.9  | med= 301.9 tok/s
+
+[Par4 Concurrent 4x256t: steady4 = [max(t_first)..min(t_last)] ALL 4 active]
+  warm_tech    | steady4=419.1 (975t/2.33s) | e2e=316.3 (1024t/3.24s) | eng=344.4r/s (607/789=77%)
+  tech_T0_r1   | steady4=420.8 (990t/2.35s) | e2e=318.0 (1024t/3.22s) | eng=346.5r/s (600/795=75%)
+  prose_T0     | steady4=342.3 (928t/2.71s) | e2e=264.9 (1024t/3.87s) | eng=283.8r/s (494/948=52%)
+  tech_T0_r2   | steady4=428.8 (1006t/2.35s) | e2e=325.3 (1024t/3.15s) | eng=357.3r/s (601/793=76%)
+  tech_T1.0    | steady4=405.5 (947t/2.34s) | e2e=296.0 (1024t/3.46s) | eng=322.3r/s (594/811=73%)
+
+[Cold Prefill ~5.3K tok, reused=0]
+  r1 (ALPHA) | ptok=5267 | TTFT=2.696s | pf=1953.8 tok/s | dec32=166.0
+  r2 (BETA-) | ptok=5268 | TTFT=2.689s | pf=1958.9 tok/s | dec32=175.9
+JSON_SUMMARY: {"label": "v221", "parity": {"chat_en": "348fadefa823137b4ca2729eb0d1a702622042aeca33f400bdddfd62813d3ee3", "chat_zh": "4cb6641317aaed3c15ed7fa5059f7154f5b888bf237743b207a80cafa7441344", "code_py": "58e7e0539a0833fd60ad62fb532cf55ba6ca530cfd43719293bba4cdf91213da", "edit_typo": "1cb41ddcf768309a054e86ce048e36fe69e745c98f18245ca123cc1b6d10adf7"}, "single": {"chat_en": 192.2, "chat_zh": 151.7, "code_py": 244.2, "edit_typo": 301.9}, "par4": {"tech_steady4": 424.8, "tech_e2e": 321.6, "prose_steady4": 342.3, "sampled_T1_steady4": 405.5, "sampled_T1_e2e": 296.0}, "prefill": {"pp5300": 1956.4}}

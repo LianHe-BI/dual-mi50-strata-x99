@@ -1,0 +1,2 @@
+strata serve: prompt 350064 tokens = 0 reused + 350064 read in 130802 ms (2676.3 tok/s), 2 generated in 35 ms (56.9 tok/s), drafts accepted 0 of 2, 4 checkpoints
+strata serve: conversation cache: spilled 350065 tokens (2 stages) to the SSD tier (evicted from RAM, written in the background) in 9801.8 ms; on SSD 1, 4632 MiB
