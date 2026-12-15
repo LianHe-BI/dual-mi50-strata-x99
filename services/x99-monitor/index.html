@@ -265,7 +265,7 @@
     to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
   .reveal {
-    animation: glassReveal 0.52s var(--ease-fluid) both;
+    animation: glassReveal 0.52s var(--ease-fluid) backwards;
     animation-delay: var(--d, 0ms);
   }
 
@@ -673,6 +673,12 @@
     opacity: 1;
     transform: translate3d(-50%, -118%, 0) scale(1);
   }
+  .chart-tip .tip-ts { color: var(--text-2); font-weight: 600; }
+  .chart-tip .tip-sep { color: var(--text-3); margin: 0 5px; }
+  .chart-tip .tip-item { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+  .chart-tip .tip-item strong { color: var(--text-1); font-weight: 660; }
+  .live-svg { cursor: crosshair; display: block; width: 100%; height: auto; }
+  [data-theme="light"] .live-glow { opacity: 0.22; }
 
   /* Active Devices (Height Synced to Left Chart + Razor-Thin Gutter Scrollbar) */
   .dev-list-wrap { flex: 1; min-height: 0; position: relative; }
@@ -1693,6 +1699,7 @@ function bindChartTooltip(wrapId, tipId) {
     document.body.appendChild(tip);
   }
   wrap.addEventListener("mousemove", (e) => {
+    if (wrapId === "traffic-chart-wrap" && chartMode === "live") return;
     const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
     if (!el) { tip.classList.remove("show"); return; }
     tip.textContent = el.getAttribute("data-tip");
@@ -1704,8 +1711,111 @@ function bindChartTooltip(wrapId, tipId) {
     tip.style.top = `${cy.toFixed(1)}px`;
     tip.classList.add("show");
   });
-  wrap.addEventListener("mouseleave", () => tip.classList.remove("show"));
+  wrap.addEventListener("mouseleave", () => {
+    if (wrapId === "traffic-chart-wrap" && chartMode === "live") return;
+    tip.classList.remove("show");
+  });
   window.addEventListener("scroll", () => tip.classList.remove("show"), { passive: true });
+}
+
+let liveChartState = null;
+let liveHoverPtr = null;
+
+function clearLiveScrub() {
+  liveHoverPtr = null;
+  document.querySelectorAll("svg[data-live-svg]").forEach((svg) => {
+    const xh = svg.querySelector(".live-xhair");
+    if (xh) xh.setAttribute("opacity", "0");
+    svg.querySelectorAll(".live-node").forEach((n) => n.setAttribute("opacity", "0"));
+  });
+  const tip = $("traffic-tip");
+  if (tip && chartMode === "live") tip.classList.remove("show");
+}
+
+function applyLiveScrubAt(svgEl, clientX, clientY) {
+  const st = liveChartState;
+  if (!st || !st.hist || !st.hist.length || chartMode !== "live") return;
+  const sr = svgEl.getBoundingClientRect();
+  if (!(sr.width > 0)) return;
+  const svgX = ((clientX - sr.left) / sr.width) * st.W;
+  const clampedX = Math.max(st.pL, Math.min(st.W - st.pR, svgX));
+  const frac = (clampedX - st.pL) / Math.max(1, st.cw);
+  const targetT = st.firstTime + frac * st.timeSpan;
+
+  let bestIdx = 0;
+  let bestDt = Infinity;
+  for (let i = 0; i < st.hist.length; i++) {
+    const dt = Math.abs((st.hist[i].t ?? 0) - targetT);
+    if (dt < bestDt) { bestDt = dt; bestIdx = i; }
+  }
+  const pt = st.hist[bestIdx];
+  const px = st.pL + st.cw * ((pt.t - st.firstTime) / st.timeSpan);
+
+  // Sync vertical hairline + Slide-3 luminous white-core focal nodes across all 3 live charts
+  document.querySelectorAll("svg[data-live-svg]").forEach((svg) => {
+    const cid = svg.getAttribute("data-live-svg");
+    const meta = st.charts[cid];
+    if (!meta) return;
+    const xh = svg.querySelector(".live-xhair");
+    if (xh) {
+      xh.setAttribute("x1", px.toFixed(1));
+      xh.setAttribute("x2", px.toFixed(1));
+      xh.setAttribute("opacity", "1");
+    }
+    for (const ln of meta.lines) {
+      const node = svg.querySelector(`.live-node[data-lkey="${ln.key}"]`);
+      if (!node) continue;
+      if (hiddenSeries.has(ln.key)) { node.setAttribute("opacity", "0"); continue; }
+      const val = ln.get(pt);
+      if (val === null || val === undefined || !isFinite(Number(val))) {
+        node.setAttribute("opacity", "0");
+        continue;
+      }
+      const clamped = Math.min(meta.yMax, Math.max(meta.yMin, Number(val)));
+      const py = st.pT + meta.ch - ((clamped - meta.yMin) / Math.max(1, meta.yMax - meta.yMin)) * meta.ch;
+      node.setAttribute("transform", `translate(${px.toFixed(1)},${py.toFixed(1)})`);
+      node.setAttribute("opacity", "1");
+    }
+  });
+
+  // Render unified top-layer Liquid Glass floating tooltip
+  const tip = $("traffic-tip");
+  if (!tip) return;
+  const parts = [`<span class="tip-ts">${esc(fmtShortTime(pt.t))}</span>`];
+  const addChip = (key, color, label, txt) => {
+    if (hiddenSeries.has(key)) return;
+    parts.push(`<span class="tip-item"><i class="leg-dot" style="background:${color}"></i>${label} <strong>${esc(txt)}</strong></span>`);
+  };
+  const decV = Number(pt.live_tok_s || 0);
+  const pfV = Number(pt.live_prefill_s || 0);
+  addChip("tps", "#34d399", "Decode", `${decV.toFixed(1)} t/s`);
+  addChip("g0b", "#60a5fa", "GPU0", `${pt.g0_busy ?? 0}%`);
+  addChip("g1b", "#a78bfa", "GPU1", `${pt.g1_busy ?? 0}%`);
+  addChip("cpu", "#ec4899", "CPU", `${pt.cpu_pct ?? 0}%`);
+  addChip("pf", "#38bdf8", "Prefill", `${fmtNum(Math.round(pfV))} t/s`);
+  tip.innerHTML = parts.join("");
+
+  const vw = window.innerWidth || 1280;
+  const halfW = (tip.offsetWidth || 260) / 2;
+  const cx = Math.max(halfW + 12, Math.min(vw - halfW - 12, clientX));
+  const cy = Math.max(48, clientY - 8);
+  tip.style.left = `${cx.toFixed(1)}px`;
+  tip.style.top = `${cy.toFixed(1)}px`;
+  tip.classList.add("show");
+}
+
+function initLiveLineScrub() {
+  const host = $("chart-main")?.closest(".chart-wrap");
+  if (!host) return;
+  host.addEventListener("mousemove", (e) => {
+    if (chartMode !== "live") return;
+    const svgEl = e.target && e.target.closest ? e.target.closest("svg[data-live-svg]") : null;
+    if (!svgEl) { clearLiveScrub(); return; }
+    liveHoverPtr = { cid: svgEl.getAttribute("data-live-svg"), x: e.clientX, y: e.clientY };
+    applyLiveScrubAt(svgEl, e.clientX, e.clientY);
+  });
+  host.addEventListener("mouseleave", clearLiveScrub);
+  window.addEventListener("scroll", clearLiveScrub, { passive: true });
 }
 
 // Persist theme & drawer open states
@@ -2076,19 +2186,29 @@ function renderChart(data) {
     const hist = data.history || [];
     const last = hist[hist.length - 1] || {};
     const firstTime = hist[0]?.t ?? 0;
-    const timeSpan = Math.max(0.5, (last.t ?? firstTime) - firstTime);
-    const W = 680, pL = 40, pR = 4, pT = 10, pB = 18;
+    const lastTime = last.t ?? firstTime;
+    const timeSpan = Math.max(0.5, lastTime - firstTime);
+    const W = 680, pL = 40, pR = 6, pT = 10, pB = 18;
     const cw = W - pL - pR;
+    const midTime = firstTime + timeSpan * 0.5;
+    const chartMetaMap = {};
 
-    const buildLineSvg = (H, yMin, yMax, ticks, unit, lines, areaId, areaColor) => {
+    const buildLineSvg = (cid, H, yMin, yMax, ticks, unit, lines, areaId, areaColor) => {
       const ch = H - pT - pB;
+      chartMetaMap[cid] = { yMin, yMax, ch, lines };
       let svg = `<defs>
-        <linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${areaColor}" stop-opacity="0.28"/><stop offset="100%" stop-color="${areaColor}" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${areaColor}" stop-opacity="0.26"/><stop offset="100%" stop-color="${areaColor}" stop-opacity="0"/></linearGradient>
+        <filter id="glow_${cid}" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/></filter>
       </defs>`;
       for (const v of ticks) {
         const y = pT + ch - ((v - yMin) / Math.max(1, yMax - yMin)) * ch;
-        svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="var(--divider)" />`;
+        svg += `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="var(--divider)" stroke-dasharray="${v === yMin ? "" : "2,3"}" />`;
         svg += `<text x="${pL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10" font-family="var(--font-mono)">${fmtNum(v)}${unit}</text>`;
+      }
+      if (hist.length >= 2 && firstTime > 0) {
+        svg += `<text x="${pL}" y="${H - 3}" text-anchor="start" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${esc(fmtShortTime(firstTime))}</text>`;
+        svg += `<text x="${(pL + cw * 0.5).toFixed(1)}" y="${H - 3}" text-anchor="middle" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${esc(fmtShortTime(midTime))}</text>`;
+        svg += `<text x="${W - pR}" y="${H - 3}" text-anchor="end" fill="var(--text-3)" font-size="9.5" font-family="var(--font-mono)">${esc(fmtShortTime(lastTime))}</text>`;
       }
       for (const ln of lines) {
         if (hiddenSeries.has(ln.key)) continue;
@@ -2106,26 +2226,37 @@ function renderChart(data) {
         if (ln.area) {
           const base = (pT + ch).toFixed(1);
           svg += `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)},${base} L${pts[0][0].toFixed(1)},${base} Z" fill="url(#${areaId})" />`;
+          svg += `<path class="live-glow" d="${d}" fill="none" stroke="${ln.color}" stroke-width="${(ln.w || 2) + 2.4}" stroke-opacity="0.48" filter="url(#glow_${cid})" stroke-linecap="round" stroke-linejoin="round" />`;
         }
         svg += `<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="${ln.w || 1.8}" ${ln.dash ? `stroke-dasharray="${ln.dash}"` : ""} stroke-linecap="round" stroke-linejoin="round" />`;
         if (ln.dots) {
           for (const p of pts) {
-            if (p[2] > 0) svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="${ln.color}"><title>${ln.key}: ${p[2]} tok/s</title></circle>`;
+            if (p[2] > 0) {
+              svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.1" fill="${ln.color}" fill-opacity="0.92" pointer-events="none"/>`;
+              svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.35" fill="#ffffff" pointer-events="none"/>`;
+            }
           }
         }
       }
-      return `<svg viewBox="0 0 ${W} ${H}">${svg}</svg>`;
+      // Slide-3 style synchronized crosshair + luminous white-core focal dots overlay (no native <title>)
+      let ov = `<line class="live-xhair" x1="${pL}" y1="${pT}" x2="${pL}" y2="${(pT + ch).toFixed(1)}" stroke="var(--text-2)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3,3" opacity="0"/>`;
+      for (const ln of lines) {
+        ov += `<g class="live-node" data-lkey="${ln.key}" opacity="0"><circle r="7.5" fill="${ln.color}" fill-opacity="0.24"/><circle r="3.8" fill="${ln.color}"/><circle r="1.8" fill="#ffffff"/></g>`;
+      }
+      svg += `<g class="live-overlay" pointer-events="none">${ov}</g>`;
+      svg += `<rect x="${pL}" y="${pT}" width="${cw}" height="${ch}" fill="transparent"/>`;
+      return `<svg class="live-svg" data-live-svg="${cid}" viewBox="0 0 ${W} ${H}">${svg}</svg>`;
     };
 
     const decVals = hist.map((p) => Number(p.live_tok_s || 0));
     const decPeak = Math.max(0, ...decVals);
     const decMax = Math.max(150, Math.ceil((decPeak * 1.2) / 50) * 50);
     const decTicks = [0, Math.round(decMax * 0.25), Math.round(decMax * 0.5), Math.round(decMax * 0.75), decMax];
-    const decSvg = buildLineSvg(116, 0, decMax, decTicks, "", [
-      { key: "tps", color: "#34d399", w: 2.2, area: true, get: (p) => Number(p.live_tok_s || 0) },
+    const decSvg = buildLineSvg("dec", 116, 0, decMax, decTicks, "", [
+      { key: "tps", color: "#34d399", w: 2.1, area: true, get: (p) => Number(p.live_tok_s || 0) },
     ], "gDecArea", "#34d399");
 
-    const utilSvg = buildLineSvg(104, 0, 100, [0, 25, 50, 75, 100], "%", [
+    const utilSvg = buildLineSvg("util", 104, 0, 100, [0, 25, 50, 75, 100], "%", [
       { key: "g0b", color: "#60a5fa", w: 1.7, get: (p) => p.g0_busy },
       { key: "g1b", color: "#a78bfa", w: 1.7, get: (p) => p.g1_busy },
       { key: "cpu", color: "#ec4899", w: 1.8, dash: "4,3", get: (p) => p.cpu_pct },
@@ -2135,9 +2266,11 @@ function renderChart(data) {
     const pfPeak = Math.max(0, ...pfVals);
     const pfMax = Math.max(400, Math.ceil((pfPeak * 1.2) / 200) * 200);
     const pfTicks = [0, Math.round(pfMax * 0.25), Math.round(pfMax * 0.5), Math.round(pfMax * 0.75), pfMax];
-    const botSvg = buildLineSvg(110, 0, pfMax, pfTicks, "", [
+    const botSvg = buildLineSvg("pf", 110, 0, pfMax, pfTicks, "", [
       { key: "pf", color: "#38bdf8", w: 2.0, area: true, dots: true, get: (p) => Number(p.live_prefill_s || 0) },
     ], "gPfArea", "#38bdf8");
+
+    liveChartState = { hist, firstTime, timeSpan, W, pL, pR, pT, pB, cw, charts: chartMetaMap };
 
     const pill = (key, color, label, val) =>
       `<span class="leg-pill ${hiddenSeries.has(key) ? "off" : ""}" data-series="${key}" title="点击隐藏/显示"><i class="leg-dot" style="background:${color}"></i>${label} <strong>${val}</strong></span>`;
@@ -2168,6 +2301,11 @@ function renderChart(data) {
         </div>
       </div>
     `;
+
+    if (liveHoverPtr) {
+      const activeSvg = document.querySelector(`svg[data-live-svg="${liveHoverPtr.cid}"]`);
+      if (activeSvg) applyLiveScrubAt(activeSvg, liveHoverPtr.x, liveHoverPtr.y);
+    }
   }
 }
 
@@ -3418,6 +3556,7 @@ $("seg-chart").addEventListener("click", (e) => {
   btn.classList.add("active");
   syncSegThumb($("seg-chart"), false);
   chartMode = btn.dataset.mode;
+  clearLiveScrub();
   if (snap) {
     renderChart(snap);
     requestAnimationFrame(updateDevScrollCue);
@@ -3448,6 +3587,7 @@ document.addEventListener("click", (e) => {
 });
 
 initGlassCaustics();
+initLiveLineScrub();
 initPowerChart();
 bindSegRevealSync();
 requestAnimationFrame(() => syncAllSegs(true));
