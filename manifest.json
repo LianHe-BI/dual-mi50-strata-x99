@@ -1,12 +1,15 @@
 {
-  "bundle_version": "2.2.1",
+  "bundle_version": "2.2.3",
   "release_status": "verified",
-  "validation_report": "docs/v2.2.1.md",
+  "validation_report": "docs/v2.2.3.md",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
   "upstream_strata_commit": "6e38f588a",
   "rocm_image": "mixa3607/rocm-gfx906:7.14-complete",
   "gpu_target": "gfx906:sramecc+:xnack-",
+  "host_overrides": {
+    "nvme_fstrim_daily": "host/fstrim-daily.conf"
+  },
   "routes": {
     "qfn": {
       "release_id": "x99-p18-v1.0",
@@ -26,19 +29,21 @@
       ]
     },
     "qwen4-35b": {
-      "release_id": "x99-p18-q4lite-v2.2.1",
-      "previous_release_id": "x99-p18-q4lite-v2.2",
+      "release_id": "x99-p18-q4lite-v2.2.3",
+      "previous_release_id": "x99-p18-q4lite-v2.2.1",
       "baseline_release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
-      "patch": "strata/patches/x99-p18-q4lite-v2.2.1.patch",
+      "patch": "strata/patches/x99-p18-q4lite-v2.2.3.patch",
       "incremental_patches": [
-        "strata/patches/x99-p18-q4lite-v2.2.1-delta.patch"
+        "strata/patches/x99-p18-q4lite-v2.2.3-delta.patch"
       ],
       "legacy_patches": [
         "strata/patches/x99-p18-q4lite-v2.0.patch",
         "strata/patches/x99-p18-q4lite-v2.1-concurrency.patch",
         "strata/patches/x99-p18-q4lite-v2.2.patch",
-        "strata/patches/x99-p18-q4lite-v2.2-delta.patch"
+        "strata/patches/x99-p18-q4lite-v2.2-delta.patch",
+        "strata/patches/x99-p18-q4lite-v2.2.1.patch",
+        "strata/patches/x99-p18-q4lite-v2.2.1-delta.patch"
       ],
       "prep_tools": "strata/tools/qwen4/",
       "profiles": [
@@ -48,15 +53,34 @@
       "default_profile": "q4lite-par4-512k",
       "context": "4x512K (native 1M RoPE)",
       "prompt_cache": 4,
+      "kv_format": "int8",
       "kv_resident": 9216,
       "ple_io": "direct",
       "vision": "AVX2 CPU auto threads (0 MiB VRAM; resolves to 28 on 32T host; >4T -> nproc-4, 2-4T -> nproc-1, 1T -> 1)",
-      "conversation_cache": "v2.2.1: PROMPT_CACHE=4 (D4 eviction fix) + PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite); v2.1: PROMPT_CACHE=2; v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
+      "conversation_cache": "v2.2.3: PROMPT_CACHE=4 (D4 eviction fix) + PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite) + Root Cause B1/B2 (STRATA_SKIP_SUPERSEDED_SLOT_PARK=1, --conversation-cache-park-gain 4096, PARALLEL_STICKY_S=10) + PM961 spill write pacing (256 KiB @ 150 MiB/s); v2.1: PROMPT_CACHE=2; v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
+      "spill_pacing": {
+        "max_write_mbs": 150,
+        "write_chunk_kib": 256,
+        "engine_default_mbs": 0,
+        "host_fstrim_override": "host/fstrim-daily.conf",
+        "pm961_concurrent_4k_read": "26,489 -> 92,637 IOPS, p99 7.30 -> 0.58 ms (12.7x lower p99) under concurrent session_file_write"
+      },
+      "answer_guard": {
+        "answer_loop_stop": true,
+        "check_every_tokens": 256,
+        "min_tokens": 1024,
+        "min_repeats": 3,
+        "max_period": 640,
+        "max_output_tokens_cap": 65536
+      },
       "hotfixes": [
         "#871 pipelined verify ar_off_/exec_nr_ sync",
         "v2.1 STRATA_PIPED_LEAD_IN_SKIP_MAX=3072 + _turn_in_slot SLOT_READ_MAX guard + BGEN BYIELD bounded retry",
         "v2.2 D4 SLOT_READ=1 sl.hold init & first-token stop fix + PROMPT_CACHE=4 checkpoint eviction fix",
-        "v2.2.1: pin in-flight SSD reads, retain retryable failures, reclaim short RAM entries once before admission retry"
+        "v2.2.1: pin in-flight SSD reads, retain retryable failures, reclaim short RAM entries once before admission retry",
+        "v2.2.3 (Pillar A, consolidated from internal v2.2.2 A/B): STRATA_PIPED_DECODE_REFILL=1 (min 500 ms, subtract budget) refills borrowed CUDA1 experts before piped_decode (doorbell fallback 2->0, 126.5->240.9 rows/s, +70% e2e); STRATA_EFFECTIVE_NEW_SCHED=1 with finally: GeneratorExit accounting (52K cached +410 new tok TTFT 25.09s->2.79s, 9.0x); STRATA_SKIP_SUPERSEDED_SLOT_PARK=1 + --conversation-cache-park-gain 4096 + PARALLEL_STICKY_S=10",
+        "v2.2.3 (Pillar B): daily NVMe fstrim.timer override (host/fstrim-daily.conf) + background O_DIRECT spill write pacing (STRATA_SPILL_WRITE_MBS=150, STRATA_SPILL_WRITE_CHUNK_KIB=256) + configurable KV_FORMAT (default int8)",
+        "v2.2.3 (Pillar C): answering-phase verbatim multi-token periodic loop circuit-breaker (answer_loop_stop=true, >=3 repeats / >=1024 tok, period 1..640) + server-side hard output cap (max_output_tokens_cap=65536)"
       ],
       "v22_kernel_highlights": [
         "Wave 1 (A1/A2+A3/D4): CTA-uniform LPT Q8_0 pair/triple fusion, double-buffered GDN split QFUSE (5->2 barriers) + batched gdn_commit_layers, SLOT_READ sl.hold fix",
@@ -65,7 +89,7 @@
         "Wave 4 (WP-C5/C1-C3): strided AoS persistent Q6_K LM Head (NCOLS=2..8) + HC Mixer v2 & bit-exact KS=8 fused norm+down (T=1 -19.0%)",
         "Wave 5 (D3.A/B/C & D2): overlapped prefill host grouping on m.copy, dense MMQ R=5120 + q8_bytes fix + !HAS_IDS dispatch, Wave64 3-pass 11+11+10 radix + __ballot QSA Top-K (2.55x-4.17x standalone, 0 spills)"
       ],
-      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity vs v2.2 under STRATA_SPEC_FIXED=1 (default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md)",
+      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity vs v2.2 under STRATA_SPEC_FIXED=1 (default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md and docs/v2.2.3.md)",
       "docs": [
         "docs/qwen4-35b/01-部署手册.md",
         "docs/qwen4-35b/02-优化与实测基准线.md"

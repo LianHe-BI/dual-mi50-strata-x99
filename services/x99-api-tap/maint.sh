@@ -62,7 +62,8 @@ case "$cmd" in
           shift 2
           ;;
         --allow-me)
-          ssh_ip="${SSH_CLIENT%% *}"
+          ssh_client="${SSH_CLIENT:-}"
+          ssh_ip="${ssh_client%% *}"
           if [[ -n "$ssh_ip" ]]; then
             add_allow_ips="${add_allow_ips:+${add_allow_ips},}${ssh_ip}"
           fi

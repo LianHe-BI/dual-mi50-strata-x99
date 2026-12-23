@@ -1,0 +1,880 @@
+diff --git a/engine/include/strata/core/conversation_file.hpp b/engine/include/strata/core/conversation_file.hpp
+index 136e849fd..956e2c829 100644
+--- a/engine/include/strata/core/conversation_file.hpp
++++ b/engine/include/strata/core/conversation_file.hpp
+@@ -147,6 +147,10 @@ struct SessionWriteOptions {
+     // write starts.  Not a reservation: other writers can take the space afterwards.
+     uint64_t min_free_bytes = 0;
+     bool durable = true;            // flush the file before the rename and (POSIX) the folder after it
++    // Optional write pacing for background SSD spill so large O_DIRECT writes do not starve concurrent
++    // random O_DIRECT reads (e.g. PLE table). 0 = unthrottled (default).
++    uint32_t max_write_mbs = 0;
++    uint32_t write_chunk_kib = 256;
+     SessionProgress progress;
+     // "flush" (the file's flush, `bytes` = the file) and "publish" (rename and folder flush), before each starts
+     SessionPhase phase;
+diff --git a/engine/include/strata/core/conversation_spill.hpp b/engine/include/strata/core/conversation_spill.hpp
+index ccb8da3f9..ab0c043aa 100644
+--- a/engine/include/strata/core/conversation_spill.hpp
++++ b/engine/include/strata/core/conversation_spill.hpp
+@@ -17,6 +17,7 @@
+ #include "strata/core/conversation_file.hpp"
+ 
+ #include <chrono>
++#include <cstdlib>
+ #include <condition_variable>
+ #include <cstdint>
+ #include <deque>
+@@ -302,6 +303,14 @@ public:
+         SessionWriteOptions wo;
+         wo.min_free_bytes = min_free;
+         wo.durable = true;
++        if (const char* e = std::getenv("STRATA_SPILL_WRITE_MBS"); e && *e) {
++            const unsigned long v = std::strtoul(e, nullptr, 10);
++            if (v > 0 && v <= 10000) wo.max_write_mbs = (uint32_t) v;
++        }
++        if (const char* e = std::getenv("STRATA_SPILL_WRITE_CHUNK_KIB"); e && *e) {
++            const unsigned long v = std::strtoul(e, nullptr, 10);
++            if (v >= 4 && v <= 16384) wo.write_chunk_kib = (uint32_t) ((v / 4) * 4);
++        }
+         const bool ok = session_file_write(f.string(), image, id, written, error, wo);
+         if (!ok) {
+             std::error_code ec;
+diff --git a/engine/src/core/conversation_file.cpp b/engine/src/core/conversation_file.cpp
+index f5aca32a3..fe52c2c24 100644
+--- a/engine/src/core/conversation_file.cpp
++++ b/engine/src/core/conversation_file.cpp
+@@ -4,6 +4,7 @@
+ #include <bit>
+ #include <cerrno>
+ #include <chrono>
++#include <thread>
+ #include <climits>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -556,7 +557,7 @@ public:
+         if (fault_) { f_.close(); return false; }
+         const size_t padded = f_.direct() ? (used_ + kAlign - 1) / kAlign * kAlign : used_;
+         std::memset(buf_.get() + used_, 0, padded - used_);
+-        bool ok = f_.write_all(buf_.get(), padded);
++        bool ok = write_block(buf_.get(), padded);
+         if (ok && used_ && progress) (*progress)(total_, expected);   // the last, partial block
+         ok = ok && (padded == used_ || f_.truncate(total_));
+         if (ok && durable && phase) phase("flush", total_);
+@@ -569,15 +570,43 @@ public:
+     SessionPhase phase;
+     uint64_t expected = 0;
+     int write_fault = 0, flush_fault = 0;   // tests: errno values injected at the first block write / the file flush
++    uint32_t max_write_mbs = 0;
++    uint32_t write_chunk_kib = 256;
+ private:
+     void fail_with(int e) { fault_ = true; fault_kind_ = errno_kind(e); fault_msg_ = std::strerror(e); }
+     bool drain() {
+         if (write_fault) { fail_with(write_fault); return false; }
+-        if (!f_.write_all(buf_.get(), used_)) return false;
++        if (!write_block(buf_.get(), used_)) return false;
+         used_ = 0;
+         if (progress) (*progress)(total_, expected);
+         return true;
+     }
++    bool write_block(const uint8_t* p, size_t n) {
++        if (max_write_mbs == 0 || n == 0) return f_.write_all(p, n);
++        const size_t chunk = std::max<size_t>(kAlign, ((size_t) write_chunk_kib * 1024u / kAlign) * kAlign);
++        if (!pace_started_) {
++            pace_t0_ = std::chrono::steady_clock::now();
++            pace_started_ = true;
++        }
++        const double bps = (double) max_write_mbs * 1024.0 * 1024.0;
++        size_t off = 0;
++        while (off < n) {
++            const size_t step = std::min(chunk, n - off);
++            if (!f_.write_all(p + off, step)) return false;
++            off += step;
++            pace_bytes_ += step;
++            const double target_s = (double) pace_bytes_ / bps;
++            const double elapsed_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - pace_t0_).count();
++            if (target_s > elapsed_s) {
++                const double wait_s = std::min(target_s - elapsed_s, 0.05);
++                std::this_thread::sleep_for(std::chrono::duration<double>(wait_s));
++            }
++        }
++        return true;
++    }
++    std::chrono::steady_clock::time_point pace_t0_{};
++    uint64_t pace_bytes_ = 0;
++    bool pace_started_ = false;
+     Aligned buf_;
+     RawFile& f_;
+     bool fault_ = false;
+@@ -1203,6 +1232,8 @@ bool write_impl(const std::string& path, const SavedConversation& image, const s
+         return false;
+     }
+     FileSink f(raw);
++    f.max_write_mbs = opt.max_write_mbs;
++    f.write_chunk_kib = opt.write_chunk_kib;
+     if (!f.ok()) { st.error = SessionError::memory; error = "session file: " + f.error(); return false; }
+     if (opt.progress) f.progress.emplace(opt.progress);
+     f.phase = opt.phase;
+diff --git a/engine/src/core/conversation_file_test.cpp b/engine/src/core/conversation_file_test.cpp
+index 83803a06e..f4fbca4f1 100644
+--- a/engine/src/core/conversation_file_test.cpp
++++ b/engine/src/core/conversation_file_test.cpp
+@@ -1035,6 +1035,21 @@ int main() {
+         }
+     }
+ 
++    {
++        const auto paced_path = dir / "paced.bin";
++        SessionWriteOptions pwo;
++        pwo.durable = false;
++        pwo.max_write_mbs = 150;
++        pwo.write_chunk_kib = 256;
++        size_t pwritten = 0;
++        std::string perr;
++        check(session_file_write(paced_path.string(), original, id, pwritten, perr, pwo), ("paced write succeeds: " + perr).c_str());
++        SavedConversation back;
++        size_t pread_bytes = 0;
++        check(session_file_read(paced_path.string(), id, back, pread_bytes, perr), ("paced read succeeds: " + perr).c_str());
++        check(pwritten == written && pread_bytes == pwritten, "paced byte count matches unthrottled");
++        check(back.live.ids == original.live.ids, "paced round-trip live ids match");
++    }
+     fs::remove_all(dir);
+     std::printf("conversation_file_test: %d checks passed\n", checks);
+     return 0;
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index 46f19df98..b5b6a8380 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -19268,7 +19268,37 @@ int main(int argc, char** argv) {
+             // (a batch slot that holds this conversation does not make the park unneeded: with the park skipped on two cards
+             // - #5864's STRATA_SLOT_PARK_SKIP - the turn after it read the slot's K/V instead of the parked image and one
+             // token differed from the park as before)
+-            const bool keep_branch = pin_sibling || rewind_skip;
++            // Opt-in (v2.2.2 Root Cause B1): when slot_source >= 0 is about to copy a STRICT continuation of `live`
++            // of the exact same conversation back into the main session right now, parking `live` only burns ~250 ms
++            // + 1.3-2.5 GiB RAM (and can trigger SSD spill evictions) before being immediately dropped as superseded.
++            static const bool skip_superseded_slot_park = [] {
++                const char* v = std::getenv("STRATA_SKIP_SUPERSEDED_SLOT_PARK");
++                return v != nullptr && v[0] != '\0' && std::atoi(v) != 0;
++            }();
++            bool slot_supersedes_live = false;
++            if (skip_superseded_slot_park && slot_source >= 0 && !incoming && !borrow && live_ok && !live.empty() &&
++                live_imgs.empty() && want_cvec == cvec_cached && bs[(size_t) slot_source].cvec == cvec_cached) {
++                const std::vector<int32_t>& sc_ids = slot_ck != nullptr ? slot_ck->ids : bs[(size_t) slot_source].ids;
++                if (sc_ids.size() >= live.size() && std::equal(live.begin(), live.end(), sc_ids.begin())) {
++                    bool all_cks_covered = true;
++                    for (const ConvCheckpoint& c : checks) {
++                        if (!c.imgs.empty() || c.ids.size() > sc_ids.size() ||
++                            !std::equal(c.ids.begin(), c.ids.end(), sc_ids.begin())) {
++                            all_cks_covered = false;
++                            break;
++                        }
++                    }
++                    slot_supersedes_live = all_cks_covered;
++                }
++            }
++            if (slot_supersedes_live) {
++                const size_t sc_len = slot_ck != nullptr ? slot_ck->ids.size() : bs[(size_t) slot_source].ids.size();
++                std::fprintf(stderr,
++                             "strata serve: conversation cache: skipped park (slot %d holds a %lld-token continuation "
++                             "of the %lld live tokens)\n",
++                             slot_source, (long long) sc_len, (long long) live.size());
++            }
++            const bool keep_branch = pin_sibling || rewind_skip || slot_supersedes_live;
+             if (rewind_skip)
+                 std::fprintf(stderr,
+                              "strata serve: conversation cache: park not needed (the rewind keeps %lld of %lld tokens "
+@@ -19990,6 +20020,7 @@ int main(int argc, char** argv) {
+             // waited for - the same copies into the same slots, so the same cache; one stage: refill_one exactly.
+             // STRATA_REFILL_SERIAL=1: stage after stage, as 0.1.30/0.1.31.
+             static const bool refill_serial = std::getenv("STRATA_REFILL_SERIAL") != nullptr;
++            bool lent_dirty = false;   // true once any prompt kernel (sp.run / run_multi) has written to lent slots
+             auto refill = [&](std::string& e) -> bool {
+                 const auto t_rf = Clock::now();
+                 int64_t n_lent = 0, n_parts = 0;
+@@ -20005,6 +20036,7 @@ int main(int argc, char** argv) {
+                         if (!p.lent.empty() && !refill_one(p, e)) return false;
+                 }
+                 if (n_parts > 0) res_upload();
++                lent_dirty = false;
+                 if (trace && n_parts > 0) {
+                     std::fprintf(stderr, "strata trace: refilled %lld slots on %lld stage(s) in %.1f ms\n",
+                                  (long long) n_lent, (long long) n_parts,
+@@ -20017,6 +20049,25 @@ int main(int argc, char** argv) {
+             // rounded up to 256), laid out in the last of the slots it may borrow - per participant, out of that
+             // participant's own cache, and marking only that participant's own layers
+             int64_t seg_lend = 0;   // the loan the last lend left (the largest participant's chunk; 0: none)
++            auto any_lent = [&]() -> bool {
++                for (const PfPart& p : pf_parts)
++                    if (!p.lent.empty()) return true;
++                return false;
++            };
++            // When lend() only updated host_res/d_res (relayout does no VRAM writes) and no sp.run() has executed yet,
++            // the borrowed HBM2 slots still hold their intact expert blobs: restore residency in ~0.1 ms with zero DMA.
++            auto restore_unwritten_loan = [&]() -> bool {
++                bool any = false;
++                for (PfPart& p : pf_parts) {
++                    if (p.lent.empty()) continue;
++                    for (const auto& [i, slot] : p.lent) host_res[(size_t) i] = slot;
++                    p.lent.clear();
++                    p.lent_chunk = 0;
++                    any = true;
++                }
++                if (any && res_upload() != cudaSuccess) return false;
++                return true;
++            };
+             auto lend = [&](int64_t tokens, std::string& e, int64_t exact) -> bool {
+                 seg_lend = 0;
+                 if (pf_parts.empty()) return true;                     // its own buffers: nothing to lend
+@@ -20348,6 +20399,7 @@ int main(int argc, char** argv) {
+                     if (planned) sp.force_chunk(plan.chunk, plan_single, plan.chunked);
+                     if (!conc_read) share_gate();   // STRATA_PREFILL_CPU_SHARE_BATCH: re-decided for every run (a piece beside decoding slots too)
+                     bool run_ok;
++                    if (any_lent()) lent_dirty = true;
+                     if (!co_set.empty() && !co_tried && admit_slot >= 0 && req_imgs.empty()) {
+                         co_tried = true;
+                         run_ok = co_run(q, r, e);
+@@ -20661,6 +20713,7 @@ int main(int argc, char** argv) {
+                         std::thread reader([&] {
+                             conc_thread_cpus();
+                             try {   // (an exception leaving a std::thread ends the process: a failed read instead)
++                                if (any_lent()) lent_dirty = true;
+                                 if (planned) sp.force_chunk(plan.chunk, plan_single, plan.chunked);
+                                 read_ok = sp.run(ids.data() + q0, b0 - q0, q0, read_err);
+                             } catch (const std::exception& x) {
+@@ -20832,6 +20885,30 @@ int main(int argc, char** argv) {
+                 const bool pr_skip_lead =
+                     strata::program::piped_read_skip_lead_in(b0 - a0, C_read, pr_yield_on_demand) ||
+                     (pr_yield_on_demand && pr_lead_in_skip_max > 0 && (b0 - a0) <= pr_lead_in_skip_max);
++                // Opt-in (v2.2.2 Root Cause A1): refill borrowed prompt-path expert slots before piped_decode()
++                // so Stage 1 (CUDA1) runs the zero-doorbell graph instead of CPU AVX2 fallback (~85 -> ~180+ rows/s).
++                static const bool pr_refill = [] {
++                    const char* v = std::getenv("STRATA_PIPED_DECODE_REFILL");
++                    return v != nullptr && v[0] != '\0' && std::atoi(v) != 0;
++                }();
++                static const double pr_refill_min_ms = [] {
++                    const char* v = std::getenv("STRATA_PIPED_DECODE_REFILL_MIN_MS");
++                    return v != nullptr && v[0] != '\0' ? std::max(0.0, std::atof(v)) : 500.0;
++                }();
++                static const bool pr_refill_sub = [] {
++                    const char* v = std::getenv("STRATA_PIPED_DECODE_REFILL_SUBTRACT");
++                    return v == nullptr || v[0] == '\0' || std::atoi(v) != 0;
++                }();
++                if (pr_on && pr_refill) {
++                    static bool pr_refill_logged = false;
++                    if (!pr_refill_logged) {
++                        pr_refill_logged = true;
++                        std::fprintf(stderr,
++                                     "strata generate: STRATA_PIPED_DECODE_REFILL=1: refilling lent expert slots "
++                                     "before piped_decode windows >= %.0f ms (subtract_budget=%d)\n",
++                                     pr_refill_min_ms, pr_refill_sub ? 1 : 0);
++                    }
++                }
+                 if (pr_on && !pr_skip_lead) {
+                     const double lead =
+                         pr_prev_piece_ms > 0.0
+@@ -20843,10 +20920,37 @@ int main(int argc, char** argv) {
+                     if (strata::program::piped_read_lead_in(true, batch_on(), since, lead)) {
+                         const int64_t rows0 = pipe_rows;
+                         const auto tl = Clock::now();
+-                        if (!piped_decode(lead, e)) return false;
+-                        std::fprintf(stderr, "strata batch: a read right after a read: the slots decoded %lld rows in "
+-                                             "%.0f ms first\n", (long long) (pipe_rows - rows0),
+-                                     std::chrono::duration<double, std::milli>(Clock::now() - tl).count());
++                        double lead_rf_ms = 0.0;
++                        bool lead_restored = false;
++                        const int64_t saved_lend = seg_lend;
++                        if (pr_refill && any_lent()) {
++                            if (!lent_dirty) {
++                                if (!restore_unwritten_loan()) { e = "residency upload failed"; return false; }
++                                lead_restored = true;
++                            } else if (lead >= pr_refill_min_ms) {
++                                const auto trf = Clock::now();
++                                if (!refill(e)) return false;
++                                lead_rf_ms = std::chrono::duration<double, std::milli>(Clock::now() - trf).count();
++                                lead_restored = true;
++                            }
++                        }
++                        const double lead_budget = (lead_restored && lead_rf_ms > 0.0 && pr_refill_sub)
++                                                       ? std::max(200.0, lead - lead_rf_ms)
++                                                       : lead;
++                        if (!piped_decode(lead_budget, e)) return false;
++                        if (lead_restored && !lend(b0 - a0, e, saved_lend)) return false;
++                        if (lead_restored) {
++                            std::fprintf(stderr,
++                                         "strata batch: a read right after a read: the slots decoded %lld rows in "
++                                         "%.0f ms first (refill %.0f ms%s)\n",
++                                         (long long) (pipe_rows - rows0),
++                                         std::chrono::duration<double, std::milli>(Clock::now() - tl).count(),
++                                         lead_rf_ms, lead_rf_ms == 0.0 ? ", zero-copy" : "");
++                        } else {
++                            std::fprintf(stderr, "strata batch: a read right after a read: the slots decoded %lld rows in "
++                                                 "%.0f ms first\n", (long long) (pipe_rows - rows0),
++                                         std::chrono::duration<double, std::milli>(Clock::now() - tl).count());
++                        }
+                     }
+                 }
+                 const int64_t fixed_piece = pr_yield_on_demand ? 0 : piece_now();
+@@ -20932,12 +21036,32 @@ int main(int argc, char** argv) {
+                                                   : strata::program::piped_decode_budget_ms(piece_ms, decode_share, pr_cap, pr_floor);
+                         const int64_t rows0 = pipe_rows;
+                         const auto td = Clock::now();
+-                        if (!piped_decode(budget, e, fast_bstop_flush)) return false;
+-                        std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld), "
+-                                             "then the slots decoded %lld rows in %.0f ms%s\n", (long long) piece_tokens,
+-                                     piece_ms, (long long) q, (long long) n, (long long) (pipe_rows - rows0),
+-                                     std::chrono::duration<double, std::milli>(Clock::now() - td).count(),
+-                                     fast_bstop_flush ? " (BSTOP flush)" : "");
++                        double rf_ms = 0.0;
++                        bool did_rf = false;
++                        const int64_t saved_lend = seg_lend;
++                        if (pr_refill && !fast_bstop_flush && budget >= pr_refill_min_ms && any_lent()) {
++                            const auto trf = Clock::now();
++                            if (!refill(e)) return false;
++                            rf_ms = std::chrono::duration<double, std::milli>(Clock::now() - trf).count();
++                            did_rf = true;
++                        }
++                        const double dec_budget = (did_rf && pr_refill_sub) ? std::max(200.0, budget - rf_ms) : budget;
++                        if (!piped_decode(dec_budget, e, fast_bstop_flush)) return false;
++                        if (did_rf && !lend(b0 - a0, e, saved_lend)) return false;
++                        if (did_rf) {
++                            std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld), "
++                                                 "then the slots decoded %lld rows in %.0f ms (refill %.0f ms)%s\n",
++                                         (long long) piece_tokens, piece_ms, (long long) q, (long long) n,
++                                         (long long) (pipe_rows - rows0),
++                                         std::chrono::duration<double, std::milli>(Clock::now() - td).count(),
++                                         rf_ms, fast_bstop_flush ? " (BSTOP flush)" : "");
++                        } else {
++                            std::fprintf(stderr, "strata batch: piped read %lld tokens in %.0f ms (to %lld of %lld), "
++                                                 "then the slots decoded %lld rows in %.0f ms%s\n", (long long) piece_tokens,
++                                         piece_ms, (long long) q, (long long) n, (long long) (pipe_rows - rows0),
++                                         std::chrono::duration<double, std::milli>(Clock::now() - td).count(),
++                                         fast_bstop_flush ? " (BSTOP flush)" : "");
++                        }
+                         continue;
+                     }
+                     if (decode_share <= 0.0 || !batch_on()) continue;
+diff --git a/terminal/serve/server.py b/terminal/serve/server.py
+index 02c4b3b56..9aaeb92a4 100644
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -95,6 +95,8 @@ from serve.server_parts.base import (  # noqa: F401  (moved unchanged, file spli
+     LOOP_COVERAGE,
+     LOOP_HISTORY_WORDS,
+     LOOP_TAIL_CHARS,
++    ANSWER_LOOP_CHECK_EVERY,
++    ANSWER_LOOP_MIN_TOKENS,
+     LOOP_TAIL_PERIOD,
+     LOW_EFFORT,
+     PAR_COUNTERS,
+@@ -117,6 +119,7 @@ from serve.server_parts.base import (  # noqa: F401  (moved unchanged, file spli
+     fit_floor,
+     focused_recovery_prompt,
+     listen_problem,
++    answer_repeat_period,
+     reasoning_repeat_coverage,
+     rttime_limit_note,
+     write_temporary,
+@@ -446,6 +449,10 @@ try:
+ except ValueError:
+     ADMIT_SHORT_FIRST = 0
+ ADMIT_MAX_WAIT_S = _timeout_env("STRATA_ADMIT_MAX_WAIT_S", 30.0) or 0.0
++# v2.2.2 Root Cause A2: order ADMIT_SHORT_FIRST and decide BYIELD by effective NEW tokens to read
++# (prompt length minus reusable prefix in free slots / recent conversations, and minus live progress/reused
++# for the active prompt read), instead of total prompt length. Set STRATA_EFFECTIVE_NEW_SCHED=0 to revert.
++EFFECTIVE_NEW_SCHED = (os.environ.get("STRATA_EFFECTIVE_NEW_SCHED", "1") or "1") != "0"
+ 
+ 
+ VISION_READY_S = _timeout_env("STRATA_VISION_READY_S", 300.0)
+@@ -994,7 +1001,8 @@ class StrataEngine:
+             self.waiting = 0                            # requests waiting for the control lines (ctl)
+             self.admitting = 0                          # #1603: ... and those that gave the lines back to wait for a slot
+             self.par_counters = {"queued": 0, "queue_wait_s": 0.0}
+-            self.wait_lens: list[list[int]] = []        # ... their prompt lengths (a long read gives way to short ones)
++            self.wait_lens: list[list[int]] = []        # ... their effective new prompt lengths (a long read gives way to short ones)
++            self._recent_streams: list[list[int]] = []  # v2.2.2: recent completed streams (mirroring RAM conv cache) for eff_new estimation
+             self.arrivals = collections.deque(maxlen=64)   # monotonic times of the last requests that came for the control lines (STRATA_COALESCE_*)
+             self.ctl_epoch = 0                          # how often the control lines were taken
+             self.ctl = threading.Lock()                 # one admission or solo request on the control lines at a time
+@@ -1908,6 +1916,88 @@ class StrataEngine:
+                     return True
+             return False
+ 
++    RECENT_STREAMS_MAX = 16
++
++    @staticmethod
++    def _common_prefix_len(a: list[int], b: list[int]) -> int:
++        lo, hi = 0, min(len(a), len(b))
++        while lo < hi:
++            mid = (lo + hi + 1) // 2
++            if a[:mid] == b[:mid]:
++                lo = mid
++            else:
++                hi = mid - 1
++        return lo
++
++    def _note_recent_stream(self, stream: list[int] | None) -> None:
++        """Track up to RECENT_STREAMS_MAX recent conversations (superseded prefixes replaced in place)
++        so _effective_new_tokens sees cached conversations parked in the engine's RAM cache too."""
++        if not EFFECTIVE_NEW_SCHED or not stream or len(stream) < self.SLOT_PREFIX_MIN:
++            return
++        with self.slot_cv:
++            recent = getattr(self, "_recent_streams", None)
++            if recent is None:
++                recent = self._recent_streams = []
++            snap = list(stream)
++            kept = []
++            for h in recent:
++                lo = self._common_prefix_len(h, snap)
++                if lo == len(h):
++                    continue
++                if lo == len(snap):
++                    snap = h
++                    continue
++                kept.append(h)
++            kept.append(snap)
++            if len(kept) > self.RECENT_STREAMS_MAX:
++                kept = kept[-self.RECENT_STREAMS_MAX:]
++            self._recent_streams = kept
++
++    def _stream_prefix(self, h: list[int], prompt: list[int]) -> int:
++        if not h:
++            return 0
++        if len(h) < len(prompt) and prompt[:len(h)] == h:
++            return len(h)
++        lo = self._common_prefix_len(h, prompt)
++        if lo < self.SLOT_PREFIX_MIN:
++            return 0
++        if self.TURN_ID in h:
++            last = len(h) - 1 - h[::-1].index(self.TURN_ID)
++            if 0 < last < len(prompt) and last <= lo:
++                return last
++        return lo if lo >= self.SLOT_PREFIX_MIN else 0
++
++    def _effective_new_tokens(self, prompt: list[int], embeddings=None, exclude_slot: int | None = None) -> int:
++        """Estimate the net unread tokens this prompt needs: len(prompt) minus best reusable prefix in free slots
++        or recent parked streams. Falls back to len(prompt) when EFFECTIVE_NEW_SCHED is off or for image prompts."""
++        plen = len(prompt)
++        if not EFFECTIVE_NEW_SCHED or embeddings or plen <= 1:
++            return plen
++        best = 0
++        with self.slot_cv:
++            agreed = {}
++            for b in range(self.batch):
++                if b == exclude_slot or self.slot_busy[b]:
++                    continue
++                pfx = self._slot_prefix(b, prompt, agreed)
++                if pfx > best:
++                    best = pfx
++            for h in getattr(self, "_recent_streams", ()):
++                pfx = self._stream_prefix(h, prompt)
++                if pfx > best:
++                    best = pfx
++        return max(1, plen - best)
++
++    def _remaining_read(self, total_len: int, initial_eff: int) -> int:
++        """Net remaining unread tokens of the active prompt read on the control lines."""
++        if not EFFECTIVE_NEW_SCHED:
++            return total_len
++        prog = self.progress[0] if self.progress else 0
++        done = max(self.reused or 0, prog)
++        if done > 0:
++            return max(1, total_len - done)
++        return initial_eff
++
+     def _shorter_waiting(self, plen: int) -> bool:
+         """#656: someone waits for the control lines with a prompt under half this one's: worth giving way to."""
+         with self.slot_cv:
+@@ -1955,7 +2045,7 @@ class StrataEngine:
+         reused0 = None      # the first read's reused tokens: a continued leg's count includes this request's own output
+         carry = {}          # #1869: the figures of the legs that ended in a hand-back to the solo path (the final DONE adds to them)
+         yielded_legs = []    # prompt reads that gave way before producing output
+-        ok = yield from self._take_control(cancel, len(prompt), new=True,
++        ok = yield from self._take_control(cancel, self._effective_new_tokens(prompt, embeddings), new=True,
+                                            prompt=prompt if (COALESCE_PREFILL > 1 and not embeddings) else None)
+         if not ok:
+             self._release_preslot(cancel)
+@@ -1976,7 +2066,7 @@ class StrataEngine:
+         try:
+             while True:   # a request in a slot that is left alone goes back to the solo path
+                 if not holding:
+-                    ok = yield from self._take_control(cancel, len(prompt))
++                    ok = yield from self._take_control(cancel, self._effective_new_tokens(prompt, embeddings))
+                     if not ok:
+                         return
+                     holding, born = True, self.gen                  # (the engine it now has the control lines of)
+@@ -1984,6 +2074,8 @@ class StrataEngine:
+                 with self.slot_cv:
+                     alone = not any(self.slot_busy) and self.waiting == 0
+                 if alone and left > 1 and not (not embeddings and self._turn_in_slot(prompt)):
++                    solo_eff = self._effective_new_tokens(prompt, embeddings)
++                    self.progress, self.progress_ms, self.reused = None, 0, 0
+                     pf = self.pen_from_key(orig_len, len(prompt))
+                     head = f"GENI {left}{leg_keys()}{pf} {embeddings}" if embeddings else f"GEN {left}{leg_keys()}{pf}"
+                     self._last_done = None                  # (#879: this request's DONE decides below)
+@@ -2006,13 +2098,15 @@ class StrataEngine:
+                     def give_way():   # at a PP line, and between two far apart (the engine takes it at its next boundary)
+                         nonlocal reserved
+                         if (reserved is None and not out and not embeddings and yields < self.YIELDS_MAX and
+-                                self._shorter_waiting(len(prompt))):
++                                self._shorter_waiting(self._remaining_read(len(prompt), solo_eff))):
+                             with self.slot_cv:          # the slot the part read will wait in
+                                 reserved = self.pick_slot(prompt)
+                                 if reserved is not None:
+                                     self.slot_busy[reserved] = True
+                                     self.slot_claims.add(reserved)
+                             if reserved is not None:
++                                rem_gw = self._remaining_read(len(prompt), solo_eff)
++                                print(f"[strata] parallel: solo BYIELD {reserved} (rem={rem_gw}, total={len(prompt)})", flush=True)
+                                 self._send_for(born, f"BYIELD {reserved}")
+                     for x in self._control(cancel, arrived, stop_when=others, on_quiet=give_way,
+                                            want_lp=want_lp, lines_q=lines_q):
+@@ -2096,20 +2190,22 @@ class StrataEngine:
+                             if cancel.is_set():
+                                 return
+                             if not holding:
+-                                ok = yield from self._take_control(cancel, len(prompt))
++                                ok = yield from self._take_control(cancel, self._effective_new_tokens(prompt, embeddings))
+                                 if not ok:
+                                     return
+                                 holding, born = True, self.gen
+                                 lines_q, sq = self.lines, self.slot_q   # (a slot is claimed below, on this engine)
+                     if self._yielded is not None:           # it gave way: the others waiting then go first
+-                        self.slot_held[slot] = list(prompt[:self._yielded[1]])
++                        yielded_n = self._yielded[1]
++                        self.slot_held[slot] = list(prompt[:yielded_n])
+                         self._yielded = None
+                         yields += 1
+                         self.ctl.release()
+                         holding = False
+                         with self.slot_cv:
+                             epoch = self.ctl_epoch
+-                        ok = yield from self._take_control(cancel, len(prompt), after_epoch=epoch)
++                        rem_after_yield = max(1, len(prompt) - yielded_n) if EFFECTIVE_NEW_SCHED else len(prompt)
++                        ok = yield from self._take_control(cancel, rem_after_yield, after_epoch=epoch)
+                         if not ok:
+                             return
+                         if self.gen != born:                    # #4451: the slot it holds was the old engine's
+@@ -2128,6 +2224,15 @@ class StrataEngine:
+                     deadline = getattr(cancel, "_strata_queue_deadline", None)
+                     if deadline is not None and time.monotonic() >= deadline:
+                         raise QueueWaitExpired("the inference queue wait deadline expired; retry later")
++                    # Compute effective new tokens BEFORE clearing slot_held[slot] (which holds this slot's own prefix!)
++                    if EFFECTIVE_NEW_SCHED and not embeddings:
++                        with self.slot_cv:
++                            own_pfx = self._slot_prefix(slot, prompt, {})
++                        other_eff = self._effective_new_tokens(prompt, embeddings, exclude_slot=slot)
++                        bgen_eff = min(max(1, len(prompt) - own_pfx), other_eff)
++                    else:
++                        bgen_eff = len(prompt)
++                    self.progress, self.progress_ms, self.reused = None, 0, 0
+                     self.slot_live[slot] = live
+                     self._last_done = None                  # (#879: this admission's DONE decides below)
+                     if COALESCE_PREFILL > 1 and not embeddings:
+@@ -2152,7 +2257,9 @@ class StrataEngine:
+                         now_m = time.monotonic()
+                         if (asked_n < 8 and (asked_n == 0 or now_m - asked_at >= 2.0) and
+                                 not embeddings and yields < self.YIELDS_MAX and
+-                                self._shorter_waiting(len(prompt))):
++                                self._shorter_waiting(self._remaining_read(len(prompt), bgen_eff))):
++                            rem_ask = self._remaining_read(len(prompt), bgen_eff)
++                            print(f"[strata] parallel: batch BYIELD {slot} (rem={rem_ask}, total={len(prompt)}, try={asked_n + 1})", flush=True)
+                             self._send_for(born, f"BYIELD {slot}")
+                             asked_at = now_m
+                             asked_n += 1
+@@ -2254,6 +2361,8 @@ class StrataEngine:
+                         admission_pending = False
+                         # what the slot's sessions hold now: the prompt and every token fed (all but the last one)
+                         self.slot_held[slot] = list(prompt) + out[gen0:-1] if len(out) > gen0 else []
++                        if not embeddings and self.slot_held[slot]:
++                            self._note_recent_stream(self.slot_held[slot])
+                         if f[3:4] == ["nonfinite"]:              # #879: the engine dropped the slot's state
+                             self.slot_held[slot] = []
+                             raise EngineNonFinite("the engine's logits became non-finite (#879)")
+@@ -2326,6 +2435,13 @@ class StrataEngine:
+             earlier_reads = yielded_legs[:-1] if ended_on_yield else yielded_legs
+             if earlier_reads and isinstance(self.last, dict):
+                 self.last = prefill_leg_stats(earlier_reads, self.last, len(ids))
++            # v2.2.2 A2: record completed/started conversation stream in finally: so early consumer
++            # break (GeneratorExit on EOS_IDS / stop strings) still populates _recent_streams!
++            if (not embeddings and not ended_on_yield and not self._ctl_erred and
++                    (out or (isinstance(self.last, dict) and self.last.get("finish") in ("stop", "length", "hold")))):
++                rec = (list(ids) + out[:-1]) if out else list(ids)
++                if len(rec) >= self.SLOT_PREFIX_MIN:
++                    self._note_recent_stream(rec)
+             if holding:
+                 self.ctl.release()
+             if admit_wait:
+@@ -2342,6 +2458,8 @@ class StrataEngine:
+                 if phase == "slot" and bdone_in:
+                     stream = list(prompt) + out[gen0:] if gen0 is not None and len(out) > gen0 else None
+                     self.slot_held[slot] = stream[:-1] if stream else []     # as the BDONE wait leaves it
++                    if not embeddings and self.slot_held[slot]:
++                        self._note_recent_stream(self.slot_held[slot])
+                     with self.slot_cv:
+                         self.slot_busy[slot] = False
+                         self.slot_claims.discard(slot)
+@@ -3997,6 +4115,8 @@ class Service:
+         self.reasoning_budget_configured = False         # the config named reasoning_budget_tokens (0 included): no family default
+         self.reasoning_budget_tokens = 0                 # #123: the config's default thinking budget (0: none)
+         self.repeat_stop_tokens = REPEAT_STOP_TOKENS     # #606: one token this many times in a row ends a reply (0: off)
++        self.answer_loop_stop = True                     # x99-v2.2.3: stop verbatim multi-token loops in answering phase
++        self.max_output_tokens_cap = 0                   # x99-v2.2.3: hard server-side cap on max_tokens (0: off)
+         self.anthropic_think_unasked = True               # #278: "anthropic_thinking": "on_request" -> False
+         self.undeclared_tool_calls = "text"               # #4622: config "undeclared_tool_calls": "call" hands a call of an undeclared name to the client
+         self.tool_call_recovery = True                    # default on (0.2.8): tool calls in forms next to the template's; config "tool_call_recovery": false turns it off
+@@ -5154,6 +5274,10 @@ class Service:
+             if ctx <= 0:
+                 raise EngineStarting("the engine is starting (a minute or two); try again shortly")
+         room = ctx - CTX_SLACK - len(ids)
++        cap = getattr(self, "max_output_tokens_cap", 0)
++        if cap and max_new is not None and max_new > cap:
++            print(f"[strata] max_tokens {max_new} capped to {cap} (max_output_tokens_cap)", flush=True)
++            max_new = cap
+         if max_new is None or max_new <= 0 or (self.fit_max_tokens and room < 1):
+             if room < 1:
+                 # A prompt refused for the context is not kept (#567): the client cannot resend it unchanged.  The
+@@ -5162,7 +5286,7 @@ class Service:
+                 raise ContextOverflow("request exceeds the context window: "
+                                       f"prompt ({len(ids)} tokens) leaves no room to answer in the context "
+                                       f"({ctx}); requests are never truncated", prompt=len(ids), context=ctx)
+-            max_new = room
++            max_new = min(room, cap) if cap else room
+         elif max_new > room:
+             floor = fit_floor(ctx)
+             if self.fit_max_tokens and room < floor:
+@@ -5357,6 +5481,9 @@ class Service:
+         if defaults:                   # the request's own fields win (explicit 0 stays greedy)
+             req_values = {k: v for k, v in (sampling or {}).items() if v is not None}
+             sampling = {**defaults, **req_values}
++        cap = getattr(self, "max_output_tokens_cap", 0)
++        if cap and max_new and max_new > cap:
++            max_new = cap
+         # #123: read after the merge, so a budget shared through POST /settings is seen like the other keys
+         budget = self.reasoning_budget(sampling) if thinking else None
+         if thinking and not budget and self.answer_room and max_new and max_new >= ANSWER_ROOM_MIN_CAP:
+@@ -5426,6 +5553,8 @@ class Service:
+         timings, before = None, None                    # this request's timings; the engine's `last` before it
+         recovery_count, reasoning_text, repeat_coverage = 0, "", 0.0
+         looped, next_loop_check = False, LOOP_CHECK_EVERY       # #728: reasoning that repeats whole passages
++        answer_ids, answer_looped, answer_loop_period = [], False, 0
++        next_answer_loop_check = ANSWER_LOOP_MIN_TOKENS
+         raw_ids = []                                    # every generated id (STRATA_DEBUG: dump raw model text)
+         admission_rejected = False                      # #3040: the engine's batch slots refused it before it read anything
+         emb, self.embeddings.path = getattr(self.embeddings, "path", None), None   # this run's to delete now
+@@ -5622,6 +5751,14 @@ class Service:
+                                 if stops is not None and stops.hit is not None:
+                                     finish = "stop"         # gen.close() below STOPs the engine, as for a stop token
+                                     break
++                                if parser.state != "reasoning":
++                                    answer_ids.append(t)
++                                    if self.answer_loop_stop and len(answer_ids) >= next_answer_loop_check:
++                                        next_answer_loop_check = len(answer_ids) + ANSWER_LOOP_CHECK_EVERY
++                                        answer_loop_period = answer_repeat_period(answer_ids)
++                                        if answer_loop_period:
++                                            answer_looped = True
++                                            break
+                                 if (self.reasoning_loop_recovery and not recovery_count and parser.state == "reasoning"
+                                         and n >= next_loop_check and not parser.buf and not parser.pending
+                                         and not detok.pending()):
+@@ -5786,6 +5923,8 @@ class Service:
+                                                              declared_only=declared_only,
+                                                              deferred=deferred or self.undeclared_tool_calls == "call")
+                                     detok, tail, parser_done, force, budget = Detokenizer(self.tok), "", False, None, None
++                                    answer_ids.clear()
++                                    next_answer_loop_check = ANSWER_LOOP_MIN_TOKENS
+                                     if forced_text:     # a forced call (tool_choice): its opening again, read as
+                                         for ev in cut(parser.feed(forced_text)):     # if the model had written it
+                                             yield "event", ev
+@@ -5825,6 +5964,10 @@ class Service:
+                         prompt = prompt + seg + extra
+                     if cancel.is_set():
+                         finish = "cancel"
++                    elif answer_looped:
++                        print(f"[strata] the answer repeated a {answer_loop_period}-token block verbatim at "
++                              f"{n} tokens ({len(answer_ids)} answer tokens): ended as \"length\" "
++                              "(answer_loop_stop in strata-<model>.json; false turns this off)", flush=True)
+                     elif looped:
+                         print(f"[strata] the thinking repeated the same passages (coverage={repeat_coverage:.3f}) at "
+                               f"{n} tokens: ended as \"length\" (reasoning_loop_recovery: \"stop\" in "
+@@ -8727,6 +8870,16 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
+         raise SystemExit("[strata] config \"reasoning_loop_recovery\" must be false, \"stop\" or \"recover\", "
+                          f"not {recovery!r}")
+     svc.reasoning_loop_recovery = recovery
++    als = cfg.get("answer_loop_stop", True)
++    if not isinstance(als, bool):
++        raise SystemExit(f"[strata] config \"answer_loop_stop\" must be true or false, not {als!r}")
++    svc.answer_loop_stop = als
++    cap = cfg.get("max_output_tokens_cap", 0)
++    if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
++        raise SystemExit(f"[strata] config \"max_output_tokens_cap\" must be a whole number >= 0 (0 = off), not {cap!r}")
++    svc.max_output_tokens_cap = cap
++    if cap:
++        print(f"[strata] max output cap: {cap} tokens (max_output_tokens_cap)", flush=True)
+     svc.gpu_index = monitored_gpu(gpu_list(cfg), env if a.engine == "strata" else None, cfg.get("backend"))   # the card the engine runs on (#51, #4640)
+     svc.gpu_indices = gpu_list(cfg)                     # ... or every card of a layer split (issue #112)
+     if a.engine == "strata" and groups:                 # replicas: every card of every group
+diff --git a/terminal/serve/server_parts/base.py b/terminal/serve/server_parts/base.py
+index 9478a3ba4..c0d7b19bb 100644
+--- a/terminal/serve/server_parts/base.py
++++ b/terminal/serve/server_parts/base.py
+@@ -149,6 +149,43 @@ LOOP_TAIL_CHARS = 2048           # chars at the end of the reasoning also checke
+ 
+ LOOP_TAIL_PERIOD = 64            # a period at most this long in that tail reads as a fully repeated window
+ 
++# x99-v2.2.3: non-reasoning (answering / tool-arg) verbatim token-ID periodic loop circuit-breaker.
++# Requires >= ANSWER_LOOP_MIN_REPEATS full identical consecutive copies covering >= ANSWER_LOOP_MIN_TOKENS
++# tail tokens (language-agnostic for CJK/code/JSON, zero false positives on incrementing tables/code).
++ANSWER_LOOP_CHECK_EVERY = 256
++ANSWER_LOOP_MIN_TOKENS = 1024
++ANSWER_LOOP_MIN_REPEATS = 3
++ANSWER_LOOP_MAX_PERIOD = 640
++
++
++def answer_repeat_period(token_ids, *, min_tokens=ANSWER_LOOP_MIN_TOKENS,
++                         min_repeats=ANSWER_LOOP_MIN_REPEATS,
++                         max_period=ANSWER_LOOP_MAX_PERIOD) -> int:
++    """Return the shortest verbatim period p in [1, max_period] if the tail of `token_ids` consists of
++    at least `min_repeats` consecutive identical copies of a p-token block covering at least `min_tokens`
++    tokens; otherwise 0."""
++    n = len(token_ids)
++    floor = max(2, int(min_tokens))
++    if n < floor or min_repeats < 2 or max_period < 1:
++        return 0
++    max_p = min(int(max_period), n // int(min_repeats))
++    if max_p < 1:
++        return 0
++    last0 = token_ids[-1]
++    last1 = token_ids[-2]
++    for p in range(1, max_p + 1):
++        if token_ids[-1 - p] != last0 or token_ids[-1 - 2 * p] != last0:
++            continue
++        if p >= 2 and token_ids[-2 - p] != last1:
++            continue
++        need = max(floor, int(min_repeats) * p)
++        if n < need:
++            continue
++        tail = token_ids[n - need:]
++        if tail[p:] == tail[:-p]:
++            return p
++    return 0
++
+ 
+ def reasoning_repeat_coverage(text):
+     """Coverage of recent words by 12-word passages seen at least three times.
+diff --git a/terminal/serve/test_answer_loop_and_cap.py b/terminal/serve/test_answer_loop_and_cap.py
+new file mode 100644
+index 000000000..e58d1ef14
+--- /dev/null
++++ b/terminal/serve/test_answer_loop_and_cap.py
+@@ -0,0 +1,110 @@
++import threading
++import unittest
++
++from serve.server import ContextOverflow, Service, answer_repeat_period
++from serve.test_reasoning_loop_recovery import RecordingEngine, Tokenizer
++
++
++class _StubTemplate:
++    source = ""
++
++    def render(self, messages, tools=None, **kwargs):
++        return "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"
++
++
++class AnswerLoopAndCapTests(unittest.TestCase):
++    def setUp(self):
++        self.tok = Tokenizer()
++        self.ids = self.tok.encode(
++            "<|im_start|>user\nWrite a summary.<|im_end|>\n<|im_start|>assistant\n",
++            parse_special=True,
++        )
++
++    def test_period_detects_cjk_and_code_verbatim_loops(self):
++        block24 = list(range(100, 124))
++        self.assertEqual(answer_repeat_period(block24 * 42), 0)       # 1008 < 1024
++        self.assertEqual(answer_repeat_period(block24 * 43), 24)      # 1032 >= 1024
++
++        block500 = list(range(1000, 1500))
++        self.assertEqual(answer_repeat_period(block500 * 2 + block500[:200]), 0)
++        self.assertEqual(answer_repeat_period(block500 * 3), 500)
++
++        noise = list(range(5000, 5600))
++        self.assertEqual(answer_repeat_period(noise + block24 * 43), 24)
++
++    def test_period_zero_false_positive_on_incrementing_code_and_tables(self):
++        rows = []
++        for i in range(200):
++            rows.extend([10, 11, 12, 13, 14, 15, 16, 17, 18, 2000 + i])
++        self.assertEqual(answer_repeat_period(rows), 0)
++
++        block400 = list(range(3000, 3400))
++        self.assertEqual(answer_repeat_period(block400 * 2), 0)
++
++    def test_answering_loop_stops_early_when_thinking_disabled(self):
++        phrase = "正文复读测试验证自动熔断。"   # 39 UTF-8 bytes/tokens in ByteTokenizer
++        runaway = phrase * 80                  # 3,120 tokens
++        engine = RecordingEngine(self.tok, [runaway])
++        svc = Service(engine, self.tok, _StubTemplate())
++        svc.answer_loop_stop = True
++        svc.max_output_tokens_cap = 65536
++        events = list(svc.run(self.ids, False, [], 128000, {}, threading.Event()))
++        done = [v for k, v in events if k == "done"][-1]
++        self.assertEqual(done["finish"], "length")
++        self.assertGreaterEqual(done["completion_tokens"], 1024)
++        self.assertLess(done["completion_tokens"], 1400)
++        # Defense-in-depth cap also clamped engine call from 128000 -> 65536
++        self.assertEqual(engine.calls[0][1], 65536)
++
++    def test_answering_loop_can_be_disabled(self):
++        phrase = "alpha beta gamma delta epsilon zeta eta theta. "
++        runaway = phrase * 45
++        engine = RecordingEngine(self.tok, [runaway])
++        svc = Service(engine, self.tok, _StubTemplate())
++        svc.answer_loop_stop = False
++        events = list(svc.run(self.ids, False, [], 10000, {}, threading.Event()))
++        done = [v for k, v in events if k == "done"][-1]
++        self.assertEqual(done["finish"], "stop")
++        self.assertGreater(done["completion_tokens"], 1500)
++
++    def test_answering_loop_stops_after_normal_thinking(self):
++        thinking = "Let me check the requirements quickly.\n</think>\n"
++        phrase = "repeating answer clause after think block. "
++        engine = RecordingEngine(self.tok, [thinking + phrase * 60])
++        svc = Service(engine, self.tok, _StubTemplate())
++        svc.answer_loop_stop = True
++        events = list(svc.run(self.ids, True, [], 65536, {}, threading.Event()))
++        done = [v for k, v in events if k == "done"][-1]
++        self.assertEqual(done["finish"], "length")
++        self.assertLess(done["completion_tokens"], 1600)
++
++    def test_max_output_tokens_cap_in_prepare(self):
++        engine = RecordingEngine(self.tok, ["ok"])
++        engine.max_context = 524288
++        svc = Service(engine, self.tok, _StubTemplate())
++        svc.max_output_tokens_cap = 65536
++
++        msgs = [{"role": "user", "content": "hi"}]
++        _, _, m1 = svc.prepare(msgs, None, {}, 128000)
++        self.assertEqual(m1, 65536)
++
++        _, _, m2 = svc.prepare(msgs, None, {}, None)
++        self.assertEqual(m2, 65536)
++
++        _, _, m3 = svc.prepare(msgs, None, {}, 65536)
++        self.assertEqual(m3, 65536)
++
++        _, _, m4 = svc.prepare(msgs, None, {}, 4096)
++        self.assertEqual(m4, 4096)
++
++        engine.max_context = 8192
++        _, _, m5 = svc.prepare(msgs, None, {}, 128000)
++        self.assertLess(m5, 8192)
++
++        engine.max_context = 10
++        with self.assertRaises(ContextOverflow):
++            svc.prepare(msgs, None, {}, 128000)
++
++
++if __name__ == "__main__":
++    unittest.main()

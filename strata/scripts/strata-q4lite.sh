@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.2.1
+# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.2.3
 # Coexists cleanly with Qwen3.8-Flash-Next (x99-p18-v1.0) without modifying $DATA_DIR/current.
 # Usage:
 #   strata-q4lite.sh start [q4lite-par4-512k]
@@ -168,7 +168,32 @@ start_engine() {
   if [ "${KV_COPY_RESIDENT:-0}" -gt 0 ]; then
     SCHED_ENV="${SCHED_ENV} STRATA_KV_COPY_RESIDENT=1"
   fi
+  if [ -z "${STRATA_PIPED_DECODE_REFILL+x}" ] && [ -n "${PIPED_DECODE_REFILL:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_DECODE_REFILL=${PIPED_DECODE_REFILL}"
+  fi
+  if [ -z "${STRATA_PIPED_DECODE_REFILL_MIN_MS+x}" ] && [ -n "${PIPED_DECODE_REFILL_MIN_MS:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_DECODE_REFILL_MIN_MS=${PIPED_DECODE_REFILL_MIN_MS}"
+  fi
+  if [ -z "${STRATA_PIPED_DECODE_REFILL_SUBTRACT+x}" ] && [ -n "${PIPED_DECODE_REFILL_SUBTRACT:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_PIPED_DECODE_REFILL_SUBTRACT=${PIPED_DECODE_REFILL_SUBTRACT}"
+  fi
+  if [ -z "${STRATA_SPILL_WRITE_MBS+x}" ] && [ "${SPILL_WRITE_MBS:-0}" -gt 0 ] 2>/dev/null; then
+    SCHED_ENV="${SCHED_ENV} STRATA_SPILL_WRITE_MBS=${SPILL_WRITE_MBS}"
+  fi
+  if [ -z "${STRATA_SPILL_WRITE_CHUNK_KIB+x}" ] && [ "${SPILL_WRITE_CHUNK_KIB:-0}" -gt 0 ] 2>/dev/null; then
+    SCHED_ENV="${SCHED_ENV} STRATA_SPILL_WRITE_CHUNK_KIB=${SPILL_WRITE_CHUNK_KIB}"
+  fi
+  if [ -z "${STRATA_SKIP_SUPERSEDED_SLOT_PARK+x}" ] && [ -n "${SKIP_SUPERSEDED_SLOT_PARK:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_SKIP_SUPERSEDED_SLOT_PARK=${SKIP_SUPERSEDED_SLOT_PARK}"
+  fi
+  if [ -z "${STRATA_EFFECTIVE_NEW_SCHED+x}" ] && [ -n "${EFFECTIVE_NEW_SCHED:-}" ]; then
+    SCHED_ENV="${SCHED_ENV} STRATA_EFFECTIVE_NEW_SCHED=${EFFECTIVE_NEW_SCHED}"
+  fi
 
+  local PARK_GAIN_ARGS=""
+  if [ "${CONV_CACHE_PARK_GAIN:-0}" -gt 0 ] 2>/dev/null; then
+    PARK_GAIN_ARGS="$(printf '%b' "        \"--conversation-cache-park-gain\",\n        \"${CONV_CACHE_PARK_GAIN}\",")"
+  fi
   SPILL_ARGS=""
   if [ "${CONV_SPILL_MIB:-0}" -gt 0 ] 2>/dev/null; then
       if [ -n "${CONV_SPILL_DIR:-}" ]; then
@@ -234,6 +259,17 @@ start_engine() {
   if [ -n "${REASONING_LOOP_RECOVERY:-}" ] && [ "${REASONING_LOOP_RECOVERY}" != "false" ]; then
     LOOP_REC_JSON='    "reasoning_loop_recovery": "'"$REASONING_LOOP_RECOVERY"'",'
   fi
+  local ANSWER_GUARD_JSON=""
+  if [ -n "${ANSWER_LOOP_STOP:-}" ]; then
+    ANSWER_GUARD_JSON="    \"answer_loop_stop\": ${ANSWER_LOOP_STOP},"
+  fi
+  if [ "${MAX_OUTPUT_CAP:-0}" -gt 0 ] 2>/dev/null; then
+    ANSWER_GUARD_JSON="${ANSWER_GUARD_JSON:+${ANSWER_GUARD_JSON}
+}    \"max_output_tokens_cap\": ${MAX_OUTPUT_CAP},"
+  fi
+  if [ -n "$ANSWER_GUARD_JSON" ]; then
+    ANSWER_GUARD_JSON="$(printf '%b' "$ANSWER_GUARD_JSON")"
+  fi
 
   docker exec "$C" mkdir -p /data/config
   docker exec -i "$C" bash -c "cat > '$CFG'" <<JSON
@@ -267,7 +303,7 @@ ${MTP_Q4_LINES:+$MTP_Q4_LINES
 }        "--max-context",
         "$MAX_CONTEXT",
         "--kv",
-        "int8",
+        "${KV_FORMAT:-int8}",
         "--vram-reserve-mib",
         "$VRAM_RESERVE_MIB",
         "--vram-reserve-later-mib",
@@ -297,7 +333,8 @@ ${MTP_Q4_LINES:+$MTP_Q4_LINES
         "$CONV_CACHE_SHORT_TTL",
         "--conversation-cache-short-slots",
         "$CONV_CACHE_SHORT_SLOTS",
-        "--conversation-spill-mib",
+${PARK_GAIN_ARGS:+$PARK_GAIN_ARGS
+}        "--conversation-spill-mib",
         "${CONV_SPILL_MIB:-0}",
 ${SPILL_ARGS:+$SPILL_ARGS
 }
@@ -327,6 +364,7 @@ ${PLE_ARGS:+$PLE_ARGS
     },
     "reasoning_budget_tokens": $THINK_BUDGET,
 ${LOOP_REC_JSON:+$LOOP_REC_JSON
+}${ANSWER_GUARD_JSON:+$ANSWER_GUARD_JSON
 }${PAR_JSON:+$PAR_JSON
 }    "max_queue": $MAX_QUEUE,
     "queue_timeout": $QUEUE_TIMEOUT,
@@ -348,6 +386,9 @@ JSON
   local -a V22_OVERRIDES=()
   local v
   for v in \
+    STRATA_PIPED_DECODE_REFILL STRATA_PIPED_DECODE_REFILL_MIN_MS STRATA_PIPED_DECODE_REFILL_SUBTRACT \
+    STRATA_SKIP_SUPERSEDED_SLOT_PARK STRATA_EFFECTIVE_NEW_SCHED \
+    STRATA_SPILL_WRITE_MBS STRATA_SPILL_WRITE_CHUNK_KIB \
     STRATA_P18_Q8_FUSE \
     STRATA_V22_Q8_PAIR STRATA_V22_GDN STRATA_V22_BATCH_GDN_QFUSE STRATA_V22_GDN_DC \
     STRATA_V22_ADAPT_DVO STRATA_V22_ADAPT_DVO_LOG \

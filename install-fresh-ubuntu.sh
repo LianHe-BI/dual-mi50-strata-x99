@@ -39,7 +39,7 @@ usage() {
 Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
 
 Routes for --build:
-  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.1, Qwen4-35B-A3B UD-Q4_K_XL, default)
+  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.3, Qwen4-35B-A3B UD-Q4_K_XL, default)
   qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
 EOF
@@ -139,26 +139,26 @@ build_route_qfn() {
 }
 
 build_route_q4lite() {
-  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2.1 ==="
+  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2.3 ==="
   if [ ! -d "$REPO_DIR_Q4LITE/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR_Q4LITE"
-    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2.1 6e38f588a
-    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.1.patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2.3 6e38f588a
+    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.3.patch"
     run_cmd git -C "$REPO_DIR_Q4LITE" add -A
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2.1 patch"
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.1 -m "x99 P18 Q4Lite v2.2.1"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2.3 patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.3 -m "x99 P18 Q4Lite v2.2.3"
   else
-    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.1 patch signature..."
-    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" || ! grep -q 'struct ReadPin' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" || ! grep -q 'conversations.reclaim_short' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp"; }; then
-      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.1 applied (missing kernel or SSD retry changes)." >&2
-      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, on v2.2 apply strata/patches/x99-p18-q4lite-v2.2.1-delta.patch, or pass ALLOW_EXISTING_REPO=1." >&2
+    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.3 patch signature..."
+    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" 2>/dev/null || ! grep -q 'STRATA_SPILL_WRITE_MBS' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" 2>/dev/null || ! grep -q 'STRATA_PIPED_DECODE_REFILL' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp" 2>/dev/null || ! grep -q 'answer_repeat_period' "$REPO_DIR_Q4LITE/terminal/serve/server_parts/base.py" 2>/dev/null || ! grep -q 'max_output_tokens_cap' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null; }; then
+      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.3 applied (missing v2.2.3 concurrency, spill pacing, or answer-guard changes)." >&2
+      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, on a v2.2.1 checkout apply strata/patches/x99-p18-q4lite-v2.2.3-delta.patch, or pass ALLOW_EXISTING_REPO=1." >&2
       exit 1
     fi
   fi
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
     bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2.1" BUILD_VISION="$BUILD_VISION" \
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2.3" BUILD_VISION="$BUILD_VISION" \
     bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 
@@ -235,7 +235,7 @@ if [ "$DO_PREFLIGHT" = "1" ]; then
 fi
 
 if [ "$DO_HOST" = "1" ]; then
-  echo "=== [2/5] Host sysctl, journald, and MI50 thermal guard ==="
+  echo "=== [2/5] Host sysctl, journald, daily fstrim, and MI50 thermal guard ==="
   run_cmd install -m 644 "$BUNDLE_DIR/host/99-mi50-vm.conf" /etc/sysctl.d/99-mi50-vm.conf
   run_cmd install -m 644 "$BUNDLE_DIR/host/99-autoreboot.conf" /etc/sysctl.d/99-autoreboot.conf
   run_cmd sysctl --system
@@ -248,9 +248,20 @@ if [ "$DO_HOST" = "1" ]; then
   fi
   run_cmd install -m 644 "$BUNDLE_DIR/host/mi50-guard.service" /etc/systemd/system/mi50-guard.service
   run_cmd install -m 644 "$BUNDLE_DIR/host/mi50-guard.timer" /etc/systemd/system/mi50-guard.timer
+  HAS_FSTRIM_TIMER=0
+  if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files fstrim.timer 2>/dev/null | grep -q '^fstrim\.timer'; then
+    HAS_FSTRIM_TIMER=1
+    run_cmd mkdir -p /etc/systemd/system/fstrim.timer.d
+    run_cmd install -m 644 "$BUNDLE_DIR/host/fstrim-daily.conf" /etc/systemd/system/fstrim.timer.d/override.conf
+  fi
   run_cmd systemctl daemon-reload
   run_cmd systemctl enable --now mi50-guard.timer
   run_cmd systemctl start mi50-guard.service
+  if [ "$HAS_FSTRIM_TIMER" = "1" ]; then
+    run_cmd systemctl enable --now fstrim.timer
+  else
+    echo "Notice: fstrim.timer unit not present on this host; skipped installing and enabling daily fstrim timer."
+  fi
   echo "Reminder: verify /etc/default/grub includes 'intel_iommu=off pcie_aspm=off' (see host/grub-dual-mi50.example) and reboot once if updated."
 fi
 

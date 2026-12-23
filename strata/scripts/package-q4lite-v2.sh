@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2.1/ without touching QFN $DATA_DIR/current.
+# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2.3/ without touching QFN $DATA_DIR/current.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +7,7 @@ BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-VERSION="${VERSION:-x99-p18-q4lite-v2.2.1}"
+VERSION="${VERSION:-x99-p18-q4lite-v2.2.3}"
 BUILD_VISION="${BUILD_VISION:-1}"
 REL_DIR="$DATA_DIR/releases/$VERSION"
 
@@ -44,15 +44,15 @@ fi
 chmod 755 "$TMP_REL/bin/"*
 
 python3 - "$REPO_DIR/terminal" "$TMP_REL/serve" <<'PY'
-import pathlib, shutil, sys
+import fnmatch, pathlib, shutil, sys
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 skip_top = {"tests", "tools", "__pycache__", ".pytest_cache"}
 for item in sorted(src.iterdir()):
-    if item.name in skip_top or item.name.startswith("."):
+    if item.name in skip_top or item.name.startswith(".") or fnmatch.fnmatch(item.name, "*.bak-*"):
         continue
     target = dst / item.name
     if item.is_dir():
-        shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".git"))
+        shutil.copytree(item, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".git", "*.bak-*"))
     else:
         shutil.copy2(item, target)
 # Stage Qwen4 runtime tokenizer/reader modules imported via sys.path.insert(0, ROOT / "tools") in serve/server.py
