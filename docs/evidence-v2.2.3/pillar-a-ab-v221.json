@@ -1,0 +1,94 @@
+{
+  "label": "v2.2.1_baseline",
+  "nonce": "ab221",
+  "parity": [
+    {
+      "idx": 0,
+      "completion_tokens": 96,
+      "text": "1. HBM2 uses a wide, stacked 3D architecture with through-silicon vias placed directly on the processor package, whereas DDR3 uses a flat planar layout connected through traces on a motherboard.\n2. HBM2 achieves dramatically higher bandwidth (up to 256 GB/s or more per stack) by using very wide per-channel interfaces (128-bit per channel across eight channels), while DDR3 relies on narrower channels (64",
+      "total_s": 0.749
+    },
+    {
+      "idx": 1,
+      "completion_tokens": 96,
+      "text": "```python\ndef binary_search(arr, target):\n    \"\"\"Search for target in a sorted list. Returns index or -1.\"\"\"\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n",
+      "total_s": 0.507
+    },
+    {
+      "idx": 2,
+      "completion_tokens": 49,
+      "text": "101, 103, 107, 109, 113, 127, 131, 137, 139, 149",
+      "total_s": 0.277
+    }
+  ],
+  "test2_a1": {
+    "d1": {
+      "ttft_s": 2.647,
+      "total_s": 29.235,
+      "tok": 550,
+      "dec_tps": 20.7
+    },
+    "d2": {
+      "ttft_s": 6.886,
+      "total_s": 35.271,
+      "tok": 550,
+      "dec_tps": 19.4
+    },
+    "cold48k": {
+      "prompt_tok": 60427,
+      "ttft_s": 39.756,
+      "total_s": 40.184
+    },
+    "piped_window_rates_rows_s": [
+      82.5,
+      126.5,
+      113.2,
+      126.0,
+      108.6,
+      96.4,
+      74.6
+    ],
+    "refill_ms_samples": [],
+    "piped_lines": [
+      "strata verify: layers [21, 40) have experts out of VRAM (a prompt loan, a shrink or a swap): the doorbell graph runs the windows",
+      "strata batch: a read right after a read: the slots decoded 125 rows in 1516 ms first",
+      "strata verify: layers [21, 40) are 100% VRAM resident again: the zero-doorbell graph",
+      "strata verify: layers [21, 40) have experts out of VRAM (a prompt loan, a shrink or a swap): the doorbell graph runs the windows",
+      "strata batch: a read right after a read: the slots decoded 192 rows in 1518 ms first",
+      "strata batch: piped read 8192 tokens in 3745 ms (to 8192 of 60427), then the slots decoded 173 rows in 1528 ms",
+      "strata batch: piped read 8192 tokens in 3817 ms (to 16384 of 60427), then the slots decoded 193 rows in 1532 ms",
+      "strata batch: piped read 8192 tokens in 3860 ms (to 24576 of 60427), then the slots decoded 165 rows in 1519 ms",
+      "strata batch: piped read 8192 tokens in 3929 ms (to 32768 of 60427), then the slots decoded 145 rows in 1504 ms",
+      "strata batch: piped read 8192 tokens in 3952 ms (to 40960 of 60427), then the slots decoded 92 rows in 1234 ms",
+      "strata verify: layers [21, 40) are 100% VRAM resident again: the zero-doorbell graph"
+    ]
+  },
+  "test3_a2": {
+    "chat40k_turn2": {
+      "prompt_tok": 50772,
+      "ttft_s": 25.089,
+      "total_s": 25.476
+    },
+    "cold56k": {
+      "prompt_tok": 70486,
+      "ttft_s": 25.137,
+      "total_s": 26.094
+    },
+    "yield_lines": [
+      "strata serve: prompt 70486 tokens = 0 reused + 70486 read in 25040 ms (2814.9 tok/s), 1 generated in 31 ms (31.9 tok/s), drafts accepted 0 of 0, 3 checkpoints",
+      "strata serve: prompt 70487 tokens = 70486 reused + 1 read in 3 ms (317.9 tok/s), 1 generated in 13 ms (74.1 tok/s), drafts accepted 0 of 0, 3 checkpoints",
+      "strata serve: prompt 50772 tokens = 50372 reused + 400 read in 1471 ms (271.9 tok/s), 1 generated in 14 ms (73.6 tok/s), drafts accepted 0 of 0, 3 checkpoints"
+    ]
+  },
+  "test4_b1": {
+    "b_turn2": {
+      "prompt_tok": 49107,
+      "ttft_s": 1.848,
+      "total_s": 1.866,
+      "text": "ACK_B2"
+    },
+    "log_lines": [
+      "strata serve: prompt 49107 tokens = 46651 reused + 2456 read in 1794 ms (1369.4 tok/s), 4 generated in 30 ms (132.6 tok/s), drafts accepted 2 of 2, 2 checkpoints"
+    ]
+  }
+}

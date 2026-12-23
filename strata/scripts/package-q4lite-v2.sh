@@ -71,13 +71,16 @@ cp -p "$BUNDLE_STRATA/scripts/strata-q4lite.sh" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/switch_newapi_model.py" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_v2_prod.py" "$TMP_REL/scripts/"
 cp -p "$BUNDLE_STRATA/scripts/verify_q4lite_spill.py" "$TMP_REL/scripts/"
-chmod 755 "$TMP_REL/scripts/strata-q4lite.sh"
+if [ -f "$BUNDLE_STRATA/scripts/test_verify_q4lite_scripts.py" ]; then
+  cp -p "$BUNDLE_STRATA/scripts/test_verify_q4lite_scripts.py" "$TMP_REL/scripts/"
+fi
+chmod 755 "$TMP_REL/scripts/strata-q4lite.sh" "$TMP_REL/scripts/verify_q4lite_v2_prod.py"
 
 cp -p "$BUNDLE_STRATA/tuning/q4lite-gfx906-rocblas-5.5.0.cd957402309.txt" "$DATA_DIR/tuning/"
 
 (
   cd "$TMP_REL"
-  find bin profiles scripts serve -type f ! -name "*.pyc" | sort | xargs sha256sum > SHA256SUMS
+  find bin profiles scripts serve -type f ! -name "*.pyc" ! -name "*.pyo" ! -path "*/__pycache__/*" ! -name "*.bak-*" | sort | xargs sha256sum > SHA256SUMS
   sha256sum -c --quiet SHA256SUMS
 )
 

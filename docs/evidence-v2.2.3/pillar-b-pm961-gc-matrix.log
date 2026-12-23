@@ -1,0 +1,102 @@
+Live tap active=0 (idle, safe to benchmark)
+
+=== [0A] Source check: Does spill_writer dump all checkpoints? ===
+13666:                const bool ok = spill_id && spill.put(img, *spill_id, e, &serial);
+13695:        std::optional<strata::core::BackgroundWriter<strata::core::SavedConversation>> spill_writer;
+13711:            spill_writer.emplace([&](const strata::core::SavedConversation& s) { return spill_write(s, "evicted from RAM, written in the background"); },
+13715:                if (spill_ready(v, "evicted from RAM")) spill_writer->push(std::move(v));
+13720:            if (!spill_writer) return 0;
+13722:            for (auto& d : spill_writer->take_done()) n += d.item.bytes();
+13729:            if (spill_writer) {
+13730:                n += spill_writer->take_queued().size();
+13731:                spill_writer->wait_idle();
+13732:                for (auto& d : spill_writer->take_done()) n += d.serial == 0 ? 1 : 0;   // (a written one is counted below)
+13957:                if (!fits && spill_writer) {
+13958:                    spill_writer->wait_idle();
+13977:                            if (spill_writer) {   // (2c: the victim went to the background writer: its memory is back once written)
+13978:                                spill_writer->wait_idle();
+14062:                    if (mem_after_ok && spill_writer && spill_ready(image, "oversize RAM budget")) {
+14063:                        spill_writer->push(std::move(image));
+18935:            if (spill_writer) {
+18938:                spill_writer->for_each_held([&](const strata::core::SavedConversation& s) {
+18943:                    spill_writer->wait_idle();
+18944:                    auto done = spill_writer->take_done();
+
+--- conversation_file.cpp L1260-1290 ---
+L1260: }
+L1261: } // namespace
+L1262: 
+L1263: std::vector<ConversationCheckpoint> session_checkpoints_to_save(const std::vector<ConversationCheckpoint>& chain) {
+L1264:     const ConversationCheckpoint* deepest = session_deepest_checkpoint(chain);
+L1265:     if (!deepest) return {};
+L1266:     return {*deepest};
+L1267: }
+L1268: 
+L1269: const ConversationCheckpoint* session_deepest_checkpoint(const std::vector<ConversationCheckpoint>& chain) {
+L1270:     // A pinned shared prefix (pin=N) is the resume point the next queries want, so with one in the chain the file
+L1271:     // keeps the deepest PINNED checkpoint, not a deeper periodic one a long private suffix made past it.  No pin:
+L1272:     // the deepest, as before.
+L1273:     const ConversationCheckpoint* deepest = nullptr;
+L1274:     bool any_pinned = false;
+L1275:     for (const auto& c : chain) any_pinned = any_pinned || c.pinned;
+L1276:     for (const auto& c : chain)
+L1277:         if ((!any_pinned || c.pinned) && (!deepest || c.ids.size() > deepest->ids.size())) deepest = &c;
+L1278:     return deepest;
+L1279: }
+L1280: 
+L1281: uint64_t session_save_peak_bytes(const ConversationCheckpoint* deepest, const SessionSaveLive& live) {
+L1282:     uint64_t n = sat_add(kBlock, uint64_t(1) << 20);                          // write buffer, small vectors
+L1283:     if (deepest) n = sat_add(n, sat_mul(2, deepest->bytes()));                // the list and the image's copy
+L1284:     n = sat_add(n, live.state_bytes);                                         // the live running state
+L1285:     n = sat_add(n, sat_mul(live.tokens, sizeof(int32_t)));                    // its token list
+L1286:     n = sat_add(n, sat_mul(live.images, sizeof(ConversationImageKey)));       // its images
+L1287:     n = sat_add(n, sat_mul(live.kv_layers, sizeof(SessionKvSource) + 256));   // the K/V source directory
+L1288:     return n;
+L1289: }
+L1290: 
+--- PLE probe around /home/<SVC_USER>/strata-0218-wt-p18/engine/src/program/generate.cpp:6192 ---
+L6181:                         return 1;
+L6182:                     }
+L6183:                 }
+L6184:             }
+L6185:         }
+L6186:         // Recommend, never force: when the default direct reads measure slow, switch to the mapped reads (40-100x
+L6187:         // faster on the reporters' drives); an explicit --ple-io direct is kept and only warned about.
+L6188:         if (pio.mode == strata::kernels::PleIo::Direct && std::getenv("STRATA_PLE_PROBE") == nullptr) {
+L6189:             constexpr double kSlowRowsPerS = 15000.0;   // ~60 MB/s of 4 KiB pages; a healthy NVMe is >100k
+L6190:             const double rps = ple_direct_rows_per_s(ple_table);
+L6191:             if (rps >= kSlowRowsPerS)
+L6192:                 std::fprintf(stderr, "strata generate: PLE direct read probe: %.0f rows/s (fine)\n", rps);
+L6193:             if (rps > 0 && rps < kSlowRowsPerS) {
+L6194:                 // #1984 #1971 #2040: on no platform is the switch made on its own.  Windows: the mapped reads stalled prompts (th
+L6195:                 // a token from a cold table with no progress mark).  Linux SATA SSD: the 15K rows/s bar is NVMe-calibrated, a SAT
+L6196:                 // tops out at 10-14K with direct's 16 reads in flight and mapped reads were 7x slower.  The switch is only made w
+L6197:                 // (STRATA_PLE_AUTO_MMAP=1, the 0.1.42 behaviour); otherwise the slow probe warns and direct is kept.
+L6198:                 bool auto_mmap = !o.ple_io_explicit;
+L6199:                 if (const char* am = std::getenv("STRATA_PLE_AUTO_MMAP"); am == nullptr || std::atoi(am) == 0) auto_mmap = false;
+L6200:                 if (auto_mmap) {
+
+=== [0B] Scheduler & Temp Before ===
+scheduler=[none] mq-deadline | max_sectors_kb=128 | Temperature:                        25 Celsius
+
+=== [2A] Clean Baseline under io_sched=none (post-fstrim) ===
+  4K Clean 1T  (QD1)              :  57.31 MiB/s |   14671 IOPS | avg=   65.3 us | p50=  61.7 us | p99=    83.3 us
+  4K Clean 8T  (QD8)              : 405.01 MiB/s |  103682 IOPS | avg=   74.6 us | p50=  69.7 us | p99=   125.4 us
+  4K Clean 16T (PLE-exact)        : 515.61 MiB/s |  131995 IOPS | avg=  118.5 us | p50= 112.1 us | p99=   288.8 us
+
+=== [2B] Production Baseline (16 MiB unthrottled O_DIRECT) vs Paced Chunk Matrix under io_sched=none ===
+  16M unthrottled  | 4K  1T       :   0.25 MiB/s |      64 IOPS | avg=13367.1 us | p50=9905.9 us | p99= 36848.6 us [wr=456.0 MiB/s fsync=33.4ms]
+  16M unthrottled  | 4K 16T (PLE) :   3.53 MiB/s |     903 IOPS | avg=17214.9 us | p50=15344.0 us | p99= 46495.8 us [wr=417.7 MiB/s fsync=31.4ms]
+  256K @ 150 MiB/s | 4K  1T       :  22.28 MiB/s |    5703 IOPS | avg=  166.4 us | p50=  67.8 us | p99=  2509.5 us [wr=149.7 MiB/s fsync= 7.2ms]
+  256K @ 150 MiB/s | 4K 16T (PLE) : 294.79 MiB/s |   75466 IOPS | avg=  209.8 us | p50= 134.0 us | p99=  2388.6 us [wr=149.5 MiB/s fsync= 2.6ms]
+  256K @ 100 MiB/s | 4K  1T       :  37.63 MiB/s |    9634 IOPS | avg=   99.6 us | p50=  65.3 us | p99=  1326.0 us [wr= 99.8 MiB/s fsync= 7.3ms]
+  256K @ 100 MiB/s | 4K 16T (PLE) : 177.73 MiB/s |   45499 IOPS | avg=  348.3 us | p50= 182.0 us | p99=  2746.2 us [wr= 99.4 MiB/s fsync= 7.4ms]
+  128K @ 150 MiB/s | 4K  1T       :  18.64 MiB/s |    4773 IOPS | avg=  205.2 us | p50=  73.5 us | p99=  2373.2 us [wr=149.8 MiB/s fsync= 5.0ms]
+  128K @ 150 MiB/s | 4K 16T (PLE) : 162.82 MiB/s |   41682 IOPS | avg=  372.5 us | p50= 178.6 us | p99=  2553.3 us [wr=149.2 MiB/s fsync= 4.8ms]
+  128K @ 100 MiB/s | 4K  1T       :  16.49 MiB/s |    4222 IOPS | avg=  226.6 us | p50=  72.9 us | p99=  2382.3 us [wr= 99.8 MiB/s fsync=10.7ms]
+  128K @ 100 MiB/s | 4K 16T (PLE) : 199.80 MiB/s |   51148 IOPS | avg=  307.8 us | p50= 167.4 us | p99=  2398.5 us [wr= 99.6 MiB/s fsync= 4.6ms]
+  128K @  60 MiB/s | 4K 16T (PLE) : 276.12 MiB/s |   70687 IOPS | avg=  222.2 us | p50= 154.5 us | p99=  2033.8 us [wr= 59.7 MiB/s fsync= 4.8ms]
+
+Temp after: Temperature:                        29 Celsius
+Cleaned up temp dir: /home/<SVC_USER>/strata-data/pm961_s2_pubzvliu (still_exists=False)
+

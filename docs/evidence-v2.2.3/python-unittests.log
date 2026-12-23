@@ -1,0 +1,211 @@
+=== [1/3] Container 7-module regression & guard suite ===
+Modules: serve.test_answer_loop_and_cap, serve.test_reasoning_loop_recovery, serve.test_token_limit, serve.test_context_overflow, serve.test_parallel, serve.test_parallel_yield, serve.test_request_accounting
+test_answering_loop_can_be_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_can_be_disabled) ... ok
+test_answering_loop_stops_after_normal_thinking (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_after_normal_thinking) ... ok
+test_answering_loop_stops_early_when_thinking_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_early_when_thinking_disabled) ... ok
+test_max_output_tokens_cap_in_prepare (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_max_output_tokens_cap_in_prepare) ... ok
+test_period_detects_cjk_and_code_verbatim_loops (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_detects_cjk_and_code_verbatim_loops) ... ok
+test_period_zero_false_positive_on_incrementing_code_and_tables (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_zero_false_positive_on_incrementing_code_and_tables) ... ok
+test_a_loop_written_as_one_long_word (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_a_loop_written_as_one_long_word)
+#1753: a 24k-digit string cycling an 11-digit pattern is one word to the split and never one token twice. ... ok
+test_a_lower_top_p_and_top_k_are_never_raised_or_lowered (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_a_lower_top_p_and_top_k_are_never_raised_or_lowered) ... ok
+test_batch_status_and_history_record_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_batch_status_and_history_record_recovery) ... ok
+test_cancel_during_reasoning_does_not_start_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_cancel_during_reasoning_does_not_start_recovery) ... ok
+test_default_single_token_guard_does_not_detect_passage_loop (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_default_single_token_guard_does_not_detect_passage_loop) ... ok
+test_disabled_is_one_pass (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_disabled_is_one_pass) ... ok
+test_frozen_cohort_sampler_is_unchanged_during_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_frozen_cohort_sampler_is_unchanged_during_recovery) ... ok
+test_missing_native_high_hint_skips_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_missing_native_high_hint_skips_recovery) ... ok
+test_natural_answer_with_shared_budget_and_preserved_prefix (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_natural_answer_with_shared_budget_and_preserved_prefix) ... ok
+test_old_explicit_sampler_recovers_without_mutating_request (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_old_explicit_sampler_recovers_without_mutating_request) ... ok
+test_preserves_task_and_exact_generated_tokens (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_preserves_task_and_exact_generated_tokens) ... ok
+test_recovery_is_once_and_never_extends_output_limit (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_recovery_is_once_and_never_extends_output_limit) ... ok
+test_repeated_final_text_does_not_change_sampler_or_prompt (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_repeated_final_text_does_not_change_sampler_or_prompt) ... ok
+test_repetition_and_novel_work (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_repetition_and_novel_work) ... ok
+test_stop_mode_ends_a_loop_written_as_one_long_word (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_stop_mode_ends_a_loop_written_as_one_long_word)
+#1753: the word count never sees the digits, so only the tail's period ends the reply. ... ok
+test_stop_mode_ends_the_reply_at_the_loop (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_stop_mode_ends_the_reply_at_the_loop) ... ok
+test_the_splice_keeps_a_literal_think_tag_as_text (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_the_splice_keeps_a_literal_think_tag_as_text)
+#537: the prompt is spliced as token ids, never decoded and encoded again. ... ok
+test_user_instruction_is_never_rewritten (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_user_instruction_is_never_rewritten) ... ok
+test_a_limit_that_is_not_a_whole_number_is_a_400_before_the_engine_is_asked (serve.test_token_limit.TokenLimit.test_a_limit_that_is_not_a_whole_number_is_a_400_before_the_engine_is_asked) ... ok
+test_a_whole_number_limit_or_none_is_answered (serve.test_token_limit.TokenLimit.test_a_whole_number_limit_or_none_is_answered) ... ok
+test_the_responses_route_still_refuses_a_string (serve.test_token_limit.TokenLimit.test_the_responses_route_still_refuses_a_string) ... ok
+test_both_overflow_errors_are_recognizable_before_streaming (serve.test_context_overflow.ContextOverflow.test_both_overflow_errors_are_recognizable_before_streaming) ... ok
+test_default_service_shortens_an_overshooting_budget_in_every_dialect (serve.test_context_overflow.ContextOverflow.test_default_service_shortens_an_overshooting_budget_in_every_dialect) ... ok
+test_fit_never_shortens_below_room_for_an_answer (serve.test_context_overflow.ContextOverflow.test_fit_never_shortens_below_room_for_an_answer) ... ok
+test_one_token_of_room_still_answers_but_zero_is_rejected (serve.test_context_overflow.ContextOverflow.test_one_token_of_room_still_answers_but_zero_is_rejected) ... ok
+test_prepare_preserves_prompt_and_budget_limits (serve.test_context_overflow.ContextOverflow.test_prepare_preserves_prompt_and_budget_limits) ... ok
+test_the_anthropic_route_says_it_the_way_anthropic_does_and_keeps_strata_s_sentence (serve.test_context_overflow.ContextOverflow.test_the_anthropic_route_says_it_the_way_anthropic_does_and_keeps_strata_s_sentence) ... ok
+test_a_batch_slot_request_reports_its_drafts (serve.test_parallel.BatchDraftCounters.test_a_batch_slot_request_reports_its_drafts) ... ok
+test_an_engine_that_does_not_say_drafts_is_read_as_before (serve.test_parallel.BatchDraftCounters.test_an_engine_that_does_not_say_drafts_is_read_as_before) ... ok
+test_close_at_admission_token_does_not_publish_partial_totals (serve.test_parallel.BatchLegAccounting.test_close_at_admission_token_does_not_publish_partial_totals) ... ok
+test_close_in_slot_does_not_publish_partial_totals (serve.test_parallel.BatchLegAccounting.test_close_in_slot_does_not_publish_partial_totals) ... ok
+test_eos_adds_admission_time_without_counting_its_token_twice (serve.test_parallel.BatchLegAccounting.test_eos_adds_admission_time_without_counting_its_token_twice) ... ok
+test_length_finish_also_adds_admission_time (serve.test_parallel.BatchLegAccounting.test_length_finish_also_adds_admission_time) ... ok
+test_slot_to_solo_carry_includes_admission_once (serve.test_parallel.BatchLegAccounting.test_slot_to_solo_carry_includes_admission_once) ... ok
+test_zero_slot_time_is_known_and_still_includes_admission (serve.test_parallel.BatchLegAccounting.test_zero_slot_time_is_known_and_still_includes_admission) ... ok
+test_a_layer_split_runs_it_too (serve.test_parallel.DFlash2ChosenWithRequests.test_a_layer_split_runs_it_too) ... ok
+test_auto_with_several_requests_keeps_the_mtp (serve.test_parallel.DFlash2ChosenWithRequests.test_auto_with_several_requests_keeps_the_mtp) ... ok
+test_dflash2_by_name_with_a_number_of_requests_runs_dflash2_with_that_many (serve.test_parallel.DFlash2ChosenWithRequests.test_dflash2_by_name_with_a_number_of_requests_runs_dflash2_with_that_many) ... ok
+test_dflash2_by_name_without_a_number_is_one_request (serve.test_parallel.DFlash2ChosenWithRequests.test_dflash2_by_name_without_a_number_is_one_request) ... ok
+test_the_all_cards_split_engine_run_config_keeps_its_dflash2_flags_and_the_persons_lanes (serve.test_parallel.DFlash2ChosenWithRequests.test_the_all_cards_split_engine_run_config_keeps_its_dflash2_flags_and_the_persons_lanes) ... ok
+test_the_mtp_by_name_is_unchanged (serve.test_parallel.DFlash2ChosenWithRequests.test_the_mtp_by_name_is_unchanged) ... ok
+test_the_number_in_the_saved_arguments_is_the_same_word (serve.test_parallel.DFlash2ChosenWithRequests.test_the_number_in_the_saved_arguments_is_the_same_word) ... ok
+test_explicit_values_reach_the_engine (serve.test_parallel.EngineOwnedDefaults.test_explicit_values_reach_the_engine) ... ok
+test_server_adds_none (serve.test_parallel.EngineOwnedDefaults.test_server_adds_none) ... ok
+test_parallel_above_the_window_says_so_unless_batch_mtp (serve.test_parallel.ParallelArgs.test_parallel_above_the_window_says_so_unless_batch_mtp) ... ok
+test_parallel_config_key (serve.test_parallel.ParallelArgs.test_parallel_config_key) ... ok
+test_a_burst_of_connections_is_not_reset (serve.test_parallel.ParallelService.test_a_burst_of_connections_is_not_reset)
+30-40 clients at once got "connection reset by peer" with the listen backlog of 5 (4 x R9700 burst): the ... ok
+test_admission_cap_uses_effective_slots_and_rejects_before_stream (serve.test_parallel.ParallelService.test_admission_cap_uses_effective_slots_and_rejects_before_stream) ... ok
+test_batch_groups_auto_follows_the_engine (serve.test_parallel.ParallelService.test_batch_groups_auto_follows_the_engine)
+--batch-groups auto: the engine picks the groups and says so (INFO batch_groups=G); the server spreads the ... ok
+test_benchmark_cancel_suite_releases_batch_queue_and_slots (serve.test_parallel.ParallelService.test_benchmark_cancel_suite_releases_batch_queue_and_slots) ... ok
+test_benchmark_overload_suite_preserves_batch_recovery (serve.test_parallel.ParallelService.test_benchmark_overload_suite_preserves_batch_recovery) ... ok
+test_benchmark_prefill_cancel_observes_progress_and_companion_completion (serve.test_parallel.ParallelService.test_benchmark_prefill_cancel_observes_progress_and_companion_completion) ... ok
+test_bgen_refused_by_the_engine_is_retried_not_a_400 (serve.test_parallel.ParallelService.test_bgen_refused_by_the_engine_is_retried_not_a_400)
+#1994: the engine refuses a BGEN ("no such free slot") although the server saw the slot free: the request ... ok
+test_bgen_refused_for_good_counts_in_no_latency_or_prometheus_total (serve.test_parallel.ParallelService.test_bgen_refused_for_good_counts_in_no_latency_or_prometheus_total)
+#3336 (PR's checks on top of #3040): the refused admission keeps its Retry-After, adds no latency ... ok
+test_bgen_refused_for_good_in_a_stream_is_each_apis_error_frame (serve.test_parallel.ParallelService.test_bgen_refused_for_good_in_a_stream_is_each_apis_error_frame)
+The same refusal once the 200 is sent: the API's own last frame, not a second HTTP response in the body. ... ok
+test_bgen_refused_for_good_is_a_retryable_503_and_frees_the_slots (serve.test_parallel.ParallelService.test_bgen_refused_for_good_is_a_retryable_503_and_frees_the_slots)
+#1994: when the engine keeps refusing, the answer is a 503 (retryable), never a 400, and no slot stays busy. ... ok
+test_concurrent_requests_share_the_slots (serve.test_parallel.ParallelService.test_concurrent_requests_share_the_slots) ... ok
+test_engine_batch_window_sample_reaches_telemetry_without_entering_reply (serve.test_parallel.ParallelService.test_engine_batch_window_sample_reaches_telemetry_without_entering_reply) ... ok
+test_engine_log_resolves_four_stage_layer_and_device_mapping (serve.test_parallel.ParallelService.test_engine_log_resolves_four_stage_layer_and_device_mapping) ... ok
+test_engine_reports_fewer_slots (serve.test_parallel.ParallelService.test_engine_reports_fewer_slots) ... ok
+test_engine_turns_batching_off (serve.test_parallel.ParallelService.test_engine_turns_batching_off) ... ok
+test_pipeline_stage_host_spans_reach_telemetry_without_entering_reply (serve.test_parallel.ParallelService.test_pipeline_stage_host_spans_reach_telemetry_without_entering_reply) ... ok
+test_queue_timeout_parallel_control_and_stream_formats (serve.test_parallel.ParallelService.test_queue_timeout_parallel_control_and_stream_formats) ... ok
+test_queue_timeout_parallel_slot_wait_releases_control (serve.test_parallel.ParallelService.test_queue_timeout_parallel_slot_wait_releases_control) ... ok
+test_queue_timeout_serial_fifo_returns_429_and_recovers (serve.test_parallel.ParallelService.test_queue_timeout_serial_fifo_returns_429_and_recovers) ... ok
+test_stop_strings_in_a_batch_slot (serve.test_parallel.ParallelService.test_stop_strings_in_a_batch_slot)
+#454: a stop string cuts the answer in --batch mode too, and the slot is freed for the next request. ... ok
+test_telemetry_keeps_engine_waiting_age_visible (serve.test_parallel.ParallelService.test_telemetry_keeps_engine_waiting_age_visible) ... ok
+test_a_boundary_every_chat_shares_is_no_owner (serve.test_parallel.PickSlot.test_a_boundary_every_chat_shares_is_no_owner) ... ok
+test_a_branch_goes_to_its_earlier_message_boundary (serve.test_parallel.PickSlot.test_a_branch_goes_to_its_earlier_message_boundary) ... ok
+test_a_branch_never_takes_a_busy_owner (serve.test_parallel.PickSlot.test_a_branch_never_takes_a_busy_owner) ... ok
+test_a_rewritten_next_turn_goes_to_the_slot_of_its_chat (serve.test_parallel.PickSlot.test_a_rewritten_next_turn_goes_to_the_slot_of_its_chat) ... ok
+test_batch_groups_spread_requests_over_the_groups (serve.test_parallel.PickSlot.test_batch_groups_spread_requests_over_the_groups) ... ok
+test_interleaved_branches_keep_their_prefixes (serve.test_parallel.PickSlot.test_interleaved_branches_keep_their_prefixes) ... #2518 retained prefix over 12 branching follow-ups: before 96000 tokens, after 115200 tokens
+ok
+test_slots_view (serve.test_parallel.PickSlot.test_slots_view) ... ok
+test_the_slot_that_holds_the_conversation (serve.test_parallel.PickSlot.test_the_slot_that_holds_the_conversation) ... ok
+test_an_engine_that_does_not_say_slot_read_is_served_as_before (serve.test_parallel.SlotRead.test_an_engine_that_does_not_say_slot_read_is_served_as_before) ... ok
+test_one_conversation_alone_keeps_the_solo_path (serve.test_parallel.SlotRead.test_one_conversation_alone_keeps_the_solo_path) ... ok
+test_the_next_turn_is_read_in_its_slot_and_gives_the_whole_reply (serve.test_parallel.SlotRead.test_the_next_turn_is_read_in_its_slot_and_gives_the_whole_reply) ... ok
+test_a_continued_leg_shows_the_requests_own_clocks (serve.test_parallel_yield.ParallelServiceYield.test_a_continued_leg_shows_the_requests_own_clocks)
+A request that decoded on the solo path and went on in a slot: the slot's live view shows the request's ... ok
+test_a_continued_request_reports_its_own_prompt_reuse (serve.test_parallel_yield.ParallelServiceYield.test_a_continued_request_reports_its_own_prompt_reuse)
+A request STOPped on the solo path and continued in a slot (or back on the solo path) is sent again as its ... ok
+test_a_failed_window_names_its_error (serve.test_parallel_yield.ParallelServiceYield.test_a_failed_window_names_its_error) ... ok
+test_a_leaked_busy_slot_does_not_hang_the_next_request (serve.test_parallel_yield.ParallelServiceYield.test_a_leaked_busy_slot_does_not_hang_the_next_request)
+#1603: a slot whose busy flag has no owner (no request holds it, no BDONE wait is running) kept every later ... ok
+test_a_long_prompt_gives_way_to_a_short_one (serve.test_parallel_yield.ParallelServiceYield.test_a_long_prompt_gives_way_to_a_short_one)
+#656: a long solo prompt read gives way at a chunk boundary; the short request is answered first, then the ... ok
+test_a_parallel_request_does_not_wait_for_the_fifo_on_a_loaded_engine (serve.test_parallel_yield.ParallelServiceYield.test_a_parallel_request_does_not_wait_for_the_fifo_on_a_loaded_engine)
+#1603: parallel requests used to take the FIFO (held by an image encode, /v1/vram, load) just to find the ... ok
+test_a_request_moved_between_solo_and_slot_keeps_its_totals (serve.test_parallel_yield.ParallelServiceYield.test_a_request_moved_between_solo_and_slot_keeps_its_totals)
+#1869/#1870: a request that read its prompt and decoded on the solo path, was STOPped when another arrived and ... ok
+test_a_restart_during_the_release_keeps_the_new_engines_claim (serve.test_parallel_yield.ParallelServiceYield.test_a_restart_during_the_release_keeps_the_new_engines_claim)
+#5657 / #4451: the engine restarts while an old request hands its slot back (between its generation check and ... ok
+test_a_slot_request_ended_by_its_stop_token_reports_the_slot_leg (serve.test_parallel_yield.ParallelServiceYield.test_a_slot_request_ended_by_its_stop_token_reports_the_slot_leg)
+#1869: the consumer leaves at the stop token, before the BDONE: the request kept the admission's one token and ... ok
+test_an_admission_gives_way_too (serve.test_parallel_yield.ParallelServiceYield.test_an_admission_gives_way_too)
+The same while another request decodes in a slot: the long one is being admitted, a short one waits. ... ok
+test_an_admission_is_asked_between_far_apart_progress_lines (serve.test_parallel_yield.ParallelServiceYield.test_an_admission_is_asked_between_far_apart_progress_lines)
+As above for a read admitted beside a decoding slot (BGEN, `ask()`): with one PP line per 80 chunks the ... ok
+test_an_owned_busy_slot_is_never_taken (serve.test_parallel_yield.ParallelServiceYield.test_an_owned_busy_slot_is_never_taken)
+The leak check frees only slots with no owner: a slot a request holds stays busy however long it waits. ... ok
+test_cancelled_slot_keeps_its_next_owners_claim (serve.test_parallel_yield.ParallelServiceYield.test_cancelled_slot_keeps_its_next_owners_claim)
+The BDONE waiter may finish before the cancelled request returns from handing it the slot. ... ok
+test_left_alone_it_goes_back_to_the_solo_path (serve.test_parallel_yield.ParallelServiceYield.test_left_alone_it_goes_back_to_the_solo_path)
+A request decoding in a slot whose neighbour finished goes back to the solo path (MTP drafts), continued ... ok
+test_next_turn_goes_back_to_its_slot (serve.test_parallel_yield.ParallelServiceYield.test_next_turn_goes_back_to_its_slot) ... ok
+test_no_way_given_to_a_long_one (serve.test_parallel_yield.ParallelServiceYield.test_no_way_given_to_a_long_one)
+Two prompts of about the same length: no BYIELD (it only goes to a much shorter one). ... ok
+test_no_way_given_to_a_long_one_between_far_apart_progress_lines (serve.test_parallel_yield.ParallelServiceYield.test_no_way_given_to_a_long_one_between_far_apart_progress_lines)
+The ask between PP lines keeps the rule: a waiting request about as long gets no BYIELD there either. ... ok
+test_nonfinite_in_batch_mode (serve.test_parallel_yield.ParallelServiceYield.test_nonfinite_in_batch_mode)
+#879 in --batch mode: DONE ... nonfinite on the solo path or at an admission (nothing emitted yet) sends the ... ok
+test_the_way_is_asked_between_far_apart_progress_lines (serve.test_parallel_yield.ParallelServiceYield.test_the_way_is_asked_between_far_apart_progress_lines)
+#656 when the PP lines come far apart (the pipelined groups' read in pieces of one chunk: one PP per piece, ... ok
+test_three_requests_long_long_short_do_not_deadlock (serve.test_parallel_yield.ParallelServiceYield.test_three_requests_long_long_short_do_not_deadlock)
+ENGINE_REVIEW finding 1 (0.1.41 check): two long prompts fill both slots, a short one arrives a moment later ... ok
+test_anthropic_nonstream_classifies_only_original_input_as_cached (serve.test_request_accounting.RequestAccounting.test_anthropic_nonstream_classifies_only_original_input_as_cached) ... ok
+test_anthropic_stream_classifies_only_original_input_as_cached (serve.test_request_accounting.RequestAccounting.test_anthropic_stream_classifies_only_original_input_as_cached) ... ok
+test_cancelled_continuation_keeps_original_input_and_counts_each_done_once (serve.test_request_accounting.RequestAccounting.test_cancelled_continuation_keeps_original_input_and_counts_each_done_once) ... ok
+test_failed_continuation_does_not_count_the_first_done_twice (serve.test_request_accounting.RequestAccounting.test_failed_continuation_does_not_count_the_first_done_twice) ... ok
+test_openai_nonstream_keeps_original_cache_and_all_segment_work (serve.test_request_accounting.RequestAccounting.test_openai_nonstream_keeps_original_cache_and_all_segment_work) ... ok
+test_openai_stream_keeps_original_cache_and_all_segment_work (serve.test_request_accounting.RequestAccounting.test_openai_stream_keeps_original_cache_and_all_segment_work) ... ok
+test_single_segment_keeps_its_own_usage_and_timings (serve.test_request_accounting.RequestAccounting.test_single_segment_keeps_its_own_usage_and_timings) ... ok
+test_explicit_zero_native_count_is_not_replaced_by_api_output_count (serve.test_request_accounting.SlotLegAccounting.test_explicit_zero_native_count_is_not_replaced_by_api_output_count) ... ok
+test_missing_final_figures_stay_unknown_after_carry_and_segments (serve.test_request_accounting.SlotLegAccounting.test_missing_final_figures_stay_unknown_after_carry_and_segments) ... ok
+test_missing_slot_time_stays_unknown_after_solo_carry (serve.test_request_accounting.SlotLegAccounting.test_missing_slot_time_stays_unknown_after_solo_carry) ... ok
+test_prompt_n_is_what_was_read (serve.test_request_accounting.SlotLegAccounting.test_prompt_n_is_what_was_read) ... ok
+test_solo_leg_adds_to_the_slot_leg (serve.test_request_accounting.SlotLegAccounting.test_solo_leg_adds_to_the_slot_leg) ... ok
+test_two_hand_backs_sum (serve.test_request_accounting.SlotLegAccounting.test_two_hand_backs_sum) ... ok
+test_unknown_decode_time_is_not_reported_as_zero (serve.test_request_accounting.SlotLegAccounting.test_unknown_decode_time_is_not_reported_as_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 118 tests in 107.026s
+
+OK
+
+=== [2/3] Container 3-module answer-guard / reasoning-loop / token-limit suite ===
+Modules: serve.test_answer_loop_and_cap, serve.test_reasoning_loop_recovery, serve.test_token_limit
+test_answering_loop_can_be_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_can_be_disabled) ... ok
+test_answering_loop_stops_after_normal_thinking (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_after_normal_thinking) ... ok
+test_answering_loop_stops_early_when_thinking_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_early_when_thinking_disabled) ... ok
+test_max_output_tokens_cap_in_prepare (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_max_output_tokens_cap_in_prepare) ... ok
+test_period_detects_cjk_and_code_verbatim_loops (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_detects_cjk_and_code_verbatim_loops) ... ok
+test_period_zero_false_positive_on_incrementing_code_and_tables (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_zero_false_positive_on_incrementing_code_and_tables) ... ok
+test_a_loop_written_as_one_long_word (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_a_loop_written_as_one_long_word)
+#1753: a 24k-digit string cycling an 11-digit pattern is one word to the split and never one token twice. ... ok
+test_a_lower_top_p_and_top_k_are_never_raised_or_lowered (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_a_lower_top_p_and_top_k_are_never_raised_or_lowered) ... ok
+test_batch_status_and_history_record_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_batch_status_and_history_record_recovery) ... ok
+test_cancel_during_reasoning_does_not_start_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_cancel_during_reasoning_does_not_start_recovery) ... ok
+test_default_single_token_guard_does_not_detect_passage_loop (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_default_single_token_guard_does_not_detect_passage_loop) ... ok
+test_disabled_is_one_pass (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_disabled_is_one_pass) ... ok
+test_frozen_cohort_sampler_is_unchanged_during_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_frozen_cohort_sampler_is_unchanged_during_recovery) ... ok
+test_missing_native_high_hint_skips_recovery (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_missing_native_high_hint_skips_recovery) ... ok
+test_natural_answer_with_shared_budget_and_preserved_prefix (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_natural_answer_with_shared_budget_and_preserved_prefix) ... ok
+test_old_explicit_sampler_recovers_without_mutating_request (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_old_explicit_sampler_recovers_without_mutating_request) ... ok
+test_preserves_task_and_exact_generated_tokens (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_preserves_task_and_exact_generated_tokens) ... ok
+test_recovery_is_once_and_never_extends_output_limit (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_recovery_is_once_and_never_extends_output_limit) ... ok
+test_repeated_final_text_does_not_change_sampler_or_prompt (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_repeated_final_text_does_not_change_sampler_or_prompt) ... ok
+test_repetition_and_novel_work (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_repetition_and_novel_work) ... ok
+test_stop_mode_ends_a_loop_written_as_one_long_word (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_stop_mode_ends_a_loop_written_as_one_long_word)
+#1753: the word count never sees the digits, so only the tail's period ends the reply. ... ok
+test_stop_mode_ends_the_reply_at_the_loop (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_stop_mode_ends_the_reply_at_the_loop) ... ok
+test_the_splice_keeps_a_literal_think_tag_as_text (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_the_splice_keeps_a_literal_think_tag_as_text)
+#537: the prompt is spliced as token ids, never decoded and encoded again. ... ok
+test_user_instruction_is_never_rewritten (serve.test_reasoning_loop_recovery.ReasoningLoopRecovery.test_user_instruction_is_never_rewritten) ... ok
+test_a_limit_that_is_not_a_whole_number_is_a_400_before_the_engine_is_asked (serve.test_token_limit.TokenLimit.test_a_limit_that_is_not_a_whole_number_is_a_400_before_the_engine_is_asked) ... ok
+test_a_whole_number_limit_or_none_is_answered (serve.test_token_limit.TokenLimit.test_a_whole_number_limit_or_none_is_answered) ... ok
+test_the_responses_route_still_refuses_a_string (serve.test_token_limit.TokenLimit.test_the_responses_route_still_refuses_a_string) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.900s
+
+OK
+
+=== [3/3] Host verification-script unit tests (scripts/test_verify_q4lite_scripts.py) ===
+test_check_qfn_rollback_entry_label (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_check_qfn_rollback_entry_label) ... ok
+test_count_kv_overflow_clean_log (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_count_kv_overflow_clean_log) ... ok
+test_count_kv_overflow_legacy_format (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_count_kv_overflow_legacy_format) ... ok
+test_count_kv_overflow_mixed_lines (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_count_kv_overflow_mixed_lines) ... ok
+test_count_kv_overflow_real_historical_format (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_count_kv_overflow_real_historical_format) ... ok
+test_slice_latest_boot_log_non_mtp_after_mtp (test_verify_q4lite_scripts.TestVerifyQ4LiteProd.test_slice_latest_boot_log_non_mtp_after_mtp) ... ok
+test_detect_spill_started_real_log_lines (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_detect_spill_started_real_log_lines) ... ok
+test_dynamic_wait_deadline_paced_150_mbs (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_dynamic_wait_deadline_paced_150_mbs) ... ok
+test_dynamic_wait_deadline_uncapped_and_caps (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_dynamic_wait_deadline_uncapped_and_caps) ... ok
+test_resolve_spill_write_mbs_precedence (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_resolve_spill_write_mbs_precedence) ... ok
+test_resolve_spill_write_mbs_shell_default_syntax (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_resolve_spill_write_mbs_shell_default_syntax) ... ok
+test_wait_for_spill_completion_waits_past_25s_for_paced_write (test_verify_q4lite_scripts.TestVerifyQ4LiteSpill.test_wait_for_spill_completion_waits_past_25s_for_paced_write) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

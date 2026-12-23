@@ -1,0 +1,117 @@
+Start testing: Dec 22 05:07 UTC
+----------------------------------------------------------
+1/124 Testing: conversation_cache_test
+1/124 Test: conversation_cache_test
+Command: "/work/build-q4lite-p18/conversation_cache_test"
+Directory: /work/build-q4lite-p18
+"conversation_cache_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_cache_test: 13587 checks passed
+<end of output>
+Test time =   0.20 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_cache_test" end time: Dec 22 05:07 UTC
+"conversation_cache_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/124 Testing: conversation_segment_pool_test
+2/124 Test: conversation_segment_pool_test
+Command: "/work/build-q4lite-p18/conversation_segment_pool_test"
+Directory: /work/build-q4lite-p18
+"conversation_segment_pool_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_segment_pool_test: 3778 checks passed
+<end of output>
+Test time =   0.63 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_segment_pool_test" end time: Dec 22 05:07 UTC
+"conversation_segment_pool_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/124 Testing: conversation_buffer_pool_test
+3/124 Test: conversation_buffer_pool_test
+Command: "/work/build-q4lite-p18/conversation_buffer_pool_test"
+Directory: /work/build-q4lite-p18
+"conversation_buffer_pool_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_buffer_pool_test: 21 checks passed
+<end of output>
+Test time =   1.69 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_buffer_pool_test" end time: Dec 22 05:07 UTC
+"conversation_buffer_pool_test" time elapsed: 00:00:01
+----------------------------------------------------------
+
+5/124 Testing: conversation_spill_test
+5/124 Test: conversation_spill_test
+Command: "/work/build-q4lite-p18/conversation_spill_test"
+Directory: /work/build-q4lite-p18
+"conversation_spill_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_spill_test: 146 checks, 0 failed
+<end of output>
+Test time =   5.03 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_spill_test" end time: Dec 22 05:07 UTC
+"conversation_spill_test" time elapsed: 00:00:05
+----------------------------------------------------------
+
+7/124 Testing: conversation_split_failure_test
+7/124 Test: conversation_split_failure_test
+Command: "/work/build-q4lite-p18/conversation_split_failure_test"
+Directory: /work/build-q4lite-p18
+"conversation_split_failure_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+stages 1: allocation-failure cases preserved: 8
+stages 2: allocation-failure cases preserved: 12
+stages 3: allocation-failure cases preserved: 16
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_split_failure_test" end time: Dec 22 05:07 UTC
+"conversation_split_failure_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/124 Testing: conversation_memory_test
+8/124 Test: conversation_memory_test
+Command: "/work/build-q4lite-p18/conversation_memory_test"
+Directory: /work/build-q4lite-p18
+"conversation_memory_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_memory_test: 45 checks passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_memory_test" end time: Dec 22 05:07 UTC
+"conversation_memory_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/124 Testing: conversation_file_test
+9/124 Test: conversation_file_test
+Command: "/work/build-q4lite-p18/conversation_file_test"
+Directory: /work/build-q4lite-p18
+"conversation_file_test" start time: Dec 22 05:07 UTC
+Output:
+----------------------------------------------------------
+conversation_file_test: 242 checks passed
+<end of output>
+Test time =   6.34 sec
+----------------------------------------------------------
+Test Passed.
+"conversation_file_test" end time: Dec 22 05:07 UTC
+"conversation_file_test" time elapsed: 00:00:06
+----------------------------------------------------------
+
+End testing: Dec 22 05:07 UTC

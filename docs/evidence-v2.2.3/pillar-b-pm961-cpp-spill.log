@@ -1,0 +1,12 @@
+Live tap active=0 (idle)
+
+=== [2] Real-Hardware C++ session_file_write vs 16T 4K O_DIRECT (PLE) Contention Check ===
+  C++ real spill (cap=0, 16M)   : 16T 4K=103.47 MiB/s |   26489 IOPS | avg=  599.8 us | p50= 183.1 us | p99=  7296.0 us (window 1.95s)
+    -> CPP_WRITE mbs_cap=0 written_mib=1536.0 elapsed_s=1.673 actual_mbs=917.9 
+  C++ real spill (cap=150,256K) : 16T 4K=361.86 MiB/s |   92637 IOPS | avg=  169.0 us | p50= 133.2 us | p99=   576.3 us (window 5.35s)
+    -> CPP_WRITE mbs_cap=150 written_mib=768.0 elapsed_s=5.226 actual_mbs=147.0 
+Cleaned up C++ test dir: /home/<SVC_USER>/strata-data/pm961_cpp_j3wi3fls (still_exists=False)
+
+=== [3] Staging /home/<SVC_USER>/strata-data/releases/x99-p18-q4lite-v2.2.3 ===
+Staged v2.2.3 cleanly! v2.2.3 sha256=7ef580af5b1cde888a06c7def28523eb0e17c70c023b7acfb186cb0602de7ba1
+Live   v2.2.2 untouched! v2.2.2 sha256=c8d3dda166716ab7f3b84c412d11f6b29f5e360a2117cdd2bf264c971b9e0f5b

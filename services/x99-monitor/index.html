@@ -2,10 +2,11 @@
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>x99 · 推理状态台</title>
 <style>
   :root {
+    color-scheme: dark;
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
     --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -74,7 +75,7 @@
 
     --text-1: #f5f7fb;
     --text-2: #9eaac0;
-    --text-3: #68758f;
+    --text-3: #8391ad;
     --divider: rgba(255, 255, 255, 0.08);
     --track: rgba(255, 255, 255, 0.085);
     --scroll-thumb: rgba(255, 255, 255, 0.20);
@@ -101,6 +102,7 @@
   }
 
   [data-theme="light"] {
+    color-scheme: light;
     --bg-base: #dde7f4;
     --bg-mesh:
       radial-gradient(58% 48% at 10% 4%, rgba(96, 165, 250, 0.38) 0%, rgba(96, 165, 250, 0) 68%),
@@ -148,29 +150,29 @@
     --shadow-tip: 0 12px 28px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
     --text-1: #0f172a;
-    --text-2: #475569;
-    --text-3: #7c8ca4;
+    --text-2: #3b485c;
+    --text-3: #55657d;
     --divider: rgba(15, 23, 42, 0.08);
     --track: rgba(15, 23, 42, 0.085);
     --scroll-thumb: rgba(15, 23, 42, 0.20);
     --scroll-thumb-hi: rgba(15, 23, 42, 0.36);
     --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.25L8 10.25L12 6.25' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
-    --ok: #059669;
-    --ok-soft: rgba(5, 150, 105, 0.12);
-    --ok-rim: rgba(5, 150, 105, 0.28);
-    --accent: #2563eb;
-    --accent-soft: rgba(37, 99, 235, 0.12);
-    --accent-rim: rgba(37, 99, 235, 0.28);
-    --warn: #d97706;
-    --warn-soft: rgba(217, 119, 6, 0.12);
-    --warn-rim: rgba(217, 119, 6, 0.28);
-    --err: #dc2626;
-    --err-soft: rgba(220, 38, 38, 0.12);
-    --err-rim: rgba(220, 38, 38, 0.28);
-    --violet: #7c3aed;
-    --violet-soft: rgba(124, 58, 237, 0.12);
-    --violet-rim: rgba(124, 58, 237, 0.30);
+    --ok: #046c4e;
+    --ok-soft: rgba(4, 108, 78, 0.12);
+    --ok-rim: rgba(4, 108, 78, 0.30);
+    --accent: #1d4ed8;
+    --accent-soft: rgba(29, 78, 216, 0.12);
+    --accent-rim: rgba(29, 78, 216, 0.30);
+    --warn: #92400e;
+    --warn-soft: rgba(146, 64, 14, 0.12);
+    --warn-rim: rgba(146, 64, 14, 0.30);
+    --err: #b91c1c;
+    --err-soft: rgba(185, 28, 28, 0.12);
+    --err-rim: rgba(185, 28, 28, 0.30);
+    --violet: #6d28d9;
+    --violet-soft: rgba(109, 40, 217, 0.12);
+    --violet-rim: rgba(109, 40, 217, 0.30);
     --cyan: #0284c7;
     --tip-bg: rgba(255, 255, 255, 0.92);
   }
@@ -307,9 +309,9 @@
   }
   .node-title { font-weight: 680; font-size: 14.5px; letter-spacing: -0.015em; line-height: 1.35; white-space: nowrap; }
   .node-route-pill {
-    display: inline-flex; align-items: center; gap: 5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     height: 22px; padding: 0 8px; border-radius: 999px; flex-shrink: 0;
-    font-size: 11px; font-weight: 620; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 11px; font-weight: 620; font-family: var(--font-sans); font-variant-numeric: tabular-nums;
     color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-rim);
     line-height: 1; white-space: nowrap;
   }
@@ -317,8 +319,7 @@
   .node-route-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
   .node-route-pill.violet { color: var(--violet); background: var(--violet-soft); border-color: var(--violet-rim); }
   .node-state {
-    font-size: 12.5px; color: var(--text-2); font-family: var(--font-mono); line-height: 1.45;
-    padding: 1px 0;
+    font-size: 12.5px; color: var(--text-2); font-family: var(--font-sans); font-variant-numeric: tabular-nums; line-height: 1;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
   }
   .dock-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -329,13 +330,14 @@
     box-shadow: inset 0 1px 0 var(--inner-spec);
     font-size: 12px; color: var(--text-2);
   }
-  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1.35; white-space: nowrap; }
+  .svc-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 520; line-height: 1; white-space: nowrap; }
   .svc-item.muted { opacity: 0.62; }
   .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
   .sdot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
   .sdot.accent { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
   .sdot.err { background: var(--err); box-shadow: 0 0 6px var(--err); }
   .sdot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .sdot.violet { background: var(--violet); box-shadow: 0 0 6px var(--violet); }
 
   /* Unified 32px Liquid Glass Controls */
   .ctrl {
@@ -344,7 +346,7 @@
     border: 1px solid var(--inner-border); border-radius: 999px;
     box-shadow: inset 0 1px 0 var(--inner-spec);
     height: var(--ctrl-h); padding: 0 13px;
-    font-size: 12px; font-family: var(--font-sans); font-weight: 550; line-height: 1.35;
+    font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-weight: 550; line-height: 1;
     cursor: pointer; text-decoration: none;
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     transition: transform 0.22s var(--spring-pill), background-color 0.2s var(--ease-fluid), border-color 0.2s var(--ease-fluid);
@@ -358,17 +360,17 @@
     width: 68px;
     padding: 0 10px;
     gap: 4px;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
-  .rate-val { line-height: 1.35; white-space: nowrap; }
+  .rate-val { line-height: 1; white-space: nowrap; }
   .rate-chev { color: var(--text-2); flex-shrink: 0; }
   .rate-native {
     position: absolute; inset: 0; width: 100%; height: 100%;
     margin: 0; padding: 0; border: 0;
     opacity: 0; cursor: pointer;
     appearance: none; -webkit-appearance: none;
-    font-size: 12px; font-family: var(--font-mono);
+    font-size: 12px; font-family: var(--font-sans);
   }
   .rate-native option { background: var(--bg-base); color: var(--text-1); }
   select.ctrl {
@@ -378,13 +380,13 @@
     display: inline-flex;
     align-items: center;
     padding: 0 26px 0 12px;
-    line-height: 1.35;
+    line-height: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: left;
     text-align-last: left;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     background-image: var(--select-chev);
     background-repeat: no-repeat;
@@ -421,15 +423,12 @@
     gap: var(--grid-gap);
     align-items: stretch;
   }
+  @media (max-width: 1120px) {
+    .dock { border-radius: 22px; padding: 10px 18px; }
+  }
   @media (max-width: 1040px) {
     .bento-3 { grid-template-columns: 1fr; }
     .bento-2 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 640px) {
-    :root { --rail-x: 18px; --tile-py: 18px; --grid-gap: 14px; }
-    .stage { padding: 14px 12px 44px; }
-    .dock { border-radius: 22px; padding: 10px 16px; }
-    .node-state { max-width: 72vw; }
   }
 
   /* Tile Typography & Unified Header Heights */
@@ -441,10 +440,10 @@
   .bento-2 .tile-hd { min-height: 34px; }
   .tile-label { font-size: 13px; font-weight: 620; color: var(--text-2); letter-spacing: 0.01em; line-height: 1.35; }
   .tile-chip {
-    display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 10px;
     border-radius: 999px;
-    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    color: var(--text-2); line-height: 1.35; white-space: nowrap;
+    font-size: 11.5px; font-family: var(--font-sans); font-variant-numeric: tabular-nums;
+    color: var(--text-2); line-height: 1; white-space: nowrap;
     background: var(--glass-pill); border: 1px solid var(--inner-border);
     box-shadow: inset 0 1px 0 var(--inner-spec);
   }
@@ -552,8 +551,8 @@
   }
   .gpu-box:hover { background: var(--glass-inner-hi); border-color: var(--inner-border-hi); }
   .gpu-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; gap: 8px; }
-  .gpu-name { font-weight: 660; font-size: 13.5px; }
-  .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
+  .gpu-name { font-weight: 660; font-size: 13.5px; white-space: nowrap; flex-shrink: 0; }
+  .gpu-role { font-size: 11.5px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .gpu-nums {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px 18px; font-size: 12.5px; font-family: var(--font-mono);
@@ -569,7 +568,7 @@
 
   /* Memory & Cache Stack */
   .meter-stack { display: flex; flex-direction: column; gap: 15px; }
-  .meter-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; font-size: 12.5px; }
+  .meter-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; font-size: 12.5px; }
   .meter-hd .lbl { color: var(--text-2); }
   .meter-hd .val { font-family: var(--font-mono); font-weight: 620; font-variant-numeric: tabular-nums; }
 
@@ -600,9 +599,10 @@
   .seg-thumb.no-anim { transition: none !important; }
   .seg button {
     position: relative; z-index: 1;
+    display: inline-flex; align-items: center; justify-content: center;
     border: none; background: transparent; color: var(--text-2);
     height: 26px; padding: 0 12px;
-    border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.35;
+    border-radius: 999px; font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1;
     cursor: pointer; white-space: nowrap;
     transition: color 0.22s var(--ease-fluid);
   }
@@ -623,11 +623,11 @@
   }
   .chart-legend {
     display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;
-    font-size: 11.5px; color: var(--text-2); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 11.5px; color: var(--text-2); font-family: var(--font-sans); font-variant-numeric: tabular-nums;
   }
   .leg-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 26px; padding: 0 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 26px; padding: 0 10px; border-radius: 999px; line-height: 1;
     background: var(--glass-pill); border: 1px solid var(--inner-border);
     box-shadow: inset 0 1px 0 var(--inner-spec);
     cursor: pointer; user-select: none;
@@ -662,7 +662,7 @@
     -webkit-backdrop-filter: blur(18px) saturate(180%);
     border: 1px solid var(--inner-border-hi);
     box-shadow: var(--shadow-tip);
-    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 11.5px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; line-height: 1.25;
     white-space: nowrap;
     transform: translate3d(-50%, -118%, 0) scale(0.96);
     opacity: 0;
@@ -806,14 +806,17 @@
   }
   .lq-hd-left, .lq-hd-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .lq-slot-pill {
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 26px; padding: 0 10px; border-radius: 999px;
     background: var(--glass-pill); border: 1px solid var(--inner-border);
     box-shadow: inset 0 1px 0 var(--inner-spec);
-    font-size: 11.5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    color: var(--text-2); line-height: 1.35; white-space: nowrap;
+    font-size: 11.5px; font-family: var(--font-sans); font-variant-numeric: tabular-nums;
+    color: var(--text-2); line-height: 1; white-space: nowrap;
   }
   .lq-slot-pill.busy { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-rim); }
+  .lq-slot-pill.thinking { color: var(--violet); background: var(--violet-soft); border-color: var(--violet-rim); }
+  .lq-slot-pill.answering { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-rim); }
+  .lq-slot-pill.tool { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
   .lq-slot-pill.warm { color: var(--text-1); border-color: var(--inner-border-hi); }
   .lq-slot-pill.solo { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-rim); }
   .lq-slot-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-rim); }
@@ -841,7 +844,10 @@
   .lq-user-col, .lq-ctx-col { min-width: 0; }
   .lq-user { font-size: 13.5px; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lq-app { font-size: 11px; font-family: var(--font-mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .lq-phase { font-size: 12.5px; font-weight: 620; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lq-phase { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 620; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .lq-phase-sub { font-size: 11.5px; font-weight: 520; font-family: var(--font-mono); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+  .badge.violet { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-rim); }
+  .c-violet { color: var(--violet); }
   .lq-ctx-meta { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lq-time-col, .lq-spd-col { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .lq-big { font-size: 14.5px; font-weight: 680; }
@@ -888,7 +894,7 @@
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 10px; padding: 16px 0 12px;
   }
-  .tbl-wrap { overflow-x: auto; }
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th {
     text-align: left; padding: 10px 10px; font-size: 11.5px; font-weight: 600;
@@ -913,8 +919,8 @@
   .c-dim { color: var(--text-3); }
 
   .badge {
-    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
-    font-size: 11.5px; font-family: var(--font-mono); font-weight: 600; line-height: 1.35;
+    display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    font-size: 11.5px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1; white-space: nowrap;
   }
   .badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-rim); }
   .badge.err { background: var(--err-soft); color: var(--err); border: 1px solid var(--err-rim); }
@@ -1009,11 +1015,27 @@
   .spec-item .k { font-size: 11px; color: var(--text-3); }
   .spec-item .v { font-size: 13.5px; font-weight: 620; font-family: var(--font-mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
 
+  .ctrl input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 13px; height: 13px; margin: 0; cursor: pointer;
+  }
   .show-more-wrap { display: flex; justify-content: center; padding-top: 14px; }
-  .foot { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px; letter-spacing: 0.01em; }
+  .foot {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+    text-align: center; font-size: 12px; color: var(--text-3); padding-top: 4px; letter-spacing: 0.01em; line-height: 1.4;
+  }
+  .foot-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    color: inherit; text-decoration: none;
+    width: 24px; height: 24px; border-radius: 999px;
+    transition: color 0.18s var(--ease-fluid), background-color 0.18s var(--ease-fluid);
+  }
+  .foot-link:hover { color: var(--text-1); background: var(--glass-pill); }
+  .foot-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .foot-link svg { width: 14px; height: 14px; display: block; fill: currentColor; }
 
   /* Maintenance / Debug Mode Banner & Read-Only Debug Diagnostics Panel */
-  .ctrl-debug { font-family: var(--font-mono); gap: 6px; padding: 0 12px; }
+  .ctrl-debug { font-family: var(--font-sans); font-variant-numeric: tabular-nums; gap: 6px; padding: 0 12px; }
   .ctrl-debug.active {
     background: var(--violet-soft);
     border-color: var(--violet-rim);
@@ -1041,12 +1063,12 @@
   .maint-banner.mode-debug::before {
     background: linear-gradient(135deg, var(--violet) 0%, var(--err-rim) 50%, var(--violet) 100%);
   }
-  .maint-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 360px; }
+  .maint-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 240px; }
   .maint-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .maint-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.02em;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 24px; padding: 0 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1; white-space: nowrap;
   }
   .maint-badge.maint { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-rim); }
   .maint-badge.debug { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-rim); }
@@ -1054,13 +1076,13 @@
   .maint-reason { font-size: 13px; color: var(--text-2); line-height: 1.45; }
   .maint-meta {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    font-size: 11.5px; font-family: var(--font-mono); color: var(--text-2);
+    font-size: 11.5px; font-family: var(--font-sans); color: var(--text-2);
   }
   .maint-pill {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 4px 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 26px; padding: 0 10px; border-radius: 999px;
     background: var(--glass-inner); border: 1px solid var(--inner-border);
-    white-space: nowrap; font-variant-numeric: tabular-nums;
+    white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1;
   }
   .maint-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
 
@@ -1101,7 +1123,7 @@
   .dbg-slot-wrap {
     border-radius: var(--radius-inner);
     background: var(--glass-inner); border: 1px solid var(--inner-border);
-    padding: 10px 14px; overflow-x: auto;
+    padding: 10px 14px; overflow-x: auto; -webkit-overflow-scrolling: touch;
   }
   .dbg-slot-hd {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -1135,6 +1157,106 @@
   }
   [data-theme="light"] .dbg-json-pre { background: rgba(15, 23, 42, 0.05); }
 
+  @media (max-width: 640px) {
+    :root { --rail-x: 14px; --tile-py: 15px; --grid-gap: 12px; --radius-outer: 20px; --radius-inner: 13px; --ctrl-h: 29px; }
+    .ctrl, .seg button, .leg-pill, details.drawer > summary, .foot-link { -webkit-tap-highlight-color: transparent; }
+    .stage {
+      padding: 12px 10px max(40px, env(safe-area-inset-bottom));
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(10px, env(safe-area-inset-right));
+    }
+    /* Non-sticky compact mobile dock: 3 clean rows (header, services, single-row actions) */
+    .dock {
+      position: relative; top: 0;
+      border-radius: 20px; padding: 12px 13px; gap: 8px;
+    }
+    .dock-left {
+      width: 100%; height: auto; flex-wrap: wrap; gap: 5px 8px;
+    }
+    .node-title { font-size: 14px; }
+    .node-state {
+      flex: 1 0 100%; max-width: none; font-size: 12px; padding-left: 18px;
+    }
+    .dock-right { width: 100%; gap: 5px; justify-content: space-between; }
+    .svc-dots {
+      width: 100%; justify-content: space-between;
+      height: 29px; padding: 0 10px; gap: 4px; font-size: 11px;
+    }
+    .ctrl { padding: 0 8px; font-size: 11px; gap: 4px; }
+    .ctrl-debug { padding: 0 8px; gap: 4px; }
+    .ctrl-icon { width: var(--ctrl-h); padding: 0; font-size: 13px; flex-shrink: 0; }
+    .rate-pill { width: 50px; padding: 0 6px; gap: 2px; flex-shrink: 0; }
+    select.ctrl { padding: 0 22px 0 9px; background-position: right 7px center; max-width: 100%; }
+
+    /* Hero & Bento-3 typography */
+    .tile-hd { flex-wrap: wrap; gap: 6px 8px; margin-bottom: 12px; }
+    .hero-num { font-size: 34px; }
+    .hero-sub { font-size: 12px; white-space: normal; }
+    .bento-3 > .tile > .stat-row { height: auto; flex: 0 0 auto; padding-top: 12px; margin-top: 12px; }
+    .stat-cell .v { font-size: 13.5px; }
+    .gpu-top { flex-wrap: wrap; row-gap: 3px; margin-bottom: 8px; }
+    .gpu-role { font-size: 11px; }
+    .gpu-nums { gap: 6px 12px; font-size: 12px; }
+
+    /* Fan strip compact */
+    .fan-strip { padding: 12px var(--rail-x); gap: 9px; }
+    .fan-cell { padding: 9px 11px; gap: 11px; }
+    .fan-icon-wrap { width: 34px; height: 34px; border-radius: 10px; }
+    .fan-svg { width: 25px; height: 25px; }
+
+    /* Live concurrency slots & rows */
+    .lq-tile { padding: 14px var(--rail-x); }
+    .lq-hd { gap: 8px; }
+    .lq-hd-left, .lq-hd-right { width: 100%; gap: 6px; }
+    .lq-slot-group-sep { display: none; }
+    .lq-slot-pill { font-size: 11px; padding: 0 8px; height: 24px; }
+    .lq-row { padding: 10px 12px; gap: 8px 10px; }
+    .lq-user-col { text-align: right; }
+    .lq-time-col { text-align: left; }
+    .lq-big { font-size: 13.5px; }
+
+    /* Segmented controls & chart panels */
+    .seg button { height: 25px; padding: 0 10px; font-size: 11.5px; }
+    .power-chart-panel { padding: 12px 12px 10px; }
+    .power-chart-hd { gap: 8px; }
+    #seg-power { width: 100%; display: flex; }
+    #seg-power button { flex: 1; padding: 0 4px; }
+    .chart-foot-grid .v { font-size: 13px; }
+    .chart-legend { gap: 6px; }
+    .leg-pill { height: 24px; padding: 0 8px; font-size: 11px; }
+    .chart-tip { font-size: 11px; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
+
+    /* Drawers, toolbar & tables */
+    details.drawer > summary { padding: 14px var(--rail-x); min-height: 54px; }
+    .drawer-left { gap: 4px 10px; }
+    .drawer-summary { font-size: 11.5px; }
+    .toolbar { gap: 8px; padding: 12px 0 10px; }
+    table { font-size: 12px; }
+    th { padding: 8px 7px; font-size: 11px; }
+    td { padding: 9px 7px; }
+    .power-kpi { padding: 11px 12px; }
+    .power-kpi .v { font-size: 15.5px; }
+
+    /* Maintenance & Debug panel */
+    .maint-banner { padding: 14px var(--rail-x); gap: 10px; }
+    .maint-title { font-size: 14px; }
+    .maint-reason { font-size: 12px; }
+    .maint-pill { height: 24px; padding: 0 8px; font-size: 11px; }
+    .dbg-hd-right { width: 100%; justify-content: flex-end; }
+    .dbg-slot-hd { flex-wrap: wrap; gap: 4px; }
+    .dbg-json-pre { max-height: 240px; font-size: 10.5px; }
+    .foot { font-size: 11.5px; padding: 4px 6px; }
+  }
+
+  @media (max-width: 390px) {
+    .dock { padding: 11px 10px; }
+    .dock-right { gap: 4px; }
+    .ctrl { padding: 0 6.5px; font-size: 10.5px; gap: 3px; }
+    .ctrl-debug { padding: 0 6.5px; gap: 3px; }
+    .ctrl-icon { width: 28px; }
+    .rate-pill { width: 46px; padding: 0 5px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .reveal, .status-orb.busy, .status-orb.maint, .status-orb.debug, .fan-blades, .live-progress.active .bar-track::after { animation: none !important; }
     .seg-thumb, .bar-fill, .ctrl, .chev, .glass::after { transition-duration: 0.01ms !important; }
@@ -1164,6 +1286,7 @@
         <span class="rate-val" id="rate-val">5s</span>
         <svg class="rate-chev" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6.25L8 10.25L12 6.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <select class="rate-native" id="sel-rate" aria-label="自动刷新间隔">
+          <option value="50">0.05s</option>
           <option value="500">0.5s</option>
           <option value="2500">2.5s</option>
           <option value="5000" selected>5s</option>
@@ -1469,7 +1592,11 @@
     </div>
   </details>
 
-  <div class="foot" id="foot-txt">只读采集 · 仅绑定 Tailscale 网口 · 不含密钥与对话原文</div>
+  <div class="foot" id="foot-txt">
+    <span>只读采集 · 仅绑定 Tailscale 网口 · 不含密钥与对话原文</span>
+    <span aria-hidden="true">·</span>
+    <a class="foot-link" href="https://github.com/LianHe-BI/dual-mi50-strata-x99" target="_blank" rel="noopener noreferrer" title="GitHub · LianHe-BI/dual-mi50-strata-x99" aria-label="GitHub 仓库 LianHe-BI/dual-mi50-strata-x99"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+  </div>
 </div>
 
 <script>
@@ -1498,6 +1625,8 @@ let debugModeUser = localStorage.getItem("x99_debug_view") === "1";
 let debugAutoDismissed = false;
 let lastBackendMaintMode = "off";
 let lastPollRttMs = null;
+let lastPowerData = null;
+let lastViewportNarrow = (window.innerWidth || 1280) <= 640;
 const hiddenSeries = new Set();
 
 // Smooth Hero Numeric Tween State
@@ -1715,6 +1844,20 @@ function bindChartTooltip(wrapId, tipId) {
     if (wrapId === "traffic-chart-wrap" && chartMode === "live") return;
     tip.classList.remove("show");
   });
+  wrap.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    if (wrapId === "traffic-chart-wrap" && chartMode === "live") return;
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el) { tip.classList.remove("show"); return; }
+    tip.textContent = el.getAttribute("data-tip");
+    const vw = window.innerWidth || 390;
+    const halfW = (tip.offsetWidth || 180) / 2;
+    const cx = Math.max(halfW + 12, Math.min(vw - halfW - 12, e.clientX));
+    const cy = Math.max(54, e.clientY - 10);
+    tip.style.left = `${cx.toFixed(1)}px`;
+    tip.style.top = `${cy.toFixed(1)}px`;
+    tip.classList.add("show");
+  }, { passive: true });
   window.addEventListener("scroll", () => tip.classList.remove("show"), { passive: true });
 }
 
@@ -1814,6 +1957,13 @@ function initLiveLineScrub() {
     liveHoverPtr = { cid: svgEl.getAttribute("data-live-svg"), x: e.clientX, y: e.clientY };
     applyLiveScrubAt(svgEl, e.clientX, e.clientY);
   });
+  host.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch" || chartMode !== "live") return;
+    const svgEl = e.target && e.target.closest ? e.target.closest("svg[data-live-svg]") : null;
+    if (!svgEl) { clearLiveScrub(); return; }
+    liveHoverPtr = { cid: svgEl.getAttribute("data-live-svg"), x: e.clientX, y: e.clientY };
+    applyLiveScrubAt(svgEl, e.clientX, e.clientY);
+  }, { passive: true });
   host.addEventListener("mouseleave", clearLiveScrub);
   window.addEventListener("scroll", clearLiveScrub, { passive: true });
 }
@@ -1978,7 +2128,7 @@ function renderMaintenanceAndDebug(data) {
     modeChip.className = "tile-chip ok";
     modeChip.textContent = "GATEWAY NORMAL · 正常对外";
   }
-  $("dbg-rtt-chip").textContent = `轮询 RTT ${lastPollRttMs != null ? lastPollRttMs + "ms" : "—"} · 间隔 ${data.monitor?.poll_interval_s ?? "—"}s`;
+  updateDbgRttChip(data);
 
   const mlocked = host.ram_mlocked_gib;
   const mlockedCls = mlocked != null && mlocked <= 0.05 ? "c-ok" : (mlocked > 1 ? "c-warn" : "");
@@ -2036,7 +2186,9 @@ function renderMaintenanceAndDebug(data) {
   } else {
     slotBd.innerHTML = rawSlots.map((s) => {
       const st = String(s.state || "idle").toLowerCase();
-      const stCls = st === "idle" ? "c-dim" : (st === "reading" ? "c-accent" : "c-ok");
+      const pm = modelPhaseMeta(s.phase, st, s.tool);
+      const stCls = st === "idle" ? "c-dim" : (pm.tone === "violet" ? "c-violet" : pm.tone === "warn" ? "c-warn" : (st === "reading" ? "c-accent" : "c-ok"));
+      const stTxt = st === "idle" ? "IDLE" : `${st.toUpperCase()} · ${pm.label}`;
       const pf = s.prompt_total ? `${fmtNum(s.prompt_read ?? 0)} / ${fmtNum(s.prompt_total)}` : (s.prompt_tokens ? fmtNum(s.prompt_tokens) : "—");
       const spd = st === "reading" && s.prefill_tok_s
         ? `${Number(s.prefill_tok_s).toFixed(0)} pf/s`
@@ -2044,7 +2196,7 @@ function renderMaintenanceAndDebug(data) {
       return `<tr>
         <td><strong>#${s.slot ?? "—"}</strong></td>
         <td>${s.group ?? "—"}</td>
-        <td class="${stCls}">${esc(st.toUpperCase())}</td>
+        <td class="${stCls}">${esc(stTxt)}</td>
         <td>${esc(s.request_id ? String(s.request_id).slice(0, 14) : "—")}</td>
         <td>${pf}</td>
         <td>${s.generated ? fmtNum(s.generated) : "—"}</td>
@@ -2083,10 +2235,11 @@ function renderChart(data) {
   const tipEl = $("traffic-tip");
   if (tipEl) tipEl.classList.remove("show");
 
+  const isNarrow = (window.innerWidth || 1280) <= 640;
   if (chartMode === "hourly") {
     $("chart-title").textContent = "24 小时 Token 流量 (CST)";
     const buckets = data.newapi?.hourly_24h || [];
-    const W = 680, H = 272, pL = 44, pR = 4, pT = 12, pB = 24;
+    const W = isNarrow ? 390 : 680, H = isNarrow ? 216 : 272, pL = isNarrow ? 42 : 44, pR = 4, pT = 12, pB = 24;
     const cw = W - pL - pR, ch = H - pT - pB;
     const tokSeries = [
       { key: "tok_in", label: "输入", color: "#3b82f6", get: (b) => Math.max(0, (b.prompt_tokens || 0) - (b.cache_read_tokens || 0)) },
@@ -2120,7 +2273,7 @@ function renderChart(data) {
     }
 
     const step = cw / Math.max(1, buckets.length);
-    const bw = Math.max(8, step * 0.56);
+    const bw = Math.max(isNarrow ? 6 : 8, step * (isNarrow ? 0.60 : 0.56));
     buckets.forEach((b, i) => {
       const colX = pL + i * step;
       const x = colX + (step - bw) / 2;
@@ -2155,8 +2308,9 @@ function renderChart(data) {
       if (hasData) {
         svg += `<g class="bar-col" data-tip="${esc(tip)}"${dataAttrs}>${colContent}<rect x="${colX.toFixed(1)}" y="${pT}" width="${step.toFixed(1)}" height="${ch}" fill="transparent"/></g>`;
       }
-      if (i % 4 === 0 || i === buckets.length - 1) {
-        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--text-3)" font-size="10.5" font-family="var(--font-mono)">${b.label.slice(0, 2)}h</text>`;
+      const xMod = isNarrow ? 6 : 4;
+      if (i % xMod === 0 || i === buckets.length - 1) {
+        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--text-3)" font-size="${isNarrow ? "11" : "10.5"}" font-family="var(--font-mono)">${b.label.slice(0, 2)}h</text>`;
       }
     });
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" data-bar-optics="1" role="img" aria-label="24 小时 Token 流量柱状图">${svg}</svg>`;
@@ -2182,13 +2336,14 @@ function renderChart(data) {
       </div>
     `;
   } else {
-    $("chart-title").textContent = "近 6 分钟实时曲线 · 算力占用 / Decode / Prefill";
     const hist = data.history || [];
     const last = hist[hist.length - 1] || {};
     const firstTime = hist[0]?.t ?? 0;
     const lastTime = last.t ?? firstTime;
     const timeSpan = Math.max(0.5, lastTime - firstTime);
-    const W = 680, pL = 40, pR = 6, pT = 10, pB = 18;
+    const spanTxt = timeSpan < 90 ? `${Math.max(1, Math.round(timeSpan))} 秒` : `${(timeSpan / 60).toFixed(1)} 分钟`;
+    $("chart-title").textContent = isNarrow ? `近 ${spanTxt}实时曲线` : `近 ${spanTxt}实时曲线 · 算力占用 / Decode / Prefill`;
+    const W = isNarrow ? 390 : 680, pL = isNarrow ? 38 : 40, pR = 6, pT = 10, pB = 18;
     const cw = W - pL - pR;
     const midTime = firstTime + timeSpan * 0.5;
     const chartMetaMap = {};
@@ -2465,6 +2620,7 @@ function renderPower(pw) {
 }
 
 function renderPowerChart(d) {
+  lastPowerData = d;
   const box = $("chart-power");
   const foot = $("power-foot");
   const buckets = (d && d.buckets) || [];
@@ -2484,7 +2640,8 @@ function renderPowerChart(d) {
     return;
   }
 
-  const W = 1040, H = 206, pL = 50, pR = 12, pT = 24, pB = 26;
+  const isNarrow = (window.innerWidth || 1280) <= 640;
+  const W = isNarrow ? 400 : 1040, H = isNarrow ? 190 : 206, pL = isNarrow ? 40 : 50, pR = isNarrow ? 8 : 12, pT = 22, pB = 24;
   const cw = W - pL - pR, ch = H - pT - pB;
   const vals = recorded.map((b) => Number(b.wh));
   const peak = Math.max(...vals, 0);
@@ -2515,7 +2672,7 @@ function renderPowerChart(d) {
   const n = buckets.length;
   const step = cw / Math.max(1, n);
   const bw = Math.max(4, Math.min(34, step * 0.68));
-  const labelEvery = Math.max(1, Math.ceil(n / 7));
+  const labelEvery = Math.max(1, Math.ceil(n / (isNarrow ? 4 : 7)));
   let lastLabelIdx = -999;
 
   buckets.forEach((b, i) => {
@@ -2629,9 +2786,35 @@ function fmtSec(s) {
   return `${v.toFixed(1)}s`;
 }
 
-function taskProgressText(progress) {
-  if (!progress) return "";
-  const stage = { prefill: "预填充", decode: "生成", working: "处理中" }[progress.stage] || "处理中";
+function modelPhaseMeta(rawPhase, state, tool) {
+  const st = String(state || "").trim().toLowerCase();
+  const rp = String(rawPhase || "").trim();
+  const rpl = rp.toLowerCase();
+  if (st === "reading" || st === "prefill" || rpl === "reading the prompt" || rpl === "prefill" || rpl === "reading" || rp === "预填充中") {
+    return { label: "预填充中", short: "预填", tone: "accent", pillCls: "busy" };
+  }
+  if (rpl === "thinking" || rpl === "reasoning" || rp === "思考中") {
+    return { label: "思考中", short: "思考", tone: "violet", pillCls: "thinking" };
+  }
+  if (rpl === "answering" || rpl === "content" || rp === "作答中") {
+    return { label: "作答中", short: "作答", tone: "ok", pillCls: "answering" };
+  }
+  if (rpl.startsWith("writing a tool call") || rp.startsWith("调工具") || rp === "调用工具中") {
+    const tname = tool || (rp.includes(":") ? rp.split(":").slice(1).join(":").trim() : (rp.includes("·") ? rp.split("·").slice(1).join("·").trim() : ""));
+    return { label: tname ? `调工具 · ${tname}` : "调用工具中", short: "工具", tone: "warn", pillCls: "tool" };
+  }
+  if (rpl === "tool call complete" || rp === "工具调用完成") {
+    return { label: "工具调用完成", short: "工具完", tone: "warn", pillCls: "tool" };
+  }
+  if (st === "idle") {
+    return { label: "空闲", short: "空闲", tone: "dim", pillCls: "" };
+  }
+  return { label: "并发解码", short: "解码", tone: "accent", pillCls: "busy" };
+}
+
+function taskProgressText(progress, phaseLabel) {
+  if (!progress) return phaseLabel || "";
+  const stage = phaseLabel || ({ prefill: "预填充中", decode: "生成中", working: "处理中" }[progress.stage] || "处理中");
   return progress.percent == null ? stage : `${stage} · ${progress.estimated ? "约 " : ""}${progress.percent}%`;
 }
 
@@ -2760,9 +2943,19 @@ function renderLiveQueue(lq, work, online, tap, profile) {
     const sortedSlots = [...rawSlots].sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0));
     const hasGroups = new Set(sortedSlots.map((s) => s.group).filter((g) => g != null)).size > 1;
     const outsideCnt = Number(work?.outside_slots || 0);
+    const itemBySlot = new Map();
+    let soloItem = null;
+    for (const it of (lq.items || [])) {
+      if (it.kind === "running") {
+        if (it.slot != null) itemBySlot.set(Number(it.slot), it);
+        else if (!soloItem) soloItem = it;
+      }
+    }
     const pills = [];
     if (outsideCnt > 0) {
-      pills.push(`<span class="lq-slot-pill solo" title="槽外单流快路径运行中 (${outsideCnt})"><i class="sdot ok"></i>Solo 直通</span>`);
+      const spm = soloItem ? modelPhaseMeta(soloItem.model_phase || soloItem.phase, soloItem.state, soloItem.tool) : { label: "运行中", short: "运行", tone: "ok", pillCls: "solo" };
+      const stps = soloItem?.cur_tok_s > 0 ? ` ${Number(soloItem.cur_tok_s).toFixed(0)} t/s` : (soloItem?.avg_tok_s > 0 ? ` ${Number(soloItem.avg_tok_s).toFixed(0)} t/s` : "");
+      pills.push(`<span class="lq-slot-pill ${spm.pillCls || "solo"}" title="${esc(`槽外单流快路径 · ${spm.label}`)}"><i class="sdot ${spm.tone || "ok"}"></i>Solo · ${esc(spm.short)}${esc(stps)}</span>`);
     }
     let prevGroup = null;
     for (const s of sortedSlots) {
@@ -2776,9 +2969,23 @@ function renderLiveQueue(lq, work, online, tap, profile) {
       const grpMeta = s.group != null ? ` · Group ${s.group}` : "";
       const held = Number(s.held_tokens || 0);
       if (isBusySlot) {
-        const spd = s.tok_s > 0 ? `${Number(s.tok_s).toFixed(0)} t/s` : (st === "reading" ? "预填充" : "解码中");
-        const tip = `Slot #${s.slot}${grpMeta} · ${st}${held ? ` · KV ${fmtNum(held)}` : ""}`;
-        pills.push(`<span class="lq-slot-pill busy" title="${esc(tip)}"><i class="sdot accent"></i>${esc(prefix)} ${esc(spd)}</span>`);
+        const sit = itemBySlot.get(Number(s.slot));
+        const pm = modelPhaseMeta(s.phase || sit?.model_phase || sit?.phase, st, s.tool || sit?.tool);
+        let detail;
+        if (st === "reading") {
+          const pct = sit?.progress?.stage === "prefill" && sit?.progress?.percent != null ? ` ${sit.progress.percent}%` : "";
+          detail = `预填${pct}`;
+        } else if (s.tok_s > 0) {
+          detail = `${pm.short} ${Number(s.tok_s).toFixed(0)} t/s`;
+        } else {
+          detail = pm.label;
+        }
+        const tipParts = [`Slot #${s.slot}${grpMeta}`, pm.label];
+        if (s.tok_s > 0) tipParts.push(`${Number(s.tok_s).toFixed(1)} t/s`);
+        if (s.generated) tipParts.push(`已出 ${fmtNum(s.generated)} tok`);
+        if (held) tipParts.push(`KV ${fmtNum(held)}`);
+        if (s.reasoning_recoveries > 0) tipParts.push(`思考防循环×${s.reasoning_recoveries}`);
+        pills.push(`<span class="lq-slot-pill ${pm.pillCls}" title="${esc(tipParts.join(" · "))}"><i class="sdot ${pm.tone}"></i>${esc(prefix)} ${esc(detail)}</span>`);
       } else if (held > 0) {
         const heldK = held >= 1024 ? `${(held / 1024).toFixed(held >= 10240 ? 0 : 1)}K` : String(held);
         const tip = `Slot #${s.slot}${grpMeta} · 空闲且驻留 ${fmtNum(held)} tok KV`;
@@ -2816,7 +3023,20 @@ function renderLiveQueue(lq, work, online, tap, profile) {
       : (it.user_source === "direct" ? "绕过 :3000" : "");
 
     const progress = it.progress;
-    const stageText = taskProgressText(progress) || it.phase || it.state || "处理中";
+    const pm = it.kind === "running" ? modelPhaseMeta(it.model_phase || it.phase, it.state, it.tool) : null;
+    const stageText = pm ? taskProgressText(progress, pm.label) : (taskProgressText(progress) || it.phase || it.state || "处理中");
+    let phaseHtml;
+    if (pm) {
+      const subParts = [];
+      if (progress?.percent != null) subParts.push(`${progress.estimated ? "约 " : ""}${progress.percent}%`);
+      if (pm.short === "思考" && it.thinking_budget) subParts.push(`思考上限 ${fmtNum(it.thinking_budget)}`);
+      const recBadge = it.reasoning_recoveries > 0
+        ? `<span class="badge warn" title="思考防循环触发 ${it.reasoning_recoveries} 次">防循环×${it.reasoning_recoveries}</span>`
+        : "";
+      phaseHtml = `<span class="badge ${pm.tone}">${esc(pm.label)}</span>${recBadge}${subParts.length ? `<span class="lq-phase-sub">${esc(subParts.join(" · "))}</span>` : ""}`;
+    } else {
+      phaseHtml = esc(stageText);
+    }
     let ctxMeta;
     if (it.prompt_tokens) {
       if (progress?.stage === "prefill" && it.prompt_read != null) {
@@ -2866,7 +3086,7 @@ function renderLiveQueue(lq, work, online, tap, profile) {
         ${userSrcTag ? `<div class="lq-app">${userSrcTag}</div>` : ""}
       </div>
       <div class="lq-ctx-col">
-        <div class="lq-phase" title="${esc(stageText)}">${esc(stageText)}</div>
+        <div class="lq-phase" title="${esc(stageText)}">${phaseHtml}</div>
         <div class="lq-ctx-meta">${ctxMeta}</div>
         ${progBar}
       </div>
@@ -3062,10 +3282,15 @@ function render(data) {
   const maintPrefix = maint.enabled
     ? (maint.mode === "debug" ? "DEBUG 调试屏蔽中 · " : "运维维护屏蔽中 · ")
     : "";
+  const _runItemsForDock = (lq.items || []).filter((item) => item.kind === "running");
+  const _firstRun = _runItemsForDock[0];
+  const _dockPhase = _firstRun
+    ? modelPhaseMeta(_firstRun.model_phase || _firstRun.phase, _firstRun.state, _firstRun.tool).label
+    : modelPhaseMeta(live.phase, live.state, null).label;
   $("dock-state").textContent = !strata.online
     ? `${maintPrefix}Strata 离线`
     : isBusy
-      ? `${maintPrefix}${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${parSlots || runCnt})` : (live.phase || live.state).toUpperCase()} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
+      ? `${maintPrefix}${runCnt > 1 ? `${runCnt} 路并发 (${runCnt}/${parSlots || runCnt})` : _dockPhase} · ${liveAggTps ? liveAggTps.toFixed(1) + " tok/s" : "处理中"}`
       : `${maintPrefix}空闲 · 更新于 ${fmtShortTime(data.ts)}`;
 
   const tapDotCls = !tap.online ? "err" : (maint.enabled ? "warn" : "ok");
@@ -3111,7 +3336,8 @@ function render(data) {
   if (isBusy && activeTask) {
     lb.classList.add("active");
     const progress = activeTask.progress;
-    const stage = taskProgressText(progress) || activeTask.phase || "处理中";
+    const apm = modelPhaseMeta(activeTask.model_phase || activeTask.phase, activeTask.state, activeTask.tool);
+    const stage = taskProgressText(progress, apm.label) || activeTask.phase || "处理中";
     $("live-phase-txt").textContent = runCnt > 1 ? `${activeTask.lane} · ${stage}` : stage;
     $("live-prog-txt").textContent = taskEtaText(progress);
     setBarRatio($("live-prog-bar"), progress?.percent ?? 0);
@@ -3427,7 +3653,8 @@ async function poll() {
   pollAbort = ac;
   const tid = ac ? setTimeout(() => ac.abort(), 12000) : null;
   const claiming = needClaim;
-  const sample = Number($("sel-rate").value) === FAST_SAMPLE_MS ? `&sample=${FAST_SAMPLE_MS}` : "";
+  const rateMs = Number($("sel-rate").value);
+  const sample = rateMs > 0 && rateMs < 2500 ? `&sample=${rateMs}` : "";
   const url = `/api/snapshot?cid=${encodeURIComponent(clientId)}${claiming ? "&claim=1" : ""}${sample}`;
   try {
     const r = await fetch(url, { cache: "no-store", signal: ac ? ac.signal : undefined });
@@ -3461,8 +3688,9 @@ async function poll() {
     if (tid) clearTimeout(tid);
     if (pollAbort === ac) pollAbort = null;
     pollInFlight = false;
-    const fast = pollFailStreak === 0 && Number($("sel-rate").value) === FAST_SAMPLE_MS;
-    scheduleNextPoll(fast ? Math.max(0, FAST_SAMPLE_MS - (performance.now() - started)) : undefined);
+    const fastMs = Number($("sel-rate").value);
+    const fast = pollFailStreak === 0 && fastMs > 0 && fastMs < 2500;
+    scheduleNextPoll(fast ? Math.max(0, fastMs - (performance.now() - started)) : undefined);
   }
 }
 
@@ -3479,6 +3707,7 @@ function resetTimer() {
 
 $("btn-takeover").addEventListener("click", claimSession);
 
+
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
@@ -3490,10 +3719,20 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+function updateDbgRttChip(data) {
+  const chip = $("dbg-rtt-chip");
+  if (!chip) return;
+  const sel = $("sel-rate");
+  const uiRate = sel ? (sel.options[sel.selectedIndex]?.text || "5s") : "5s";
+  const srvInterval = data?.monitor?.poll_interval_s ?? snap?.monitor?.poll_interval_s;
+  chip.textContent = `轮询 RTT ${lastPollRttMs != null ? lastPollRttMs + "ms" : "—"} · 刷新 ${uiRate}`;
+  chip.title = srvInterval != null ? `前端刷新周期 ${uiRate} · 后端采样周期 ${srvInterval}s` : `前端刷新周期 ${uiRate}`;
+}
 function syncRateLabel() {
   const sel = $("sel-rate");
   const lbl = $("rate-val");
   if (sel && lbl) lbl.textContent = sel.options[sel.selectedIndex]?.text || "5s";
+  updateDbgRttChip(snap);
 }
 $("sel-rate").addEventListener("change", () => { syncRateLabel(); resetTimer(); });
 syncRateLabel();
@@ -3545,6 +3784,12 @@ $("btn-dbg-copy")?.addEventListener("click", async () => {
 
 $("dev-list").addEventListener("scroll", updateDevScrollCue, { passive: true });
 window.addEventListener("resize", () => {
+  const nowNarrow = (window.innerWidth || 1280) <= 640;
+  if (nowNarrow !== lastViewportNarrow) {
+    lastViewportNarrow = nowNarrow;
+    if (snap) renderChart(snap);
+    if (lastPowerData) renderPowerChart(lastPowerData);
+  }
   updateDevScrollCue();
   syncAllSegs(true);
 }, { passive: true });

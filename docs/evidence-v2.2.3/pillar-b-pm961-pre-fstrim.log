@@ -1,0 +1,39 @@
+Live tap active=0 (idle, safe to benchmark)
+NVMe: SAMSUNG MZVLW256HEHP-00000 | PCIe cur=8.0 GT/s PCIe x4 (max=8.0 GT/s PCIe x4) | io_sched=[none] mq-deadline
+PM961 temp before: 24.9C
+FS /home/<SVC_USER>/strata-data: 233.4 GiB total | 65.48 GiB avail (66.8% used)
+fio installed: False | engine: None
+
+[1] Creating 512 MiB incompressible test file (O_DIRECT)...
+    512 MiB seq O_DIRECT write: 1240.7 MiB/s (0.41 s)
+
+[2] Clean O_DIRECT Random I/O Benchmarks (512 MiB range):
+    4K  RandRead  1T (QD1)  :   57.89 MiB/s |     14820 IOPS | avg=  64.7 us | p50=  60.5 us | p99=   82.5 us
+    4K  RandRead  8T (QD8)  :  423.24 MiB/s |    108350 IOPS | avg=  71.5 us | p50=  66.5 us | p99=  120.5 us
+    4K  RandRead 16T (QD16) :  472.96 MiB/s |    121077 IOPS | avg= 129.1 us | p50= 122.2 us | p99=  340.2 us
+    4K  RandRead 32T (QD32) :  293.87 MiB/s |     75232 IOPS | avg= 421.1 us | p50= 377.5 us | p99= 1952.6 us
+    16K RandRead  8T (QD8)  : 1180.65 MiB/s |     75562 IOPS | avg= 103.5 us | p50=  98.0 us | p99=  189.0 us
+    4K  RandWrite 1T (QD1)  :  195.09 MiB/s |     49942 IOPS | avg=  18.3 us | p50=  17.8 us | p99=   25.9 us
+    4K  RandWrite 8T (QD8)  :  502.64 MiB/s |    128676 IOPS | avg=  59.5 us | p50=  56.7 us | p99=  194.4 us
+    4K  RandWrite 16T(QD16) :  479.53 MiB/s |    122759 IOPS | avg= 127.0 us | p50= 122.3 us | p99=  534.7 us
+
+[3] Sustained 2 GiB Sequential O_DIRECT Write Profile (256 MiB segments):
+    Seg 1/8 ( 256 MiB):  1072.7 MiB/s (0.24 s)
+    Seg 2/8 ( 512 MiB):   973.2 MiB/s (0.26 s)
+    Seg 3/8 ( 768 MiB):   952.2 MiB/s (0.27 s)
+    Seg 4/8 (1024 MiB):   867.8 MiB/s (0.29 s)
+    Seg 5/8 (1280 MiB):   780.6 MiB/s (0.33 s)
+    Seg 6/8 (1536 MiB):   609.9 MiB/s (0.42 s)
+    Seg 7/8 (1792 MiB):   717.1 MiB/s (0.36 s)
+    Seg 8/8 (2048 MiB):   366.0 MiB/s (0.70 s)
+    Total 2048 MiB seq O_DIRECT write: 705.3 MiB/s (2.90 s)
+
+[4] Contention Test: 4K RandRead DURING Continuous Seq O_DIRECT Spill Write:
+    4K RandRead QD1 + Spill :    0.28 MiB/s |        72 IOPS | avg=13216.7 us | p50=13034.5 us | p99=24736.3 us
+      (concurrent spill write: 1700 MiB in 5.29 s = 321.5 MiB/s)
+    4K RandRead QD8 + Spill :    4.66 MiB/s |      1192 IOPS | avg=6665.8 us | p50=3537.0 us | p99=26467.9 us
+      (concurrent spill write: 2728 MiB in 5.26 s = 518.2 MiB/s)
+
+PM961 temp after : 30.9C
+Cleaned up temp dir: /home/<SVC_USER>/strata-data/pm961_4k_8zb9pd60 (still_exists=False)
+

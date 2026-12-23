@@ -1,0 +1,92 @@
+Live tap active=0 (idle, safe to benchmark)
+
+=== [0] Pre-test OS / NVMe / TRIM Diagnostics ===
+uid: 0 | temp before: n/a
+$ findmnt -no SOURCE,TARGET,FSTYPE,OPTIONS /home/<SVC_USER>/strata-data (rc=1):
+
+$ lsblk -D -o NAME,DISC-ALN,DISC-GRAN,DISC-MAX,DISC-ZERO /dev/nvme0n1 (rc=0):
+NAME        DISC-ALN DISC-GRAN DISC-MAX DISC-ZERO
+nvme0n1            0      512B       2T         0
+├─nvme0n1p1        0      512B       2T         0
+└─nvme0n1p2        0      512B       2T         0
+$ systemctl status fstrim.timer --no-pager -n 5 (rc=0):
+● fstrim.timer - Discard unused filesystem blocks once a week
+     Loaded: loaded (/usr/lib/systemd/system/fstrim.timer; enabled; preset: enabled)
+     Active: active (waiting) since Sat 2026-12-19 11:57:02 CST; 3 days ago
+    Trigger: Mon 2026-12-28 00:42:35 CST; 5 days left
+   Triggers: ● fstrim.service
+       Docs: man:fstrim
+
+Notice: journal has been rotated since unit was started, output may be incomplete.
+  queue/scheduler = [none] mq-deadline
+  queue/nr_requests = 1023
+  queue/max_sectors_kb = 128
+  queue/read_ahead_kb = 128
+  queue/write_cache = write back
+  queue/rq_affinity = 1
+
+--- SMART (BEFORE fstrim) ---
+  Total NVM Capacity:                 256,060,514,304 [256 GB]
+  Unallocated NVM Capacity:           0
+  Namespace 1 Size/Capacity:          256,060,514,304 [256 GB]
+  Namespace 1 Utilization:            217,136,332,800 [217 GB]
+  Namespace 1 Formatted LBA Size:     512
+  Namespace 1 IEEE EUI-64:            <REDACTED_EUI64>
+  Temperature:                        25 Celsius
+  Available Spare:                    100%
+  Percentage Used:                    20%
+  Data Units Read:                    124,853,316 [63.9 TB]
+  Data Units Written:                 141,462,460 [72.4 TB]
+
+=== [1A] Running fstrim -v / ===
+fstrim rc=0 (18.80s): /: 46 GiB (49444278272 bytes) trimmed
+
+--- SMART (AFTER fstrim) ---
+  Total NVM Capacity:                 256,060,514,304 [256 GB]
+  Unallocated NVM Capacity:           0
+  Namespace 1 Size/Capacity:          256,060,514,304 [256 GB]
+  Namespace 1 Utilization:            172,553,912,320 [172 GB]
+  Namespace 1 Formatted LBA Size:     512
+  Namespace 1 IEEE EUI-64:            <REDACTED_EUI64>
+  Temperature:                        26 Celsius
+  Available Spare:                    100%
+  Percentage Used:                    20%
+  Data Units Read:                    124,853,326 [63.9 TB]
+  Data Units Written:                 141,462,462 [72.4 TB]
+
+=== [1A] Post-fstrim 2 GiB Seq Write (io_sched=none) ===
+  Seg 1/8 ( 256 MiB):  1386.1 MiB/s (0.18 s)
+  Seg 2/8 ( 512 MiB):  1348.8 MiB/s (0.19 s)
+  Seg 3/8 ( 768 MiB):  1339.6 MiB/s (0.19 s)
+  Seg 4/8 (1024 MiB):  1373.7 MiB/s (0.19 s)
+  Seg 5/8 (1280 MiB):  1270.1 MiB/s (0.20 s)
+  Seg 6/8 (1536 MiB):  1304.8 MiB/s (0.20 s)
+  Seg 7/8 (1792 MiB):  1167.2 MiB/s (0.22 s)
+  Seg 8/8 (2048 MiB):   603.2 MiB/s (0.42 s)
+  Total 2048 MiB post-fstrim: 1122.1 MiB/s (1.83 s)
+
+=== [1A-cont] Post-fstrim Contention (io_sched=none, full-speed 4M write) ===
+  none | QD1 + 4M unthrottled       :   0.28 MiB/s |      71 IOPS | avg=14695.5 us | p50=14233.5 us | p99= 31141.4 us  [wr=321.7 MiB/s]
+  none | QD8 + 4M unthrottled       :   4.55 MiB/s |    1164 IOPS | avg= 6441.3 us | p50= 3571.9 us | p99= 26799.8 us  [wr=497.8 MiB/s]
+
+=== [1B] mq-deadline (default) | scheduler=none [mq-deadline] ===
+  default iosched: {'fifo_batch': '16', 'front_merges': '1', 'prio_aging_expire': '10000', 'read_expire': '500', 'write_expire': '5000', 'writes_starved': '2'}
+  mq-dl clean QD1                   :  55.66 MiB/s |   14249 IOPS | avg=   67.6 us | p50=   62.7 us | p99=    93.1 us
+  mq-dl clean QD8                   : 414.50 MiB/s |  106111 IOPS | avg=   73.1 us | p50=   67.5 us | p99=   124.4 us
+  mq-dl(def) | QD1 + 4M unthrottled :   0.72 MiB/s |     185 IOPS | avg= 5544.0 us | p50= 2945.1 us | p99= 24640.5 us  [wr=574.4 MiB/s]
+  mq-dl(def) | QD8 + 4M unthrottled :   2.63 MiB/s |     673 IOPS | avg=11681.5 us | p50=11470.1 us | p99= 26393.3 us  [wr=319.5 MiB/s]
+
+=== [1C] mq-deadline (read-biased: read_expire=10, write_expire=5000, writes_starved=16, fifo_batch=1) ===
+  mq-dl(rd)  | QD1 + 4M unthrottled :   0.29 MiB/s |      75 IOPS | avg=13868.2 us | p50=13625.1 us | p99= 35256.1 us  [wr=316.4 MiB/s]
+  mq-dl(rd)  | QD8 + 4M unthrottled :   3.94 MiB/s |    1009 IOPS | avg= 7731.2 us | p50= 5040.7 us | p99= 24687.6 us  [wr=462.0 MiB/s]
+
+=== [1D] Paced Spill Writes (256K chunks @ 150 MiB/s & 80 MiB/s, mq-dl read-biased) ===
+  mq-dl(rd)  | QD1 + 256K @150MB/s  :  22.79 MiB/s |    5834 IOPS | avg=  173.7 us | p50=   69.5 us | p99=  2497.8 us  [wr=149.8 MiB/s]
+  mq-dl(rd)  | QD8 + 256K @150MB/s  : 154.69 MiB/s |   39600 IOPS | avg=  198.7 us | p50=   87.6 us | p99=  2490.3 us  [wr=149.7 MiB/s]
+  mq-dl(rd)  | QD1 + 256K @80MB/s   :  27.22 MiB/s |    6969 IOPS | avg=  135.7 us | p50=   68.5 us | p99=  2248.1 us  [wr= 79.9 MiB/s]
+  mq-dl(rd)  | QD8 + 256K @80MB/s   : 124.93 MiB/s |   31983 IOPS | avg=  246.9 us | p50=   88.8 us | p99=  2519.8 us  [wr= 79.7 MiB/s]
+
+PM961 temp after: n/a
+Restored scheduler to: [none] mq-deadline
+Cleaned up temp dir: /home/<SVC_USER>/strata-data/pm961_s1_htlbw38q (still_exists=False)
+

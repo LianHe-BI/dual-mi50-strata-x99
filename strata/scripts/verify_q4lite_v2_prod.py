@@ -2,7 +2,7 @@
 """End-to-end production acceptance verifier for Qwen4-35B-A3B (x99-p18-q4lite-v2.2.3 + CPU AVX2 Vision).
 Verifies :8080 (Strata), :3000 (x99-api-tap -> new-api :3001), :8090 (x99-monitor),
 end-to-end multimodal vision (64x64 red PNG + 800x480 real photo), hardware guardrails,
-and intact QFN rollback invariants.
+and QFN rollback entry presence (symlink + executable + profile + rocBLAS table).
 """
 from __future__ import annotations
 
@@ -47,6 +47,27 @@ def make_red64_png() -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
 
 
+def count_kv_overflow(log_txt: str) -> int:
+    """Count KV streaming overflow lines across both legacy ('KV OVERFLOW') and current Strata log formats."""
+    return sum(
+        1
+        for line in log_txt.splitlines()
+        if "KV OVERFLOW" in line or ("KV streaming:" in line and "OVERFLOW" in line)
+    )
+
+
+def slice_latest_boot_log(full_txt: str) -> str:
+    """Slice serve.server's append-only engine log starting from the latest engine boot marker.
+    Guards against a non-MTP boot appended after an earlier MTP boot (>16 KiB after the last MTP marker).
+    """
+    marker = "strata generate: R4 hit path ON"
+    idx = full_txt.rfind("strata mtp: skipped unused")
+    idx_r4 = full_txt.rfind(marker)
+    if idx < 0 or (idx_r4 >= 0 and idx_r4 - idx > 16384):
+        idx = idx_r4
+    return full_txt[idx:] if idx >= 0 else full_txt
+
+
 def resolve_engine_log() -> Path:
     candidates: list[Path] = []
     prof_state = DATA / "current-q4lite-profile"
@@ -69,6 +90,9 @@ def check_qfn_rollback(
     expected_release: str | None = None,
     qfn_table: Path | None = None,
 ) -> str:
+    """Verify QFN rollback entry presence only (symlink, executable, profile, rocBLAS table).
+    Does NOT run full release SHA256SUMS integrity verification or live switchover testing.
+    """
     data_p = data_dir if data_dir is not None else DATA
     exp_rel = QFN_RELEASE if expected_release is None else expected_release.strip()
     tbl = qfn_table if qfn_table is not None else (data_p / "tuning/gfx906-rocblas-5.5.0.cd957402309.txt")
@@ -100,7 +124,7 @@ def check_qfn_rollback(
             f"QFN current-profile altered: {qfn_prof!r} (expected one of {sorted(valid_profiles)})"
         )
     assert tbl.is_file() and tbl.stat().st_size > 0, f"QFN rocBLAS table missing or empty: {tbl}"
-    return f"INTACT ({cur_rel.name})"
+    return f"PRESENT ({cur_rel.name})"
 
 
 def read_gpu_stats(drm_root: Path | None = None) -> list[dict]:
@@ -410,26 +434,21 @@ def main(argv: list[str] | None = None) -> int:
         }
         print(f"[6/7] Monitor :8090 ({mon_url_ok}) OK: model={mon_eng.get('model')} max_context={mon_eng.get('max_context')}")
 
-    # 7. Hardware guardrails + QFN rollback invariants + log checks
+    # 7. Hardware guardrails + QFN rollback entry presence + log checks
     vram_after2 = read_gpu_stats()
     mem = read_meminfo()
-    qfn_intact = check_qfn_rollback(DATA, QFN_RELEASE, QFN_TABLE)
+    qfn_entry = check_qfn_rollback(DATA, QFN_RELEASE, QFN_TABLE)
     vram_deltas = deltas_v2 if deltas_v2 is not None else deltas_v1
 
     qlog = resolve_engine_log()
     assert qlog.exists(), f"Missing engine log: {qlog}"
     full_txt = qlog.read_text(errors="replace")
-    # serve.server appends across restarts; slice from the latest engine boot marker
-    marker = "strata generate: R4 hit path ON"
-    idx = full_txt.rfind("strata mtp: skipped unused")
-    if idx < 0:
-        idx = full_txt.rfind(marker)
-    log_txt = full_txt[idx:] if idx >= 0 else full_txt
+    log_txt = slice_latest_boot_log(full_txt)
     log_checks = {
         "resident_10240": "10240 of 10240" in log_txt or "10240 resident experts" in log_txt,
         "no_loan": "no loan" in log_txt,
         "trained_ctx_262144_warnings": log_txt.count("trained context of 262144"),
-        "kv_overflow": log_txt.count("KV OVERFLOW"),
+        "kv_overflow": count_kv_overflow(log_txt),
         "nonfinite": log_txt.lower().count("nonfinite"),
     }
     assert log_checks["resident_10240"], "Engine log missing '10240 of 10240'!"
@@ -443,10 +462,15 @@ def main(argv: list[str] | None = None) -> int:
         "gpu_before_vision": vram_before,
         "gpu_after_vision": vram_after2,
         "vision_vram_delta_mib": vram_deltas,
-        "qfn_rollback_intact": qfn_intact,
+        "qfn_rollback_entry": qfn_entry,
+        "qfn_rollback_entry_scope": "symlink + executable + profile + rocBLAS table presence only (not full release SHA256SUMS)",
         "engine_log": log_checks,
     }
-    print(f"[7/7] Guardrails OK: MemAvail={mem.get('MemAvailable')}MiB vision_vram_delta={vram_deltas} Log={log_checks} QFN_rollback={qfn_intact}")
+    print(
+        f"[7/7] Guardrails OK: MemAvail={mem.get('MemAvailable')}MiB "
+        f"vision_vram_delta={vram_deltas} Log={log_checks} "
+        f"QFN_rollback_entry={qfn_entry} (symlink+bin+profile+table only; full SHA256SUMS not run)"
+    )
     if deltas_v2 is None or args.engine_only:
         print("\nPARTIAL: skipped", "800x480" if deltas_v2 is None else "", "gateway/monitor" if args.engine_only else "")
     else:

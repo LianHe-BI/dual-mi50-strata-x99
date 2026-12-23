@@ -355,7 +355,7 @@ index 46f19df98..b5b6a8380 100644
                      }
                      if (decode_share <= 0.0 || !batch_on()) continue;
 diff --git a/terminal/serve/server.py b/terminal/serve/server.py
-index 02c4b3b56..9aaeb92a4 100644
+index 02c4b3b56..872001fb5 100644
 --- a/terminal/serve/server.py
 +++ b/terminal/serve/server.py
 @@ -95,6 +95,8 @@ from serve.server_parts.base import (  # noqa: F401  (moved unchanged, file spli
@@ -623,7 +623,29 @@ index 02c4b3b56..9aaeb92a4 100644
          self.anthropic_think_unasked = True               # #278: "anthropic_thinking": "on_request" -> False
          self.undeclared_tool_calls = "text"               # #4622: config "undeclared_tool_calls": "call" hands a call of an undeclared name to the client
          self.tool_call_recovery = True                    # default on (0.2.8): tool calls in forms next to the template's; config "tool_call_recovery": false turns it off
-@@ -5154,6 +5274,10 @@ class Service:
+@@ -4836,7 +4956,21 @@ class Service:
+         if par:                                         # #465: the requests running together, slot by slot
+             with self.status_lock:
+                 running = len(self.live_reqs)
++                live_by_id = {st.get("request_id"): dict(st) for st, _ in self.live_reqs.values() if st.get("request_id")}
+             slots = self.engine.slots_view() if hasattr(self.engine, "slots_view") else []
++            live_slots = getattr(self.engine, "slot_live", [])
++            for slot in slots:
++                idx = slot.get("slot")
++                rid = live_slots[idx].get("request_id") if (type(idx) is int and 0 <= idx < len(live_slots) and live_slots[idx]) else None
++                lst = live_by_id.get(rid) if rid else None
++                if lst is not None and slot.get("state") != "idle":
++                    slot["phase"] = lst.get("phase")
++                    if lst.get("tool"):
++                        slot["tool"] = lst.get("tool")
++                    if lst.get("thinking_budget"):
++                        slot["thinking_budget"] = lst.get("thinking_budget")
++                    if lst.get("reasoning_recoveries"):
++                        slot["reasoning_recoveries"] = lst.get("reasoning_recoveries")
+             # the requests in flight that are not in a slot: the one alone on the solo path, or waiting their turn
+             in_slots = sum(1 for x in slots if x["state"] != "idle")
+             if PAR_COUNTERS:
+@@ -5154,6 +5288,10 @@ class Service:
              if ctx <= 0:
                  raise EngineStarting("the engine is starting (a minute or two); try again shortly")
          room = ctx - CTX_SLACK - len(ids)
@@ -634,7 +656,7 @@ index 02c4b3b56..9aaeb92a4 100644
          if max_new is None or max_new <= 0 or (self.fit_max_tokens and room < 1):
              if room < 1:
                  # A prompt refused for the context is not kept (#567): the client cannot resend it unchanged.  The
-@@ -5162,7 +5286,7 @@ class Service:
+@@ -5162,7 +5300,7 @@ class Service:
                  raise ContextOverflow("request exceeds the context window: "
                                        f"prompt ({len(ids)} tokens) leaves no room to answer in the context "
                                        f"({ctx}); requests are never truncated", prompt=len(ids), context=ctx)
@@ -643,7 +665,7 @@ index 02c4b3b56..9aaeb92a4 100644
          elif max_new > room:
              floor = fit_floor(ctx)
              if self.fit_max_tokens and room < floor:
-@@ -5357,6 +5481,9 @@ class Service:
+@@ -5357,6 +5495,9 @@ class Service:
          if defaults:                   # the request's own fields win (explicit 0 stays greedy)
              req_values = {k: v for k, v in (sampling or {}).items() if v is not None}
              sampling = {**defaults, **req_values}
@@ -653,7 +675,7 @@ index 02c4b3b56..9aaeb92a4 100644
          # #123: read after the merge, so a budget shared through POST /settings is seen like the other keys
          budget = self.reasoning_budget(sampling) if thinking else None
          if thinking and not budget and self.answer_room and max_new and max_new >= ANSWER_ROOM_MIN_CAP:
-@@ -5426,6 +5553,8 @@ class Service:
+@@ -5426,6 +5567,8 @@ class Service:
          timings, before = None, None                    # this request's timings; the engine's `last` before it
          recovery_count, reasoning_text, repeat_coverage = 0, "", 0.0
          looped, next_loop_check = False, LOOP_CHECK_EVERY       # #728: reasoning that repeats whole passages
@@ -662,7 +684,16 @@ index 02c4b3b56..9aaeb92a4 100644
          raw_ids = []                                    # every generated id (STRATA_DEBUG: dump raw model text)
          admission_rejected = False                      # #3040: the engine's batch slots refused it before it read anything
          emb, self.embeddings.path = getattr(self.embeddings, "path", None), None   # this run's to delete now
-@@ -5622,6 +5751,14 @@ class Service:
+@@ -5526,7 +5669,7 @@ class Service:
+                             queued_counted = False
+                             self.terminal_requests[request_id].update(state="waiting", admitted_at=time.time())
+                             self._terminal_event_locked(request_id, "admitted")
+-                        st.update(busy=True, phase="reading the prompt", prompt_tokens=len(ids),
++                        st.update(request_id=request_id, busy=True, phase="reading the prompt", prompt_tokens=len(ids),
+                                   generated=0, started=time.time(), first_token=None, tool=None, tail="",
+                                   max_tokens=max_new, reasoning_recoveries=0, thinking_budget=budget)
+                         if par:
+@@ -5622,6 +5765,14 @@ class Service:
                                  if stops is not None and stops.hit is not None:
                                      finish = "stop"         # gen.close() below STOPs the engine, as for a stop token
                                      break
@@ -677,7 +708,7 @@ index 02c4b3b56..9aaeb92a4 100644
                                  if (self.reasoning_loop_recovery and not recovery_count and parser.state == "reasoning"
                                          and n >= next_loop_check and not parser.buf and not parser.pending
                                          and not detok.pending()):
-@@ -5786,6 +5923,8 @@ class Service:
+@@ -5786,6 +5937,8 @@ class Service:
                                                               declared_only=declared_only,
                                                               deferred=deferred or self.undeclared_tool_calls == "call")
                                      detok, tail, parser_done, force, budget = Detokenizer(self.tok), "", False, None, None
@@ -686,7 +717,7 @@ index 02c4b3b56..9aaeb92a4 100644
                                      if forced_text:     # a forced call (tool_choice): its opening again, read as
                                          for ev in cut(parser.feed(forced_text)):     # if the model had written it
                                              yield "event", ev
-@@ -5825,6 +5964,10 @@ class Service:
+@@ -5825,6 +5978,10 @@ class Service:
                          prompt = prompt + seg + extra
                      if cancel.is_set():
                          finish = "cancel"
@@ -697,7 +728,47 @@ index 02c4b3b56..9aaeb92a4 100644
                      elif looped:
                          print(f"[strata] the thinking repeated the same passages (coverage={repeat_coverage:.3f}) at "
                                f"{n} tokens: ended as \"length\" (reasoning_loop_recovery: \"stop\" in "
-@@ -8727,6 +8870,16 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
+@@ -6835,6 +6992,10 @@ def make_handler(svc: Service):
+                                   if slot.get("request_id")}
+                     with svc.status_lock:
+                         active = list(svc.terminal_requests.values())
++                        live_by_id = {st.get("request_id"): dict(st) for st, _ in svc.live_reqs.values()
++                                      if st.get("request_id")}
++                        if not live_by_id and svc.status.get("busy") and svc.status.get("request_id"):
++                            live_by_id[svc.status["request_id"]] = dict(svc.status)
+                         snapshot["activity"] = {"last_seq": svc.terminal_event_seq,
+                                                 "events": list(svc.terminal_events)[-32:]}
+                         draining = svc.draining
+@@ -6848,6 +7009,17 @@ def make_handler(svc: Service):
+                                             max(0, int(svc.status.get("generated") or 0))
+                                             if svc.status.get("busy") else 0)
+                         output_counter = int(svc.totals.get("output_tokens") or 0) + in_flight_tokens
++                    for slot in snapshot["work"]["slots"]:
++                        rid = slot.get("request_id")
++                        lst = live_by_id.get(rid) if rid else None
++                        if lst is not None and slot.get("state") != "idle":
++                            slot["phase"] = lst.get("phase")
++                            if lst.get("tool"):
++                                slot["tool"] = lst.get("tool")
++                            if lst.get("thinking_budget"):
++                                slot["thinking_budget"] = lst.get("thinking_budget")
++                            if lst.get("reasoning_recoveries"):
++                                slot["reasoning_recoveries"] = lst.get("reasoning_recoveries")
+                     snapshot["instance"]["id"] = svc.instance_id
+                     snapshot["instance"]["state"] = "draining" if draining else "ready"
+                     if getattr(svc, "launch_attestation", None) is not None:
+@@ -6869,7 +7041,9 @@ def make_handler(svc: Service):
+                          "group": slot_by_id[row["id"]]["group"] if row["id"] in slot_by_id else None,
+                          "replica": slot_by_id[row["id"]]["replica"] if row["id"] in slot_by_id else row.get("replica"),
+                          "generated": slot_by_id[row["id"]].get("generated") if row["id"] in slot_by_id else None,
+-                         "prompt_read": slot_by_id[row["id"]].get("prompt_read") if row["id"] in slot_by_id else None}
++                         "prompt_read": slot_by_id[row["id"]].get("prompt_read") if row["id"] in slot_by_id else None,
++                         "phase": live_by_id[row["id"]].get("phase") if row["id"] in live_by_id else None,
++                         "tool": live_by_id[row["id"]].get("tool") if row["id"] in live_by_id else None}
+                         for row in active[:50]]
+                     snapshot["quality"]["request_correlation"] = "reported"
+                     batch_sample = (getattr(svc.engine, "terminal_batch_sample", None)
+@@ -8727,6 +8901,16 @@ def _main(argv=None, *, lifecycle_event=None, interrupt_exit_code: int = 0) -> i
          raise SystemExit("[strata] config \"reasoning_loop_recovery\" must be false, \"stop\" or \"recover\", "
                           f"not {recovery!r}")
      svc.reasoning_loop_recovery = recovery

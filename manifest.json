@@ -2,6 +2,7 @@
   "bundle_version": "2.2.3",
   "release_status": "verified",
   "validation_report": "docs/v2.2.3.md",
+  "evidence_v223": "docs/evidence-v2.2.3/README.md",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
   "upstream_strata_commit": "6e38f588a",
@@ -34,9 +35,12 @@
       "baseline_release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
       "patch": "strata/patches/x99-p18-q4lite-v2.2.3.patch",
+      "patch_sha256": "98caeb75d5b4f8a47a3888b9dff99010a971348a34bdc0efe35a0ef55a5cefdf",
       "incremental_patches": [
         "strata/patches/x99-p18-q4lite-v2.2.3-delta.patch"
       ],
+      "incremental_patch_sha256": "5ad721498827a13d25860fe9220a128694ce61344aa39e5dcd6ca51eebfad3cf",
+      "git_tree_sha1": "79195a43af893b1b6c5a9e67fdfc72f8f6f2f998",
       "legacy_patches": [
         "strata/patches/x99-p18-q4lite-v2.0.patch",
         "strata/patches/x99-p18-q4lite-v2.1-concurrency.patch",
@@ -80,7 +84,8 @@
         "v2.2.1: pin in-flight SSD reads, retain retryable failures, reclaim short RAM entries once before admission retry",
         "v2.2.3 (Pillar A, consolidated from internal v2.2.2 A/B): STRATA_PIPED_DECODE_REFILL=1 (min 500 ms, subtract budget) refills borrowed CUDA1 experts before piped_decode (doorbell fallback 2->0, 126.5->240.9 rows/s, +70% e2e); STRATA_EFFECTIVE_NEW_SCHED=1 with finally: GeneratorExit accounting (52K cached +410 new tok TTFT 25.09s->2.79s, 9.0x); STRATA_SKIP_SUPERSEDED_SLOT_PARK=1 + --conversation-cache-park-gain 4096 + PARALLEL_STICKY_S=10",
         "v2.2.3 (Pillar B): daily NVMe fstrim.timer override (host/fstrim-daily.conf) + background O_DIRECT spill write pacing (STRATA_SPILL_WRITE_MBS=150, STRATA_SPILL_WRITE_CHUNK_KIB=256) + configurable KV_FORMAT (default int8)",
-        "v2.2.3 (Pillar C): answering-phase verbatim multi-token periodic loop circuit-breaker (answer_loop_stop=true, >=3 repeats / >=1024 tok, period 1..640) + server-side hard output cap (max_output_tokens_cap=65536)"
+        "v2.2.3 (Pillar C): answering-phase verbatim multi-token periodic loop circuit-breaker (answer_loop_stop=true, >=3 repeats / >=1024 tok, period 1..640) + server-side hard output cap (max_output_tokens_cap=65536)",
+        "v2.2.3 (Pillar D — telemetry, read-only monitor & audit hardening): per-slot phase/tool/thinking_budget/reasoning_recoveries exposure folded into serve/serve/server.py; strictly read-only x99-monitor with per-slot phase UI, pill alignment CSS, WCAG AA contrast, full mobile responsive layout (<=640px & <=390px) & GitHub footer link; verify_q4lite_v2_prod.py count_kv_overflow + slice_latest_boot_log + QFN_rollback_entry presence scope; verify_q4lite_spill.py STRATA_SPILL_WRITE_MBS dynamic wait deadline & in-flight detection + 12/12 unit tests (test_verify_q4lite_scripts.py); hardened package-q4lite-v2.sh SHA256SUMS exclusions; verbatim raw evidence under docs/evidence-v2.2.3/; UTF-8 ZIP (flag 0x800)"
       ],
       "v22_kernel_highlights": [
         "Wave 1 (A1/A2+A3/D4): CTA-uniform LPT Q8_0 pair/triple fusion, double-buffered GDN split QFUSE (5->2 barriers) + batched gdn_commit_layers, SLOT_READ sl.hold fix",
@@ -89,10 +94,11 @@
         "Wave 4 (WP-C5/C1-C3): strided AoS persistent Q6_K LM Head (NCOLS=2..8) + HC Mixer v2 & bit-exact KS=8 fused norm+down (T=1 -19.0%)",
         "Wave 5 (D3.A/B/C & D2): overlapped prefill host grouping on m.copy, dense MMQ R=5120 + q8_bytes fix + !HAS_IDS dispatch, Wave64 3-pass 11+11+10 radix + __ballot QSA Top-K (2.55x-4.17x standalone, 0 spills)"
       ],
-      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity vs v2.2 under STRATA_SPEC_FIXED=1 (default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md and docs/v2.2.3.md)",
+      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity under STRATA_SPEC_FIXED=1 is inherited GPU-kernel parity evidence from v2.2.0 <-> v2.2.1 (docs/evidence-v2.2.1/spec-fixed-20of20.log), NOT a newly executed v2.2.1 <-> v2.2.3 swap (v2.2.3 does not alter GPU compute kernels; default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md and docs/v2.2.3.md)",
       "docs": [
         "docs/qwen4-35b/01-部署手册.md",
-        "docs/qwen4-35b/02-优化与实测基准线.md"
+        "docs/qwen4-35b/02-优化与实测基准线.md",
+        "docs/v2.2.3.md"
       ]
     }
   },

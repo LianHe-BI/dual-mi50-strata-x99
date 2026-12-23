@@ -1,0 +1,10 @@
+Engine log: /home/<SVC_USER>/strata-data/strata-q4lite-par4-512k.log (102316 lines)
+Detector: count_kv_overflow() -> total=510 (legacy count('KV OVERFLOW')=0)
+
+Boot segments with non-zero KV streaming OVERFLOW (plus latest boot segment):
+  segment=00 lines=336..1023 count=24 sample=strata serve: KV streaming: 81.07% of 3055345 block reads hit VRAM, 2329.4 MiB read from RAM - OVERFLOW (too few resident cells)
+  segment=03 lines=1672..3708 count=41 sample=strata serve: KV streaming: 83.81% of 7057990 block reads hit VRAM, 4602.6 MiB read from RAM - OVERFLOW (too few resident cells)
+  segment=04 lines=3709..10403 count=216 sample=strata serve: KV streaming: 83.53% of 3507195 block reads hit VRAM, 2326.5 MiB read from RAM - OVERFLOW (too few resident cells)
+  segment=06 lines=10671..14082 count=112 sample=strata serve: KV streaming: 84.30% of 4452045 block reads hit VRAM, 2814.8 MiB read from RAM - OVERFLOW (too few resident cells)
+  segment=24 lines=41721..58867 count=117 sample=strata serve: KV streaming: 78.22% of 15448660 block reads hit VRAM, 13552.9 MiB read from RAM - OVERFLOW (too few resident cells)
+  segment=36 lines=102047..102316 count=0 sample=(none)

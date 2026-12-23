@@ -1,0 +1,93 @@
+{
+  "label": "v2.2.2_final",
+  "nonce": "ab222b",
+  "parity": [
+    {
+      "idx": 0,
+      "completion_tokens": 96,
+      "text": "1. HBM2 uses a wide, stacked 3D architecture with through-silicon vias placed directly on the processor package, whereas DDR3 uses a flat planar layout connected through traces on a motherboard.\n2. HBM2 achieves dramatically higher bandwidth (up to 256 GB/s or more per stack) by using very wide per-channel interfaces (128-bit per channel across eight channels), while DDR3 relies on narrower channels (64",
+      "total_s": 0.789
+    },
+    {
+      "idx": 1,
+      "completion_tokens": 96,
+      "text": "```python\ndef binary_search(arr, target):\n    \"\"\"Search for target in a sorted list. Returns index or -1.\"\"\"\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n",
+      "total_s": 0.521
+    },
+    {
+      "idx": 2,
+      "completion_tokens": 49,
+      "text": "101, 103, 107, 109, 113, 127, 131, 137, 139, 149",
+      "total_s": 0.291
+    }
+  ],
+  "test2_a1": {
+    "d1": {
+      "ttft_s": 2.7,
+      "total_s": 18.218,
+      "tok": 550,
+      "dec_tps": 35.4
+    },
+    "d2": {
+      "ttft_s": 7.018,
+      "total_s": 23.66,
+      "tok": 550,
+      "dec_tps": 33.0
+    },
+    "cold48k": {
+      "prompt_tok": 62006,
+      "ttft_s": 34.181,
+      "total_s": 34.603
+    },
+    "piped_window_rates_rows_s": [
+      121.4,
+      240.9,
+      220.2,
+      121.4,
+      61.5
+    ],
+    "refill_ms_samples": [
+      0,
+      0,
+      157,
+      157,
+      157
+    ],
+    "piped_lines": [
+      "strata batch: a read right after a read: the slots decoded 184 rows in 1516 ms first (refill 0 ms, zero-copy)",
+      "strata batch: a read right after a read: the slots decoded 364 rows in 1511 ms first (refill 0 ms, zero-copy)",
+      "strata batch: piped read 8192 tokens in 3754 ms (to 8192 of 62006), then the slots decoded 333 rows in 1512 ms (refill 157 ms)",
+      "strata batch: piped read 8192 tokens in 3822 ms (to 16384 of 62006), then the slots decoded 183 rows in 1507 ms (refill 157 ms)",
+      "strata batch: piped read 8192 tokens in 3866 ms (to 24576 of 62006), then the slots decoded 26 rows in 423 ms (refill 157 ms)"
+    ]
+  },
+  "test3_a2": {
+    "chat40k_turn2": {
+      "prompt_tok": 52098,
+      "ttft_s": 2.79,
+      "total_s": 3.219
+    },
+    "cold56k": {
+      "prompt_tok": 72328,
+      "ttft_s": 28.56,
+      "total_s": 29.017
+    },
+    "yield_lines": [
+      "strata batch: the prompt read gives way at 8192 of 72328 tokens; slot 3 holds it (copied in 73.2 ms)",
+      "strata serve: prompt 72328 tokens = 0 reused + 8192 of 72328 read in 4266 ms (1920.1 tok/s), 0 generated in 0 ms (0.0 tok/s), drafts accepted 0 of 0, 0 checkpoints (cancelled)",
+      "strata serve: prompt 52098 tokens = 51688 reused + 410 read in 873 ms (469.8 tok/s), 1 generated in 13 ms (74.7 tok/s), drafts accepted 0 of 0, 3 checkpoints",
+      "strata serve: prompt 72328 tokens = 8192 reused + 64136 read in 22854 ms (2806.4 tok/s), 1 generated in 14 ms (73.1 tok/s), drafts accepted 0 of 0, 2 checkpoints"
+    ]
+  },
+  "test4_b1": {
+    "b_turn2": {
+      "prompt_tok": 50353,
+      "ttft_s": 1.871,
+      "total_s": 1.913,
+      "text": "ACK_B2"
+    },
+    "log_lines": [
+      "strata serve: prompt 50353 tokens = 47835 reused + 2518 read in 1813 ms (1389.0 tok/s), 4 generated in 31 ms (130.7 tok/s), drafts accepted 2 of 2, 2 checkpoints"
+    ]
+  }
+}

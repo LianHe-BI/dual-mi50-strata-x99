@@ -149,9 +149,9 @@ build_route_q4lite() {
     run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.3 -m "x99 P18 Q4Lite v2.2.3"
   else
     echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.3 patch signature..."
-    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" 2>/dev/null || ! grep -q 'STRATA_SPILL_WRITE_MBS' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" 2>/dev/null || ! grep -q 'STRATA_PIPED_DECODE_REFILL' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp" 2>/dev/null || ! grep -q 'answer_repeat_period' "$REPO_DIR_Q4LITE/terminal/serve/server_parts/base.py" 2>/dev/null || ! grep -q 'max_output_tokens_cap' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null; }; then
-      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.3 applied (missing v2.2.3 concurrency, spill pacing, or answer-guard changes)." >&2
-      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, on a v2.2.1 checkout apply strata/patches/x99-p18-q4lite-v2.2.3-delta.patch, or pass ALLOW_EXISTING_REPO=1." >&2
+    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" 2>/dev/null || ! grep -q 'STRATA_SPILL_WRITE_MBS' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" 2>/dev/null || ! grep -q 'STRATA_PIPED_DECODE_REFILL' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp" 2>/dev/null || ! grep -q 'answer_repeat_period' "$REPO_DIR_Q4LITE/terminal/serve/server_parts/base.py" 2>/dev/null || ! grep -q 'max_output_tokens_cap' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q 'live_by_id' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null; }; then
+      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.3 applied (missing v2.2.3 concurrency, spill pacing, answer-guard, or slot-phase telemetry changes)." >&2
+      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, apply strata/patches/x99-p18-q4lite-v2.2.3-delta.patch on a v2.2.1 checkout, or pass ALLOW_EXISTING_REPO=1." >&2
       exit 1
     fi
   fi

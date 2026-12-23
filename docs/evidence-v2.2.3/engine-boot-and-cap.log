@@ -1,0 +1,123 @@
+=== [A] Latest x99-p18-q4lite-v2.2.3 Engine Boot Excerpt (strata-q4lite-par4-512k.log) ===
+strata mtp: skipped unused dense.bin tensors (token_embd/output), saving 1030.6 MiB VRAM (dense 64.6 MiB)
+strata mtp: --mtp-q4: 9 projections as Q4_0 (20.8 MiB)
+strata mtp: STRATA_MTP_HIP_PRIO=1 (gfx906 dev 1, range [1, -1]): high-priority draft stream active
+strata mtp: draft layer loaded (native Q8_0/Q8_0), 948 MiB of VRAM (experts 816, dense 65), files read in 0.92 s (961 MiB/s)
+strata mtp: STRATA_MTP_HIP_PRIO=1 (gfx906 dev 1, range [1, -1]): high-priority draft stream active
+strata mtp: shared draft weights, 46 MiB of private state and buffers
+strata mtp: STRATA_MTP_HIP_PRIO=1 (gfx906 dev 1, range [1, -1]): high-priority draft stream active
+strata mtp: shared draft weights, 46 MiB of private state and buffers
+strata mtp: STRATA_MTP_HIP_PRIO=1 (gfx906 dev 1, range [1, -1]): high-priority draft stream active
+strata mtp: shared draft weights, 46 MiB of private state and buffers
+strata mtp: STRATA_MTP_HIP_PRIO=1 (gfx906 dev 1, range [1, -1]): high-priority draft stream active
+strata mtp: shared draft weights, 46 MiB of private state and buffers
+strata generate: --batch-mtp: 4 slot drafters on CUDA1 (46 MiB of private K/V state and buffers each, sharing the solo drafter's weights); 10.98 GiB free there
+strata generate: GPU 0: AMD Radeon Pro VII, compute capability 9.0
+strata generate: experts via mmap (--mmap-experts; the GGUF shards in place, no experts.bin)
+strata generate: the file tier reads through the file cache (30.1 GiB available, 19.9 GiB of it still to be taken by the RAM copy, 0.0 GiB of experts read from the files: the file cache can keep the ones that come back)
+strata generate: file tier (Linux defaults, the GGUF read in place): page-cached experts computed from the mapping (STRATA_COLD_OVERLAP=4), io prefetch with whole-blob preads on 8 I/O threads, the decode's read-ahead only while the page cache has room for it and it pays (STRATA_IO_PF_GATE=1); off: STRATA_COLD_OVERLAP=0, STRATA_IO_PREFETCH=0, STRATA_IO_PF_GATE=0
+strata generate: GPU host-callback thread started before host-core pinning
+strata generate: CPU pool tasks/phase: 6 (automatic), participating threads: 2
+strata generate: 1 pool workers on logical processors 1, the host thread on 0 (draining too) (--host-core first)
+strata generate: CPU workers on logical processors 1 (1 worker, one per physical core; host on 0)
+strata generate: --pipeline-windows 2: 227 MiB of CUDA0 kept out of the expert cache (the second verifier, the GDN snapshots)
+strata prefill: HIP device 0 gfx906:sramecc+:xnack- - STRATA_HIP_PROMPT_F16=1: the prompt's 16-bit GEMMs run FP16 in and out (rocBLAS is tuned only for that on gfx103x; not bit-identical to the default)
+strata generate: expert cache auto: 12.34 GiB free, 448 MiB reserved (+0 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 5330 slots
+strata generate: expert cache 5376 slots, 9.68 GiB of VRAM; policy is
+strata generate: the GPU computes the experts in the cache; it rounds differently from the CPU,
+strata generate: the profile fill asks for 256 pairs ahead (STRATA_FILL_AHEAD)
+strata generate: pre-filled 5376 of 5376 slots from the profile in 13.4 s (776 MB/s); slot 0 verified
+strata generate: layer split, CUDA1: 10.98 GiB free of 15.98, room for experts 10.25 GiB
+strata generate: layer split: CUDA1 runs layers 21-39, expert cache 4864 slots (10.24 GiB), 4864 of its 4864 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA0 runs layers 0-20
+strata generate: every expert is in the GPU caches (10240 of 10240): the file tier's Linux defaults (io prefetch, the decode gate) are off, the decode reads nothing from it (STRATA_IO_PREFETCH=1 keeps them)
+strata generate: routing-aware prefetch off (every expert is in the GPU caches; STRATA_LOOKAHEAD=1 runs it)
+strata generate: R4 hit path ON - resident experts are computed on the GPU
+strata generate: 1 expert-pool workers + the host thread
+strata generate: session is up (engine 0.1.64)
+strata generate: token graph hit path: 10240 resident experts, decided on the device
+strata serve: layer split: 100% of the experts resident, the prompt path's streamed ring 96 slots
+FileExpertSource: --resident-budget-gib 40.00 exceeds available RAM (29.50 GiB minus 4 GiB headroom and a 0.25 GiB margin): 25.25 GiB
+FileExpertSource: RAM budget 25.25 GiB: 0 of the 0.00 GiB of experts the GPU cache does not hold, by profile rank; the rest are read from the files
+FileExpertSource: allocating 4.38 GiB page-locked cache complement
+FileExpertSource: 2.52 GiB really free for a 4.38 GiB page-locked complement; the model files' cached pages were released: 25.92 GiB free
+FileExpertSource: copied cache complement through layer 8/40 (0.99 GiB, 2 s)
+FileExpertSource: copied cache complement through layer 16/40 (1.82 GiB, 2 s)
+FileExpertSource: copied cache complement through layer 24/40 (2.50 GiB, 3 s)
+FileExpertSource: copied cache complement through layer 32/40 (3.54 GiB, 4 s)
+FileExpertSource: copied cache complement through layer 40/40 (4.38 GiB, 5 s)
+strata: STRATA_POST_LOAD_DROP_CACHE=1 (post-complement): MemFree 17.06 -> 21.47 GiB, Cached 41.20 -> 36.82 GiB (495.1 ms)
+FileExpertSource: mapped pinned cache complement ready: resident 4.38 GiB, pinned 4.38 GiB in 10 s; page-locked and mapped
+FileExpertSource: the split stages lend 2256 slots to the prompt path: 2256 keep their experts in RAM too (4.38 GiB)
+FileExpertSource: 4864 verified additional-GPU experts remain on the mmap fallback
+strata generate: resident RAM mode: 4.38 GiB of experts in RAM (page-locked), 5376 in the GPU cache; adaptive swaps exchange them with the GPU cache (no file reads)
+strata generate: the file tier reads through the file cache (re-checked with the RAM copy built (4.38 GiB): 24.9 GiB available, 0.0 GiB of it still to be taken by the RAM copy, 15.5 GiB of experts read from the files: the file cache can keep the ones that come back)
+strata prefill: HIP device 1 gfx906:sramecc+:xnack- - STRATA_HIP_PROMPT_F16=1: the prompt's 16-bit GEMMs run FP16 in and out (rocBLAS is tuned only for that on gfx103x; not bit-identical to the default)
+strata serve:   CUDA0 keeps its own prompt buffers (2.19 GiB of 2.66 GiB free): no loan
+strata serve:   CUDA1 prompt path borrows 1040 of its 4864 slots (2.19 GiB)
+strata serve: lend sizing: the prompt path borrows 1040 slots (ring 96 slots at chunk 5120), 2256 of them keep their experts in RAM too
+strata serve: STRATA_DROP_EXPERT_PAGES=1 released 17.63 GiB of cached expert file pages in 36.1 ms
+strata serve: a 5120-token chunk's prompt buffers need 2241 MiB on CUDA0, 2720 MiB free: 4096-token chunks
+strata serve: layer split: layers 0-20 (CUDA0), 21-39 (CUDA1), one hand-off per window
+strata mtp: draft head over 106299 tokens (170.3 MiB)
+strata mtp: --mtp-q4: draft head over 106299 tokens as Q4_0 (116.8 MiB VRAM & read per step, was 170.3)
+strata mtp: STRATA_V22_ADAPT_DVO=1: EN/code prefix 40525 / 106299 tokens (38.1%, 44.5 vs 116.8 MiB/step, 0 MiB extra weights)
+strata serve: --pipeline-windows 2: two verifiers per stage, 2 stages overlap across windows (decode too; the GDN snapshots beside the window)
+strata serve: conversation cache: tiered policy on (long_tokens=49152 short_ttl_s=1800 short_slots=8)
+strata serve: conversation cache: SSD tier in /data/conversation-spill-q4lite/183748-e9fda233b1f01848, up to 32768 MiB (min_free 4096 MiB, 2 stages, ttl 172800s)
+strata serve: adaptive overlap: off: not on a layer split
+strata serve: 419 MiB of VRAM free with everything loaded
+strata serve: CUDA1: 211 MiB of VRAM free with everything loaded - LOW: its window graphs are captured on first use and need room too, and a full card can stall a request; add --vram-reserve-later-mib 621 to the config's args (or lower --max-context)
+strata serve: CUDA1: the layer split planned to keep 320 MiB free here after loading; 211 MiB are free, so 109 MiB went to something the plan did not count
+strata: STRATA_POST_LOAD_DROP_CACHE=1 (pre-ready): MemFree 20.27 -> 20.27 GiB, Cached 37.68 -> 37.68 GiB (0.3 ms)
+strata generate: STRATA_SLOT_READ: an idle slot reads the next turn of the conversation it holds in its own windows, 3 tokens a window and 8 while it is the only slot of its group that runs (STRATA_SLOT_READ_WIDE), a window ahead through a group that stands idle (STRATA_SLOT_READ_AHEAD), beside the other slots (turns of up to 1536 new tokens, where the server asks: slot_read=1)
+strata serve: 419 MiB of the card's memory are free at the start of this request. The model and its cache use most of the card on purpose, and the display and other programs use some. Below 512 MiB the driver can move GPU memory to system RAM, and decode can then fall to a few tokens a second. If decode speed is normal, nothing needs to be done. If it drops: add --vram-reserve-mib 576 to the config's args, or lower --max-context.
+
+=== [B] Current serve-q4lite.log Startup & Cap Banner ===
+[strata] sampling defaults from the config: temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, repetition_penalty=1.0, frequency_penalty=0.0, presence_penalty=0.0
+loading the vision encoder ...
+loading the model (the first start takes a minute or two) ...
+[strata] layer split across GPUs [0, 1] (21)
+[strata] Drafting: MTP (DFlash2 is for Qwen3.8-Flash-Next only)
+[strata] starting the engine: reading the model's weights ...
+[strata] loading the most-used experts into RAM (up to 40 GiB; the rest are read from the model files as needed) and locking part of them for the GPU.
+         YOUR PC CAN BE SLOW OR STOP RESPONDING FOR 1-3 MINUTES NOW - this is normal.
+         Please wait and don't close this window; the server says when it is ready.
+[strata] filling the GPU's expert cache (5376 experts, 9.68 GiB of VRAM) ...
+[strata] still starting (35 s) - please wait ...
+[strata] still starting (55 s) - please wait ...
+[strata] almost ready ...
+[strata] thinking budget: 32768 tokens (reasoning_budget_tokens; a request can set its own)
+[strata] max output cap: 65536 tokens (max_output_tokens_cap)
+ready: http://127.0.0.1:8080/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 524288 tokens, images on)
+       open http://127.0.0.1:8080/ in a browser to chat; close this window to stop the model
+[strata] thinking capped at 256 of max_tokens 512 to leave room for the answer (budget 32768)
+[strata] answering: 8 of max 512 tokens, 32.0 tok/s, 1 s
+[strata] thinking: 8 of budget 256 (max 512) tokens, 17.2 tok/s, 1 s
+[strata] answering: 175 of max 512 tokens, 154.0 tok/s, 2 s
+[strata] thinking: 143 of budget 256 (max 512) tokens, 97.4 tok/s, 2 s
+[strata] thinking budget reached (256 tokens): wrapping up the thinking
+[strata] thinking: 274 of max 512 tokens, 106.3 tok/s, 3 s
+[strata] answering: 347 of max 512 tokens, 146.3 tok/s, 3 s
+[strata] answering: 414 of max 512 tokens, 115.3 tok/s, 4 s
+[strata] done: 512 tokens in 4 s (154.2 tok/s) (length, cancel=False)
+[strata] done: 512 tokens in 5 s (120.1 tok/s) (length, cancel=False)
+[strata] 400 invalid request: request exceeds the context window: prompt (698042 tokens) leaves no room to answer in the context (524288); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (700180 tokens) leaves no room to answer in the context (524288); requests are never truncated
+[strata] done: 2 tokens in 0 s (74.1 tok/s) (stop, cancel=False)
+[strata] done: 2 tokens in 1 s (73.8 tok/s) (stop, cancel=False)
+[strata] done: 26 tokens in 1 s (148.1 tok/s) (stop, cancel=False)
+
+
+=== [C] 2026-12-23 Cutover Live max_tokens=128000 -> 65536 Cap Verification (Verbatim Excerpt) ===
+=== 4. Verify live binary, generated config JSON, and env knobs ===
+Live engine: 301113 /data/releases/x99-p18-q4lite-v2.2.3/bin/strata-x99-q4lite --serve --pack /data/models/qwen4-35b-a3b/pack-trunk40 --native /data/models/qwen4-35b-a3b/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --native-dense-gguf /data/models/qwen4-35b-a3b/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf --ple-gguf /data/models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf --expert-profile /data/models/qwen4-35b-a3b/expert-profile-q4lite.bin --expert-cache auto --prefill 5120 --prefill-pipe 400 --spec 3 --spec-min-p 0.85 --mtp /data/models/qwen4-35b-a3b/mtp-rt-1207 --mtp-q4 all --max-context 524288 --kv int8 --vram-reserve-mib 448 --vram-reserve-later-mib 64 --kv-resident 9216 --mmap-experts --resident-budget-gib 40 --pcie-frac 0 --prompt-cache 4 --prompt-cache-every 32768 --conversation-cache-slots 16 --conversation-cache-mib 14336 --conversation-cache-min-free-mib 2048 --conversation-cache-min-tokens 4096 --conversation-cache-long-tokens 49152 --conversation-cache-short-ttl-s 1800 --conversation-cache-short-slots 8 --conversation-cache-park-gain 4096 --conversation-spill-mib 32768 --conversation-spill-dir /data/conversation-spill-q4lite --conversation-spill-ttl-s 172800 --pool-workers 1 --aux-cpus 2-15,17-31 --ple-io direct --ple-row-cache 1048576 --pipeline-windows 2 --batch-mtp --batch-groups auto --vision --layer-split 21 --batch 4
+Config checks: {'exe': '/data/releases/x99-p18-q4lite-v2.2.3/bin/strata-x99-q4lite', 'answer_loop_stop': True, 'max_output_tokens_cap': 65536, 'reasoning_loop_recovery': 'recover', 'reasoning_budget_tokens': 32768, 'kv': 'int8'}
+Live engine env: {'STRATA_PIPED_DECODE_REFILL': '1', 'STRATA_SPILL_WRITE_CHUNK_KIB': '256', 'STRATA_SKIP_SUPERSEDED_SLOT_PARK': '1', 'STRATA_SPILL_WRITE_MBS': '150', 'STRATA_EFFECTIVE_NEW_SCHED': '1'}
+
+=== 5. Live API cap verification (max_tokens=128000 -> capped to 65536) ===
+Live cap test status: 200 content: OK
+Relevant lines in serve-q4lite.log (tail 400):
+  [strata] thinking budget: 32768 tokens (reasoning_budget_tokens; a request can set its own)
+  [strata] max output cap: 65536 tokens (max_output_tokens_cap)
+  [strata] max_tokens 128000 capped to 65536 (max_output_tokens_cap)

@@ -44,6 +44,7 @@ KFD_NODES_ROOT = os.environ.get("KFD_NODES_ROOT", "/sys/class/kfd/kfd/topology/n
 VEGA20_DEV_IDS = {"0x66a0", "0x66a1", "0x66a2", "0x66a3", "0x66a7", "0x66af"}
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL_S", "2.5"))
 FAST_POLL_INTERVAL = 0.5
+MIN_POLL_INTERVAL = 0.05
 FAST_SAMPLE_LEASE_S = 4.0
 HISTORY_WINDOW_S = 360.0
 STATIC_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -355,6 +356,24 @@ class EnergyMeter:
 ENERGY_METER = EnergyMeter(STATE_PATH)
 
 
+def _format_model_phase(raw_phase, state: str, tool=None, is_batch: bool = False) -> str:
+    st = (state or "").strip().lower()
+    rp = (raw_phase or "").strip()
+    rpl = rp.lower()
+    if st in ("reading", "prefill") or rpl in ("reading the prompt", "prefill", "reading"):
+        return "预填充中"
+    if rpl in ("thinking", "reasoning"):
+        return "思考中"
+    if rpl in ("answering", "content"):
+        return "作答中"
+    if rpl.startswith("writing a tool call"):
+        tname = tool or (rp.split(":", 1)[1].strip() if ":" in rp else "")
+        return f"调工具 · {tname}" if tname else "调用工具中"
+    if rpl == "tool call complete":
+        return "工具调用完成"
+    return "并发解码" if is_batch else "生成中"
+
+
 def _task_progress(item, history):
     if item["kind"] != "running":
         return None
@@ -431,6 +450,11 @@ class TelemetryCollector:
         self._poll_wakeup = threading.Event()
         self._poll_thread = None
         self._fast_until = 0.0
+        self._fast_interval = FAST_POLL_INTERVAL
+        self._last_strata_poll = None
+        self._strata_cache = None
+        self._last_tap_poll = None
+        self._tap_cache = None
         self._snapshot = {"ready": False, "ts": time.time()}
         self._snapshot_bytes = json.dumps(self._snapshot, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         self._snapshot_gz = gzip.compress(self._snapshot_bytes, compresslevel=6)
@@ -515,17 +539,23 @@ class TelemetryCollector:
                 return self._snapshot_gz, True
             return self._snapshot_bytes, False
 
-    def request_fast_samples(self):
+    def request_fast_samples(self, interval_s=None):
         now = time.monotonic()
+        if interval_s is None:
+            interval_s = FAST_POLL_INTERVAL
+        interval_s = max(MIN_POLL_INTERVAL, min(FAST_POLL_INTERVAL, float(interval_s)))
         with self._lock:
             was_fast = self._fast_until > now
             self._fast_until = now + FAST_SAMPLE_LEASE_S
+            self._fast_interval = interval_s
         if not was_fast:
             self._poll_wakeup.set()
 
     def _sample_interval(self):
         with self._lock:
-            return min(POLL_INTERVAL, FAST_POLL_INTERVAL) if time.monotonic() < self._fast_until else POLL_INTERVAL
+            if time.monotonic() < self._fast_until:
+                return min(POLL_INTERVAL, max(MIN_POLL_INTERVAL, self._fast_interval))
+            return POLL_INTERVAL
 
     def _read_cpu_pct(self):
         line = _read_text("/proc/stat")
@@ -1656,6 +1686,7 @@ class TelemetryCollector:
         used_req_ids = set()
 
         # 1. Busy batch slots (Slot #0, Slot #1, ...)
+        busy_slot_count = sum(1 for x in slots if (x.get("state") or "idle").lower() != "idle")
         for s in slots:
             st = (s.get("state") or "idle").lower()
             if st == "idle":
@@ -1679,6 +1710,12 @@ class TelemetryCollector:
                 if queued_at and admitted_at
                 else None
             )
+            raw_phase = s.get("phase") or wr.get("phase") or (live.get("phase") if busy_slot_count == 1 and st != "reading" else None) or ""
+            tool_name = s.get("tool") or wr.get("tool") or None
+            if not tool_name and isinstance(raw_phase, str) and raw_phase.lower().startswith("writing a tool call:"):
+                tool_name = raw_phase.split(":", 1)[1].strip() or None
+            think_budget = s.get("thinking_budget") or wr.get("thinking_budget") or None
+            recoveries = int(s.get("reasoning_recoveries") or wr.get("reasoning_recoveries") or 0)
             items.append({
                 "kind": "running",
                 "lane": f"Slot #{s.get('slot', 0)}",
@@ -1686,7 +1723,11 @@ class TelemetryCollector:
                 "group": s.get("group"),
                 "request_id": rid or "",
                 "state": st,
-                "phase": "预填充中" if st == "reading" else "并发解码",
+                "phase": _format_model_phase(raw_phase, st, tool_name, is_batch=True),
+                "model_phase": raw_phase,
+                "tool": tool_name,
+                "thinking_budget": think_budget,
+                "reasoning_recoveries": recoveries,
                 "prompt_tokens": s.get("prompt_tokens") or wr.get("prompt_tokens"),
                 "prompt_total": s.get("prompt_total"),
                 "prompt_read": s["prompt_read"] if s.get("prompt_read") is not None else wr.get("prompt_read"),
@@ -1742,7 +1783,11 @@ class TelemetryCollector:
                 "group": None,
                 "request_id": rid,
                 "state": live_state,
-                "phase": live.get("phase") or ("预填充中" if live_state == "reading" else "生成中"),
+                "phase": _format_model_phase(live.get("phase"), live_state, None, is_batch=False),
+                "model_phase": live.get("phase") or "",
+                "tool": (live.get("phase").split(":", 1)[1].strip() if isinstance(live.get("phase"), str) and live.get("phase").lower().startswith("writing a tool call:") else None),
+                "thinking_budget": None,
+                "reasoning_recoveries": 0,
                 "prompt_tokens": live.get("prompt_tokens") or (solo_wr or {}).get("prompt_tokens"),
                 "prompt_total": live.get("prompt_total"),
                 "prompt_read": live.get("prompt_read"),
@@ -1920,9 +1965,26 @@ class TelemetryCollector:
         gpus = self._collect_gpus()
         power = _machine_power(gpus)
         ENERGY_METER.update(power)
-        strata = self._collect_strata()
+        # In ultra-fast (sub-0.5s) mode keep the network polls at 2Hz so the HTTP
+        # server, strata and tap are not hammered at 20 requests per second.
+        ultra_fast = sample_interval < FAST_POLL_INTERVAL - 1e-6
+        poll_now = time.monotonic()
+        refresh_net = (
+            not ultra_fast
+            or self._last_strata_poll is None
+            or poll_now - self._last_strata_poll >= FAST_POLL_INTERVAL
+        )
+        if refresh_net:
+            strata = self._collect_strata()
+            self._strata_cache = strata
+            self._last_strata_poll = poll_now
+            tap = self._collect_tap()
+            self._tap_cache = tap
+            self._last_tap_poll = poll_now
+        else:
+            strata = self._strata_cache if self._strata_cache is not None else self._collect_strata()
+            tap = self._tap_cache if self._tap_cache is not None else self._collect_tap()
         self._assign_gpu_roles(gpus, strata.get("engine") or {}, bool(strata.get("online")))
-        tap = self._collect_tap()
         live_queue = self._build_live_queue(strata, tap, now)
         # Smooth intra-chunk prefill progress between 5120-token PP updates at 0.5s polling
         now_m = time.monotonic()
@@ -1990,7 +2052,7 @@ class TelemetryCollector:
         # Backfill short prefill bursts from completed Strata requests onto matching timeline slots
         # so 1-2s prefills between 2.5s polls are still faithfully visible on the 6m prefill chart.
         hist_list = [dict(p) for p in self._history]
-        if hist_list:
+        if hist_list and not ultra_fast:
             t_min = hist_list[0]["t"] - 3
             for sr in (strata.get("requests") or []):
                 pf_tps = float(sr.get("prefill_tok_s") or 0.0)
@@ -2055,7 +2117,7 @@ class TelemetryCollector:
             "history": hist_list,
         }
         raw_bytes = json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        gz_bytes = gzip.compress(raw_bytes, compresslevel=6)
+        gz_bytes = gzip.compress(raw_bytes, compresslevel=1 if ultra_fast else 6)
         with self._lock:
             self._snapshot = snap
             self._snapshot_bytes = raw_bytes
@@ -2399,8 +2461,11 @@ class MonitorHandler(BaseHTTPRequestHandler):
         elif path == "/api/snapshot":
             if not self._check_session(qs):
                 return
-            if (qs.get("sample") or [""])[0] == "500":
-                COLLECTOR.request_fast_samples()
+            sample_ms = (qs.get("sample") or [""])[0].strip()
+            if sample_ms.isdigit():
+                ms = int(sample_ms)
+                if 50 <= ms <= 2500:
+                    COLLECTOR.request_fast_samples(ms / 1000.0)
             body, is_gz = COLLECTOR.get_snapshot_payload(want_gz)
             self._send_bytes(HTTPStatus.OK, "application/json; charset=utf-8", body, is_gzip=is_gz)
         elif path == "/api/power":
@@ -2416,6 +2481,7 @@ class MonitorHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "application/json; charset=utf-8", payload, close_conn=True)
         else:
             self._send_bytes(HTTPStatus.NOT_FOUND, "application/json; charset=utf-8", b'{"error":"not_found"}')
+
 
     def do_HEAD(self):
         path = self.path.split("?", 1)[0]
