@@ -1,7 +1,9 @@
 {
-  "bundle_version": "2.2.4",
+  "bundle_version": "2.2.5",
   "release_status": "verified",
-  "validation_report": "docs/v2.2.4.md",
+  "validation_report": "docs/v2.2.5.md",
+  "evidence_v225": "docs/evidence-v2.2.5/README.md",
+  "evidence_v224": "docs/evidence-v2.2.4/README.md",
   "evidence_v223": "docs/evidence-v2.2.3/README.md",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
@@ -102,7 +104,8 @@
         "docs/qwen4-35b/01-部署手册.md",
         "docs/qwen4-35b/02-优化与实测基准线.md",
         "docs/v2.2.3.md",
-        "docs/v2.2.4.md"
+        "docs/v2.2.4.md",
+        "docs/v2.2.5.md"
       ],
       "vision_hotfix_v224": {
         "cache_dir": "/data/vision-cache-q4lite",
@@ -124,10 +127,56 @@
       }
     }
   },
+  "sidecars": {
+    "x99-doc-router": {
+      "introduced_in": "2.2.5",
+      "optional": true,
+      "bind": "127.0.0.1:8095",
+      "upstream": "http://127.0.0.1:8080",
+      "exposed_model": "qwen4-35b-a3b-doc",
+      "new_api_channel": "Channel 2 (isolated from Channel 1 qwen4-35b-a3b)",
+      "vram_overhead_mib": 0,
+      "offline_airgapped": true,
+      "license_profile": "0 AGPL / 0 GPL / 0 LGPL / 0 Artifex / 0 Qt5 / 0 PyTorch (49 .venv packages: MIT/BSD/Apache-2.0/PSF-2.0 + file-level MPL-2.0 via certifi/tqdm; 8 Apache-2.0 ONNX models: 8/8 verified on install/verify-only, 5 active models verified on startup)",
+      "engine_backend": "onnxruntime (8T, enable_cpu_mem_arena=False)",
+      "pdf_backend_default": "pypdfium2 (Apache-2.0/BSD-3-Clause; optional pdfplumber MIT)",
+      "neural_models": [
+        "PP-DocLayoutV3 (Apache-2.0)",
+        "PP-OCRv5 mobile det/rec (Apache-2.0, use_cls=False)",
+        "SLANetPlus (Apache-2.0)"
+      ],
+      "disk_footprint_mib": {
+        "venv": 515,
+        "onnx_models_8": 387,
+        "total": 902
+      },
+      "rss_mib": {
+        "idle": 112.9,
+        "all_3_engines_hot": 560.2,
+        "systemd_memory_max": "2G"
+      },
+      "source_dir": "services/x99-doc-router/",
+      "setup_script": "services/x99-doc-router/setup-doc-router.sh",
+      "manifest": "services/x99-doc-router/MANIFEST.json",
+      "live_verified_metrics": {
+        "airgapped_4api_tests": "14/14 PASS default (13.728s) & 14/14 PASS forced self-contained (11.429s)",
+        "academic_13p_pdf_parse_ms": "654.9 ms (3.31x faster than pymupdf 2170.4 ms, 3.54x faster than pdfplumber 2321.0 ms)",
+        "academic_13p_isolated_rss_delta_mib": "+10.9 MiB (vs +291.3 MiB pymupdf / +120.9 MiB pdfplumber)",
+        "academic_13p_uncut_qa_14": "14/14 (16,952 ptok, -9.3% vs pymupdf; pdfplumber 13/14)",
+        "cjk_2col_grid_pdf_ms": "21.0 ms (25.0x faster than pymupdf 525.8 ms)",
+        "landscape_highres_zero_misrouting": "10/10 direct_vlm (warm 721.1-827.6 ms, 0% false OCR)",
+        "spatial_3p_sse_2turn_s": "Turn 1 1.93 s (TTFT 0.98 s) -> Turn 2 0.81 s (TTFT 0.48 s)",
+        "academic_13p_sse_2turn_s": "Turn 1 37.50 s (TTFT 24.87 s) -> Turn 2 5.96 s (TTFT 1.15 s)"
+      },
+      "docs": [
+        "docs/v2.2.5.md",
+        "docs/evidence-v2.2.5/README.md"
+      ]
+    }
+  },
   "shared_docs": [
     "README.md",
     "docs/00-公共宿主机与网关底座.md",
     "docs/01-多流并发实现完整手册.md"
-  ],
-  "evidence_v224": "docs/evidence-v2.2.4/README.md"
+  ]
 }

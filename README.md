@@ -1,10 +1,10 @@
-# ¥2,500 双路 MI50 本地 AI 推理服务器（Strata v0.2.18 分支特化全栈复现包 · v2.2.4）
+# ¥2,500 双路 MI50 本地 AI 推理服务器（Strata v0.2.18 分支特化全栈复现包 · v2.2.5）
 
-> **项目定位**：本仓库不是通用模型推理框架，而是基于 **`Niko1221/Strata v0.2.18`（`6e38f588a`）** 面向 **双路 AMD Instinct MI50 16GB（`gfx906`）+ X99 二手平台** 深度特化的分支引擎、装机脚本与无人值守全栈复现包。
+> **项目定位**：本仓库不是通用模型推理框架，而是基于 **`Niko1221/Strata v0.2.18`（`6e38f588a`）** 面向 **双路 AMD Instinct MI50 16GB（`gfx906`）+ X99 二手平台** 深度特化的分支引擎、装机脚本、离线文档路由边车与无人值守全栈复现包。
 >
-> **当前版本**：`v2.2.4`（沿用 `v2.2` GPU 计算内核与 `v2.2.3` C++/HIP 引擎二进制、并发借槽回填、净新增调度、PM961 限速与正文防循环护栏，新增**非阻塞纯 CPU 视觉编码与无锁缓存直出、上下文超限前置拦截（0 废图编码）、跨重启 256 槽 NVMe `.sve` 持久视觉缓存**，并同步刷新新版图表与实机监控界面；详见 [v2.2.4 发布与验收报告](docs/v2.2.4.md)、[v2.2.4 原始证据清点](docs/evidence-v2.2.4/README.md)、[v2.2.3 历史验收](docs/v2.2.3.md) 与 [v2.2.1 历史复验](docs/v2.2.1.md)）。
+> **当前版本**：`v2.2.5`（冻结并完整沿用 `x99-p18-q4lite-v2.2.4` 引擎二进制、Wave 1–5 GPU 计算内核、并发/SSD/防循环与非阻塞 CPU 视觉及路线 A `v1.0`，新增可选、100% 离线、零强传染 Copyleft（0 AGPL / 0 GPL / 0 LGPL）的纯 CPU 多格式文档解构与三级自适应视觉路由边车 **`x99-doc-router`**（`:8095 → :8080`，`0 MiB` 显存、`pypdfium2` + `ONNX Runtime 8T` + `PP-DocLayoutV3` / `PP-OCRv5` / `SLANetPlus`，支持原位图文交错与页内空间坐标）；详见 [v2.2.5 边车发布与验收报告](docs/v2.2.5.md)、[v2.2.5 原始证据清点](docs/evidence-v2.2.5/README.md)、[v2.2.4 引擎验收](docs/v2.2.4.md)、[v2.2.3 历史验收](docs/v2.2.3.md) 与 [v2.2.1 历史复验](docs/v2.2.1.md)）。
 
-用一台总成本约 **¥2,500** 的二手 X99 + 双路 MI50（32 GiB HBM2 + 64 GiB DDR3）主机，从裸机 Ubuntu 24.04 一路搭出可长期在线的私有 OpenAI 兼容推理服务：包含 ROCm 7.14 容器、分支特化 C++/HIP 引擎、视觉识图塔、New API 路由网关、防僵尸连接代理（`x99-api-tap`）和只读实时监控面板（`x99-monitor`）。
+用一台总成本约 **¥2,500** 的二手 X99 + 双路 MI50（32 GiB HBM2 + 64 GiB DDR3）主机，从裸机 Ubuntu 24.04 一路搭出可长期在线的私有 OpenAI 兼容推理服务：包含 ROCm 7.14 容器、分支特化 C++/HIP 引擎、视觉识图塔、可选零 AGPL/GPL/LGPL 离线文档路由边车（`x99-doc-router`）、New API 路由网关、防僵尸连接代理（`x99-api-tap`）和只读实时监控面板（`x99-monitor`）。
 
 | 核心指标（默认路线 B · Qwen4-35B-A3B） | 实测表现 |
 | :--- | :--- |
@@ -14,6 +14,7 @@
 | 四路并发稳态（受控 `reused=0`） | 技术专项冷机 **`435.4 tok/s`**（`T=1.0` `389.3`）；1–4 路扩展 `414.3 tok/s` |
 | 长上下文冷预填充（`reused=0`） | 64K **`2,839.9–2,843.3 tok/s`**；350K **`2,677.9 tok/s`**（`v2.2.1` 实测，二轮 SSD 回读 `5.67s` 召回；`v2.2.3+` 复用计算内核并新增 `150 MiB/s` 后台溢写限速，写盘耗时会相应拉长） |
 | 多模态与缓存体系 | 非阻塞 AVX2 CPU 视觉（`0 MiB` 显存、256 槽跨重启 NVMe `.sve` 缓存、超限 0 废编）+ `14 GiB` RAM / `32 GiB` SSD 分级会话缓存 |
+| 可选离线文档边车（`v2.2.5`） | `x99-doc-router`（`:8095`，0 显存 / 0 PyTorch / 0 AGPL/GPL/LGPL，902 MiB 磁盘，113–560 MiB RSS）：`pypdfium2` 13 页学术 PDF `654.9 ms`（`14/14`）、`10/10` 高分风景照零误判 |
 
 ---
 
@@ -67,6 +68,7 @@
 | 冷预填充（`reused=0`） | 5.3K / 64K / 350K 零复用预填充 | `1,984.4` / **`2,842.0–2,843.3`** / **`2,677.9 tok/s`** | 64K 双文档捞针 2/2 准确；350K 与二轮 SSD 回读 `5.67s` 均为 **`v2.2.1` 实测**（`v2.2.3+` 沿用计算内核并开启 `150 MiB/s` 后台溢写限速，影响写盘耗时） |
 | `v2.2.3` 并发与 SSD 治理 A/B | 60K 穿插 / 52K 撞 72K / PM961 16T 4K 并发读 | 穿插 **`126.5 → 240.9 rows/s`**（`+70%` e2e）；TTFT **`25.09 → 2.79s`**（`9.0×`）；p99 **`7.30 → 0.58 ms`**（`12.7×`） | 详见 [docs/v2.2.3.md](docs/v2.2.3.md) |
 | **`v2.2.4` 视觉非阻塞与缓存实弹** | 双 `1280×960` CPU 编图并发 / `607K` 超限+新图 / `800×480` 缓存 | 编图期纯文本 **`0.203s`**、缓存图 **`0.992s`**；超限 **`0.400s`** 400（`0` 废编）；缓存 **`3.037 → 0.072s`**（`42.4×`），重启重载 `9/256` 零重编 | 详见 [docs/v2.2.4.md](docs/v2.2.4.md) |
+| **`v2.2.5` 离线文档边车实弹** | 三路 PDF 消融 / 10 张高分风景零误判 / `:3000` SSE 两轮 | `pypdfium2` 13 页 PDF **`654.9 ms`**（`3.31×/3.54×`）、RSS `+10.9 MiB`、**`14/14`**；风景 **`10/10 direct_vlm`**；13 页 SSE `37.50 → 5.96 s`（TTFT `1.15 s`） | 详见 [docs/v2.2.5.md](docs/v2.2.5.md) |
 | 真实线上参考（`v2.1` 实录） | 独享 72 条（`3.6K–269K`）+ 4 路 TB2 Pi | 单流中位 `164.6`（峰 `265.9`）；2/3/4 路 `223.4 / 248.6 / 318.5 tok/s` | Terminal-Bench 2（`thinking=xhigh`）`3/4 PASS`，前缀复用 `96.3%` |
 
 <details>
@@ -99,6 +101,12 @@
 ![路线 A Qwen3.8-Flash-Next 实测性能](assets/perf-qfn.png)
 
 单路代码 `115.3 tok/s`、64K 长文 `98.0 tok/s`、双路并发 `117.8 tok/s`；冷预填充 32K `1,278.5 tok/s`、64K `1,392.2 tok/s`、258K `1,415.6 tok/s`（`v2.2.1` 复验实测：258K 4.42 GB 快照 `O_DIRECT` 刷盘 `10.28s`、零页缓存驻留、二轮回读 `5.85s` 精确召回暗号）。
+
+### 可选 `v2.2.5` 边车：`x99-doc-router`（100% 离线零 AGPL/GPL/LGPL 多格式文档解构与自适应视觉路由）
+
+![x99-doc-router 三级离线文档路由架构与实测成绩](assets/doc-router-arch-and-bench.png)
+
+`x99-doc-router`（`127.0.0.1:8095 → 127.0.0.1:8080`，New API 独立 Channel 2 `qwen4-35b-a3b-doc`）在不占用任何 GPU 显存、不改动 `v2.2.4` 引擎与 Channel 1 的前提下，采用零强传染 Copyleft 依赖栈（49 个 `.venv` 包 + 8 份 Apache-2.0 ONNX，共 `902 MiB`，`0 AGPL / 0 GPL / 0 LGPL / 0 Qt5 / 0 PyTorch`，其中 `certifi`/`tqdm` 含文件级 MPL-2.0）完成 PDF / DOCX / XLSX / PPTX / 扫描翻拍页的原位图文交错解构：数字 PDF 经 `pypdfium2` 直接提取三线表与页内空间坐标 `bbox_norm`（13 页学术 PDF `654.9 ms`、隔离 RSS `+10.9 MiB`、未截断实弹 `14/14`），小图/暗色 IDE/高分风景照（`10/10` 实测零误判）直通原图，密集扫描与倾斜阴影翻拍页走双通道纠偏 + `PP-OCRv5` / `SLANetPlus` + 原彩图表裁片，热态三引擎 RSS `560.2 MiB`（空闲 `112.9 MiB`），通过双套 4-API 断网单测 `14/14 PASS`（详见 [docs/v2.2.5.md](docs/v2.2.5.md)）。
 
 ---
 
@@ -145,6 +153,10 @@ bash ./install-fresh-ubuntu.sh --build --route qwen4-35b
 
 # 5. 下载并打包所选路线权重、启动 :8080 引擎后，部署网关代理与监控面板（单机直连可跳过此步）
 sudo MONITOR_BIND="<Tailscale_or_LAN_IP>" bash ./install-fresh-ubuntu.sh --services
+
+# 6. （可选 · v2.2.5）部署 100% 离线零 AGPL/GPL/LGPL 文档路由边车 x99-doc-router (:8095 -> :8080)，不改 :8080 与 Channel 1
+bash ./services/x99-doc-router/setup-doc-router.sh
+sudo bash ./install-fresh-ubuntu.sh --doc-router
 ```
 
 双路线并存时，切换模型只需先在 `:3009` 开启 Debug 维护模式（`maint.sh debug`），切完 `:8080` 引擎并同步 New API 本地专用渠道、验收通过后再关闭维护模式（监控面板自动刷新）：
@@ -221,20 +233,23 @@ python3 "$REL_Q4/scripts/switch_newapi_model.py" --to-qfn
 
 ## 8. 文档地图
 
-本包默认发布版为 `x99-p18-q4lite-v2.2.4`（已通过全部技术验收，含非阻塞 CPU 视觉、上下文超限预检、跨重启 256 槽磁盘 `.sve` 缓存与原始证据归档）：
+本复现包当前发布版为 `v2.2.5`（默认路线 B 引擎冻结于已验收的 `x99-p18-q4lite-v2.2.4`，新增可选 100% 离线零 AGPL/GPL/LGPL 文档路由边车 `x99-doc-router` 与全套实测证据）：
 
 ```text
-README.md                                   ← 总入口（定位、边界、双路线选型、BOM、5 步部署与 FAQ）
-├── docs/00-公共宿主机与网关底座.md            ← 两路线共用：BIOS / GRUB / 60s守护 / 每日fstrim / ROCm 7.14 / 网关 / Debug门禁 / 监控
+README.md                                   ← 总入口（定位、边界、双路线选型、BOM、部署与 FAQ）
+├── docs/00-公共宿主机与网关底座.md            ← 两路线共用：BIOS / GRUB / 60s守护 / 每日fstrim / ROCm 7.14 / 网关 / 边车 / 监控
 ├── docs/01-多流并发实现完整手册.md            ← 1/2/3/4 并发调度、借槽回填、PLE 迁 SSD、PM961 限速、正文防循环与排雷表
+├── docs/v2.2.5.md                           ← v2.2.5 离线零 AGPL/GPL/LGPL 文档路由边车（x99-doc-router）、三路 PDF 消融与验收实录
+├── docs/evidence-v2.2.5/README.md           ← v2.2.5 原始证据日志清点（5 份脱敏实弹输出：14/14 断网单测、协议盘点、三路消融与零误判）
 ├── docs/v2.2.4.md                           ← v2.2.4 非阻塞 CPU 视觉、超限前置拦截、跨重启 256 槽 NVMe 缓存与验收实录
 ├── docs/evidence-v2.2.4/README.md           ← v2.2.4 原始证据日志清点（5 份脱敏逐字实弹输出与三路树等价核验）
 ├── docs/v2.2.3.md                           ← v2.2.3 并发/缓存修复、PM961 治理、正文防循环、槽位遥测、k8v4 对照与验收实录
 ├── docs/evidence-v2.2.3/README.md           ← v2.2.3 原始证据日志清点（12 份逐字原始输出与台账口径边界）
 ├── docs/v2.2.1.md                           ← v2.2.1 SSD 防误删修复、DraftPolicy 漂移根因、20/20 复验与证据日志
+├── services/x99-doc-router/                 ← v2.2.5 可选离线文档路由边车源码、MANIFEST.json、requirements.txt 与安装脚本
 ├── docs/qwen4-35b/                         ← 路线 B：Qwen4-35B-A3B UD-Q4_K_XL（x99-p18-q4lite-v2.2.4）
 │   ├── 01-部署手册.md                       ← 编译、权重准备与打包、4×512K 启停、7 项验收、单测与互切回滚
-│   └── 02-优化与实测基准线.md                ← B1–B18、v2.1 并发消融、v2.2 Wave 1–5 内核深挖、v2.2.3 A/B 与 v2.2.4 实测（§10）
+│   └── 02-优化与实测基准线.md                ← B1–B18、v2.1 并发消融、v2.2 Wave 1–5 内核深挖、v2.2.3/v2.2.4/v2.2.5 实测
 └── docs/qfn/                               ← 路线 A：Qwen3.8-Flash-Next IQ3_S（x99-p18-v1.0）
     ├── 01-部署手册.md                       ← 编译、权重导出、档位选择（tier-d-par2/tier-c-solo）与验收排障
     └── 02-优化与实测基准线.md                ← Stage 0→13 十三阶段演进、448/448 零漂移门禁与 47 项避坑清单
@@ -242,7 +257,8 @@ README.md                                   ← 总入口（定位、边界、�
 
 直达入口：
 - 首次装机必读：[公共宿主机与网关底座](docs/00-公共宿主机与网关底座.md)
-- 路线 B（默认推荐）：[部署手册](docs/qwen4-35b/01-部署手册.md) ｜ [优化与实测基准线](docs/qwen4-35b/02-优化与实测基准线.md) ｜ [v2.2.4 发布与验收报告](docs/v2.2.4.md) ｜ [v2.2.4 原始证据目录](docs/evidence-v2.2.4/README.md) ｜ [v2.2.3 历史验收](docs/v2.2.3.md) ｜ [v2.2.1 历史复验](docs/v2.2.1.md)
+- `v2.2.5` 离线文档边车：[v2.2.5 发布与验收报告](docs/v2.2.5.md) ｜ [v2.2.5 原始证据目录](docs/evidence-v2.2.5/README.md) ｜ [x99-doc-router 目录](services/x99-doc-router/)
+- 路线 B（默认推荐）：[部署手册](docs/qwen4-35b/01-部署手册.md) ｜ [优化与实测基准线](docs/qwen4-35b/02-优化与实测基准线.md) ｜ [v2.2.4 引擎验收](docs/v2.2.4.md) ｜ [v2.2.4 原始证据目录](docs/evidence-v2.2.4/README.md) ｜ [v2.2.3 历史验收](docs/v2.2.3.md) ｜ [v2.2.1 历史复验](docs/v2.2.1.md)
 - 路线 A（QFN）：[部署手册](docs/qfn/01-部署手册.md) ｜ [优化与实测基准线](docs/qfn/02-优化与实测基准线.md)
 - 多流并发与排雷手册：[多流并发实现完整手册](docs/01-多流并发实现完整手册.md)
 
@@ -250,6 +266,9 @@ README.md                                   ← 总入口（定位、边界、�
 
 ## 9. 安全边界、致谢与许可证
 
-- **安全边界**：本仓库仅含部署脚本、配置模板、源码补丁、纯 Python 打包工具与脱敏调优表，**不含**模型权重、API 密钥、真实内网/公网 IP 或用户数据。
-- **上游与致谢**：推理底座基于 `Niko1221/Strata v0.2.18`（`6e38f588a`）与 `mixa3607/rocm-gfx906:7.14-complete`；`v2.2` 部分 `gfx906` 内核与思考截断审计思路参考了 `G0ldd1/ruby-gfx906` 与 `Megla123/Scream-P100`，全部经双 MI50 实机裁决保留胜出项。
-- **许可证**：自研脚本与文档按 [LICENSE](LICENSE)（MIT）发布；`Strata`、`ROCm`、`New API` 与模型权重遵循各自上游许可证。
+- **安全边界**：本仓库仅含部署脚本、配置模板、源码补丁、离线文档边车源码与脱敏调优表，**不含**模型权重、API 密钥、真实内网/公网 IP 或用户私有文档数据。
+- **上游与生态致谢**：
+  - **推理引擎、驱动与模型生态**：感谢 [Niko1221/Strata](https://github.com/Niko1221/Strata)（`v0.2.18` `6e38f588a`）与 [mixa3607/rocm-gfx906](https://hub.docker.com/r/mixa3607/rocm-gfx906)（`7.14-complete`）提供稳定的 `gfx906` 推理底座与 ROCm 容器；感谢 Qwen 团队与 Unsloth 发布的 `Qwen4-35B-A3B` / `Qwen3.8-Flash-Next` 权重与量化打包；`v2.2` 部分 `gfx906` 内核与思考截断审计思路参考了 `G0ldd1/ruby-gfx906` 与 `Megla123/Scream-P100`，全部经双 MI50 实机裁决保留胜出项。
+  - **网关与组网生态**：感谢 [QuantumNous/new-api](https://github.com/QuantumNous/new-api) 与 [Tailscale](https://tailscale.com/) 为私有推理机提供稳定的多端鉴权与内网穿透能力。
+  - **`v2.2.5` 零 AGPL/GPL/LGPL 离线文档解析生态**：感谢 [PaddlePaddle / PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 开源 `PP-DocLayoutV3`、`PP-OCRv5` 与 `SLANetPlus`（Apache-2.0）模型权重；感谢 [RapidAI](https://github.com/RapidAI) 维护零 PyTorch 的 `RapidOCR`、`RapidLayout` 与 `RapidTable`（Apache-2.0）ONNX 封装及模型镜像；感谢 [Microsoft ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）、[Google PDFium / pypdfium2](https://github.com/pypdfium2-team/pypdfium2)（Apache-2.0 / BSD-3-Clause）、[OpenCV](https://github.com/opencv/opencv)（`opencv-python-headless`，Apache-2.0）、Pillow、Starlette / Uvicorn / httpx，以及 `pdfplumber`、`python-docx`、`openpyxl`、`python-pptx`、`reportlab` 等开源项目，让低成本 X99 CPU 也能在 100% 离线与零 AGPL/GPL/LGPL 边界内完成学术与办公文档解构。
+- **许可证**：本仓库自研脚本、边车源码与文档按 [LICENSE](LICENSE)（MIT）发布；`x99-doc-router` 运行环境全部 49 个 Python 依赖与 8 份 ONNX 权重均不含任何 AGPL / GPL / LGPL 强传染或库级传染协议（除 `certifi` / `tqdm` 含文件级弱开源协议 MPL-2.0、未修改分发无传染性外，其余均为 MIT / BSD / Apache-2.0 / PSF-2.0）；`Strata`、`ROCm`、`New API` 与模型权重遵循各自上游许可证。

@@ -1,0 +1,22 @@
+# Offline Document Stack for x99-doc-router (0 AGPL / 0 GPL / 0 LGPL / 0 Qt5 / 0 PyTorch; MIT/BSD/Apache-2.0/PSF-2.0 + file-level MPL-2.0 via certifi/tqdm)
+# Verified on Ubuntu 24.04 + Haswell AVX2 (49 total packages in .venv, 515 MiB on disk).
+# IMPORTANT: Do NOT install PyMuPDF (AGPL) or non-headless opencv-python (bundles Qt5 LGPL).
+# setup-doc-router.sh automatically removes transitive opencv-python pulled by rapidocr and restores opencv-python-headless.
+onnxruntime==1.32.0
+rapidocr==3.10.1
+rapid-layout==1.2.1
+rapid-table==3.0.2
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.5.5
+pypdfium2==5.16.0
+pdfplumber==0.11.11
+python-docx==1.2.0
+openpyxl==3.1.5
+python-pptx==1.0.2
+starlette==1.11.2
+uvicorn==0.58.0
+httpx==0.29.0
+python-multipart==0.0.37
+psutil==7.2.2
+reportlab==5.2.0

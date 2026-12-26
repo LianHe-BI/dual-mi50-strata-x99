@@ -8,6 +8,7 @@
 #   bash ./install-fresh-ubuntu.sh --container [--dry-run]
 #   bash ./install-fresh-ubuntu.sh --build --route qwen4-35b|qfn|both [--dry-run]
 #   sudo MONITOR_BIND=<Tailscale_or_LAN_IP> bash ./install-fresh-ubuntu.sh --services [--dry-run]
+#   sudo bash ./install-fresh-ubuntu.sh --doc-router [--dry-run]   # Optional offline document routing sidecar (v2.2.5)
 set -euo pipefail
 
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,15 +34,20 @@ DO_HOST=0
 DO_CONTAINER=0
 DO_BUILD=0
 DO_SERVICES=0
+DO_DOC_ROUTER=0
 
 usage() {
   cat >&2 <<EOF
-Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
+Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--doc-router] [--route qwen4-35b|qfn|both] [--dry-run]
 
 Routes for --build:
   qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.4, Qwen4-35B-A3B UD-Q4_K_XL, default)
   qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
+
+Optional v2.2.5 sidecar:
+  --doc-router  Install & start x99-doc-router.service (127.0.0.1:8095 -> 127.0.0.1:8080, 100% offline, 0 AGPL/GPL/LGPL).
+                Run 'bash ./services/x99-doc-router/setup-doc-router.sh' as regular user first to create .venv & fetch ONNX models.
 EOF
 }
 
@@ -57,6 +63,7 @@ while [ $# -gt 0 ]; do
     --container) DO_CONTAINER=1 ;;
     --build) DO_BUILD=1 ;;
     --services) DO_SERVICES=1 ;;
+    --doc-router) DO_DOC_ROUTER=1 ;;
     --route)
       shift
       [ $# -gt 0 ] || { echo "ERROR: --route requires a value (qwen4-35b|qfn|both)" >&2; exit 2; }
@@ -96,13 +103,14 @@ run_cmd() {
 render_tmpl() {
   local src="$1" dst="$2"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "[dry-run] render $src -> $dst (USER=$SVC_USER HOME=$SVC_HOME MONITOR_BIND=$MONITOR_BIND)"
+    echo "[dry-run] render $src -> $dst (USER=$SVC_USER HOME=$SVC_HOME DATA_DIR=$DATA_DIR MONITOR_BIND=$MONITOR_BIND)"
     return 0
   fi
   sed \
     -e "s|__SVC_USER__|$SVC_USER|g" \
     -e "s|__SVC_GROUP__|$SVC_GROUP|g" \
     -e "s|__SVC_HOME__|$SVC_HOME|g" \
+    -e "s|__DATA_DIR__|$DATA_DIR|g" \
     -e "s|__MONITOR_BIND__|$MONITOR_BIND|g" \
     "$src" > "$dst"
 }
@@ -340,6 +348,37 @@ ENVEOF
     run_cmd systemctl restart new-api.service
   else
     echo "Notice: place the official new-api v1.0.0-rc.51 binary at $SVC_HOME/services/new-api/new-api, then run: sudo systemctl enable --now new-api.service"
+  fi
+fi
+
+if [ "$DO_DOC_ROUTER" = "1" ]; then
+  echo "=== [Optional v2.2.5] Install x99-doc-router offline document sidecar (:8095 -> :8080) ==="
+  DOC_DST="$SVC_HOME/services/x99-doc-router"
+  run_cmd mkdir -p "$DOC_DST/tests" "$DATA_DIR/models/doc-router"
+  for f in app.py config.py engines.py image_preprocess.py native_parsers.py openai_proxy.py router.py requirements.txt MANIFEST.json config.json.tmpl; do
+    run_cmd install -m 644 "$BUNDLE_DIR/services/x99-doc-router/$f" "$DOC_DST/$f"
+  done
+  run_cmd install -m 755 "$BUNDLE_DIR/services/x99-doc-router/download_models.py" "$DOC_DST/download_models.py"
+  run_cmd install -m 755 "$BUNDLE_DIR/services/x99-doc-router/setup-doc-router.sh" "$DOC_DST/setup-doc-router.sh"
+  run_cmd install -m 644 "$BUNDLE_DIR/services/x99-doc-router/tests/test_doc_router.py" "$DOC_DST/tests/test_doc_router.py"
+
+  if [ ! -f "$DOC_DST/config.json" ]; then
+    render_tmpl "$BUNDLE_DIR/services/x99-doc-router/config.json.tmpl" "$DOC_DST/config.json"
+  fi
+  run_cmd chown -R "$SVC_USER:$SVC_GROUP" "$DOC_DST" "$DATA_DIR/models/doc-router"
+  render_tmpl "$BUNDLE_DIR/services/x99-doc-router/x99-doc-router.service.tmpl" /etc/systemd/system/x99-doc-router.service
+  run_cmd systemctl daemon-reload
+
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "[dry-run] if $DOC_DST/.venv/bin/python and $DATA_DIR/models/doc-router/MANIFEST.json exist: systemctl enable --now x99-doc-router.service"
+  elif [ -x "$DOC_DST/.venv/bin/python" ] && [ -f "$DATA_DIR/models/doc-router/MANIFEST.json" ]; then
+    run_cmd systemctl enable x99-doc-router.service
+    run_cmd systemctl restart x99-doc-router.service
+  else
+    echo "Notice: x99-doc-router unit installed, but .venv or offline ONNX models are not initialized yet."
+    echo "        Run as regular user '$SVC_USER' (without sudo):"
+    echo "          bash $DOC_DST/setup-doc-router.sh"
+    echo "        Then start the service: sudo systemctl enable --now x99-doc-router.service"
   fi
 fi
 

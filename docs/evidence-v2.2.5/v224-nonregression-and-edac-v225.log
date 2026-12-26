@@ -1,0 +1,46 @@
+# v2.2.4 Engine Non-Regression, New API Channel 1/2 Isolation, EDAC & Source Parity Proof (2026-12-26)
+
+=== 1. x99-p18-q4lite-v2.2.4 Release Integrity ===
+v2.2.4 SHA256SUMS: 522/522 OK
+bin/strata-x99-q4lite sha256: 7ef580af5b1cde888a06c7def28523eb0e17c70c023b7acfb186cb0602de7ba1
+
+=== 2. Live :8080 Strata Health & :3009 Maintenance Gate ===
+:8080/health: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+:3009/maintenance: {"ok": true, "enabled": false, "mode": "off", "reason": "", "since": null, "allow_count": 2, "blocked_count": 0, "last_blocked_at": null, "allow_ips": ["127.0.0.1", "::1"], "last_blocked_ip": null, "last_blocked_path": null, "state_file": "/home/<USER>/services/x99-api-tap/maintenance.json"}
+
+=== 3. Active Systemd Services (5/5) ===
+{
+  "x99-doc-router": "active",
+  "x99-api-tap": "active",
+  "new-api": "active",
+  "x99-monitor": "active",
+  "x99-monitor-rapl": "active"
+}
+
+=== 4. New API Channel 1 / Channel 2 Isolation (Metadata Only, Zero Keys) ===
+channels : [[1, "x99-Strata-Qwen4-35B-A3B", 1, 1, "qwen4-35b-a3b", "http://127.0.0.1:8080"], [2, "x99-DocRouter-Qwen4-35B-A3B", 1, 1, "qwen4-35b-a3b-doc", "http://127.0.0.1:8095"]]
+abilities: [[1, "qwen4-35b-a3b", 1], [2, "qwen4-35b-a3b-doc", 1]]
+
+=== 5. Host Hardware EDAC Exact Counters ===
+  /sys/devices/system/edac/mc/mc0/ce_count:0
+  /sys/devices/system/edac/mc/mc0/ce_noinfo_count:0
+  /sys/devices/system/edac/mc/mc0/ue_count:0
+  /sys/devices/system/edac/mc/mc0/ue_noinfo_count:0
+  /sys/devices/system/edac/mc/mc0/dimm0 (CPU_SrcID#0_Ha#0_Chan#0_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc0/dimm3 (CPU_SrcID#0_Ha#0_Chan#1_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc1/ce_count:3
+  /sys/devices/system/edac/mc/mc1/ce_noinfo_count:3
+  /sys/devices/system/edac/mc/mc1/ue_count:0
+  /sys/devices/system/edac/mc/mc1/ue_noinfo_count:0
+  /sys/devices/system/edac/mc/mc1/dimm0 (CPU_SrcID#0_Ha#1_Chan#0_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc1/dimm3 (CPU_SrcID#0_Ha#1_Chan#1_DIMM#0): ce=0 ue=0
+
+=== 6. Byte-for-Byte Source Parity (x99-ts <-> Public Bundle services/x99-doc-router/, 8/8 .py) ===
+  MATCH  app.py                        sha256=5260815c8a34b64f5b1bc8bf5ad6935a80774b536bb699607ce7031306f33de0
+  MATCH  config.py                     sha256=d9e194d0543f9716de4cdbff9f8106010ffc59ff74eca49deac1296502877bdd
+  MATCH  engines.py                    sha256=3c63742b2aa21e7750aea51234b11d5ae0ceaf32f89f145a250685f68b8d3ff0
+  MATCH  image_preprocess.py           sha256=82a3b386011f88f9cdcf5e5f9f0d7402f95214bc61b3000a060d7c1df8a3d703
+  MATCH  native_parsers.py             sha256=bd6f98bfcdf430e486677848652a677efe7e0d89b60585f0be9ed1ff6540e2e3
+  MATCH  openai_proxy.py               sha256=8ef85d9177260ff52bd68c24ab191088233cde0b51a4d01e378e6401fe51fb43
+  MATCH  router.py                     sha256=ffbc57c05db442fd7ec2bdc2e93962f39918ad7954e6ec0d31f00f48d3069b77
+  MATCH  tests/test_doc_router.py      sha256=2d53c77be82ad23a59855791c27e3e9f301c7a42db79045d01077feaf852b20a

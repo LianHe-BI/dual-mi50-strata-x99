@@ -1,0 +1,131 @@
+# x99-doc-router Zero-AGPL/GPL/LGPL License, Disk Footprint, ONNX SHA-256 & Systemd Hardening Audit (2026-12-26)
+
+=== 1. Python .venv Package & License Audit + ONNX MANIFEST.json SHA-256 Verification ===
+cv2_version=5.1.0 qt5_libs=0 torch_installed=False pymupdf_installed=False openvino_installed=False
+total_venv_packages=49 copyleft_matches=0
+--- PACKAGE LIST ---
+  anyio                      4.16.0       MIT
+  certifi                    2026.11.20   Mozilla Public License 2.0 (MPL 2.0)
+  cffi                       2.1.1        MIT-0
+  charset-normalizer         3.5.3        MIT
+  click                      8.5.1        BSD-3-Clause
+  colorlog                   6.12.0       MIT License
+  cryptography               51.0.1       Apache-2.0 OR BSD-3-Clause
+  et_xmlfile                 2.0.0        MIT License
+  flatbuffers                26.12.11     Apache 2.0
+  h11                        0.16.0       MIT License
+  httpcore                   1.0.9        BSD-3-Clause
+  httpx                      0.29.0       BSD-3-Clause
+  idna                       3.22         BSD-3-Clause
+  lxml                       6.2.1        BSD-3-Clause
+  networkx                   3.7          BSD-3-Clause
+  numpy                      2.5.5        BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+  omegaconf                  2.4.0        BSD License
+  onnxruntime                1.32.0       MIT License
+  opencv-python-headless     5.1.0.95     Apache Software License
+  openpyxl                   3.1.5        MIT License
+  packaging                  26.4         Apache-2.0 OR BSD-2-Clause
+  pdfminer.six               20260107     MIT
+  pdfplumber                 0.11.11      MIT License
+  pillow                     13.0.0       MIT-CMU
+  pip                        26.3.1       MIT
+  protobuf                   7.37.1       BSD-3-Clause
+  psutil                     7.2.2        BSD-3-Clause
+  pyclipper                  1.4.0        OSI Approved; MIT License
+  pycparser                  3.12         BSD-3-Clause
+  pypdfium2                  5.16.0       BSD-3-Clause, Apache-2.0, dependency licenses
+  python-docx                1.2.0        MIT License
+  python-multipart           0.0.37       Apache-2.0
+  python-pptx                1.0.2        MIT License
+  PyYAML                     6.0.5        MIT License
+  rapid-layout               1.2.1        Apache-2.0
+  rapid_table                3.0.2        Apache-2.0
+  rapidocr                   3.10.1       Apache-2.0
+  reportlab                  5.2.0        BSD License
+  requests                   2.34.2       Apache Software License
+  shapely                    2.2.0        BSD-3-Clause
+  six                        1.17.0       MIT License
+  starlette                  1.11.2       BSD-3-Clause
+  tabulate                   0.10.0       MIT
+  tqdm                       4.70.2       MPL-2.0 AND MIT
+  typing_extensions          4.16.0       PSF-2.0
+  urllib3                    2.8.1        MIT
+  uvicorn                    0.58.0       BSD-3-Clause
+  wheel                      0.48.0       MIT
+  xlsxwriter                 3.3.7        BSD-2-Clause
+--- ONNX MANIFEST SHA-256 VERIFICATION ---
+  OK  layout/pp_doc_layoutv3.onnx            130,502,330 B  250dbad1dfb9e4983fab75e1bf5085cd56ec3f41d5c7d0f8623ec74856e7aa67
+  OK  layout/pp_doc_layoutv2.onnx            213,963,993 B  0bd2ea0997fe0789f0300292291f8bbf897d890b44a9a3bd5be72afd6198aa90
+  OK  table/slanet-plus.onnx                   7,758,305 B  d57a942af6a2f57d6a4a0372573c696a2379bf5857c45e2ac69993f3b334514b
+  OK  ocr/ppocrv6_det_small.onnx               9,929,594 B  090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f
+  OK  ocr/ppocrv6_rec_small.onnx              21,234,383 B  6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884
+  OK  ocr/ppocrv5_det_mobile.onnx              4,819,576 B  4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae
+  OK  ocr/ppocrv5_rec_mobile.onnx             16,631,306 B  5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5
+  OK  ocr/ch_ppocr_mobile_v2.0_cls.onnx          585,532 B  e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c
+manifest_files=8 total_bytes=405425019 (386.64 MiB)
+
+=== 2. Disk Footprint (du -sm, MiB) ===
+515	/home/<USER>/services/x99-doc-router/.venv
+387	/home/<USER>/strata-data/models/doc-router
+Total (venv + 8 Apache-2.0 ONNX models): 902 MiB (0.88 GiB <= 1.5 GiB budget)
+
+=== 3. Fresh Cold-Start /health (Idle RSS) ===
+{
+  "status": "ok",
+  "service": "x99-doc-router",
+  "offline": true,
+  "manifest_verified": true,
+  "uptime_s": 1.7,
+  "upstream": "http://127.0.0.1:8080",
+  "exposed_models": [
+    "qwen4-35b-a3b-doc"
+  ],
+  "engine_backend": "onnxruntime",
+  "pdf_backend": "pypdfium2",
+  "ocr_version": "ppocrv5",
+  "num_threads": 8,
+  "loaded_engines": [],
+  "rss_mib": 112.9,
+  "models_manifest": {
+    "present": true,
+    "file_count": 8,
+    "total_mib": 386.64
+  }
+}
+
+=== 4. Systemd Unit Hardening (Sanitized) ===
+[Unit]
+Description=X99 Offline Document Deconstruction & Adaptive Vision Router (127.0.0.1:8095 -> 127.0.0.1:8080)
+After=network.target
+
+[Service]
+Type=simple
+User=<USER>
+Group=<USER>
+WorkingDirectory=/home/<USER>/services/x99-doc-router
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+Environment=DISABLE_MODEL_SOURCE_CHECK=1
+Environment=NO_PROXY=127.0.0.1,localhost
+Environment=no_proxy=127.0.0.1,localhost
+Environment=OMP_NUM_THREADS=8
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+Environment=DOC_ROUTER_CONFIG=/home/<USER>/services/x99-doc-router/config.json
+ExecStart=/home/<USER>/services/x99-doc-router/.venv/bin/python -B /home/<USER>/services/x99-doc-router/app.py
+Restart=on-failure
+RestartSec=3
+Nice=10
+MemoryHigh=1600M
+MemoryMax=2G
+MemorySwapMax=0
+LimitNOFILE=8192
+NoNewPrivileges=true
+PrivateTmp=true
+ReadOnlyPaths=/home/<USER>/strata-data
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

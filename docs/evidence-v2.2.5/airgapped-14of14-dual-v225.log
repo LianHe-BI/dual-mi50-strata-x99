@@ -1,0 +1,61 @@
+# x99-doc-router Dual-Mode 14/14 Air-Gapped Test Suite (Post-Sanitization Live Run, 2026-12-26)
+# Host: x99-ts (Xeon E5-2698B v3 AVX2) | 4-API socket airgap (connect/connect_ex/sendto/getaddrinfo)
+# Zero PyMuPDF / Zero AGPL/GPL/LGPL / Zero PyTorch | pdf_backend=pypdfium2 | engine_backend=onnxruntime
+
+=== Run A: Default Mode (14/14) ===
+test_01_native_digital_pdf_and_manifest_verified (__main__.TestAirgappedDocRouter.test_01_native_digital_pdf_and_manifest_verified) ... ok
+test_02_scanned_2col_paper_pipeline_order_table_and_chart_crop (__main__.TestAirgappedDocRouter.test_02_scanned_2col_paper_pipeline_order_table_and_chart_crop) ... [INFO] 2026-12-26 22:24:48,754 [rapid_layout.inference_engine.base] base.py:68: Using engine_name: onnxruntime
+[INFO] 2026-12-26 22:24:48,800 [rapid_layout.inference_engine.onnxruntime.main] main.py:30: Using /home/<USER>/strata-data/models/doc-router/layout/pp_doc_layoutv3.onnx
+[INFO] 2026-12-26 22:24:49,342 [rapid_layout.model_handler.main] main.py:24: pp_doc_layoutv3 contains ['abstract', 'algorithm', 'aside_text', 'chart', 'content', 'display_formula', 'doc_title', 'figure_title', 'footer', 'footer_image', 'footnote', 'formula_number', 'header', 'header_image', 'image', 'inline_formula', 'number', 'paragraph_title', 'reference', 'reference_content', 'seal', 'table', 'text', 'vertical_text', 'vision_footnote']
+[INFO] 2026-12-26 22:24:53,133 [RapidTable] base.py:53: Using engine_name: onnxruntime
+[INFO] 2026-12-26 22:24:53,134 [RapidTable] main.py:35: Using /home/<USER>/strata-data/models/doc-router/table/slanet-plus.onnx
+
+BatchRec:   0%|          | 0/1 [00:00<?, ?it/s]
+BatchRec: 100%|██████████| 1/1 [00:00<00:00, 25.01it/s]
+ok
+test_03_degraded_noisy_skewed_photo_dual_channel_clean_color_crop (__main__.TestAirgappedDocRouter.test_03_degraded_noisy_skewed_photo_dual_channel_clean_color_crop) ... ok
+test_04_dark_ui_and_ide_screenshots_go_direct_vlm (__main__.TestAirgappedDocRouter.test_04_dark_ui_and_ide_screenshots_go_direct_vlm) ... ok
+test_05_small_800x480_tier1_zero_model_fastpath (__main__.TestAirgappedDocRouter.test_05_small_800x480_tier1_zero_model_fastpath) ... ok
+test_06_pure_diagrams_and_charts_go_direct_vlm (__main__.TestAirgappedDocRouter.test_06_pure_diagrams_and_charts_go_direct_vlm) ... ok
+test_07_office_docx_xlsx_pptx_csv_html_json_and_cache_key_isolation (__main__.TestAirgappedDocRouter.test_07_office_docx_xlsx_pptx_csv_html_json_and_cache_key_isolation) ... ok
+test_08_real_multi_crop_inversion_guard_and_tier3_empty_ocr_fallback (__main__.TestAirgappedDocRouter.test_08_real_multi_crop_inversion_guard_and_tier3_empty_ocr_fallback) ... ok
+test_09_p0_header_safety_p1_proxy_rewrites_and_malformed_inputs (__main__.TestAirgappedDocRouter.test_09_p0_header_safety_p1_proxy_rewrites_and_malformed_inputs) ... ok
+test_10_p1_3_p1_4_p1_9_p2_1_config_pool_and_cache_bounds (__main__.TestAirgappedDocRouter.test_10_p1_3_p1_4_p1_9_p2_1_config_pool_and_cache_bounds) ... ok
+test_11_asgi_http_sse_413_502_504_content_encoding_and_dry_run_isolation (__main__.TestAirgappedDocRouter.test_11_asgi_http_sse_413_502_504_content_encoding_and_dry_run_isolation) ... ok
+test_12_rss_within_plan_steady_state_budget (__main__.TestAirgappedDocRouter.test_12_rss_within_plan_steady_state_budget) ... ok
+test_13_true_inline_text_image_interleaving_and_spatial_coordinates (__main__.TestAirgappedDocRouter.test_13_true_inline_text_image_interleaving_and_spatial_coordinates) ... ok
+test_14_permissive_pypdfium2_booktabs_grid_tables_and_zero_agpl (__main__.TestAirgappedDocRouter.test_14_permissive_pypdfium2_booktabs_grid_tables_and_zero_agpl) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 13.728s
+
+OK
+
+=== Run B: Forced Self-Contained Mode (14/14, zero pre-staged fixtures) ===
+test_01_native_digital_pdf_and_manifest_verified (test_doc_router.TestAirgappedDocRouter.test_01_native_digital_pdf_and_manifest_verified) ... ok
+test_02_scanned_2col_paper_pipeline_order_table_and_chart_crop (test_doc_router.TestAirgappedDocRouter.test_02_scanned_2col_paper_pipeline_order_table_and_chart_crop) ... [INFO] 2026-12-26 22:25:03,855 [rapid_layout.inference_engine.base] base.py:68: Using engine_name: onnxruntime
+[INFO] 2026-12-26 22:25:03,889 [rapid_layout.inference_engine.onnxruntime.main] main.py:30: Using /home/<USER>/strata-data/models/doc-router/layout/pp_doc_layoutv3.onnx
+[INFO] 2026-12-26 22:25:04,412 [rapid_layout.model_handler.main] main.py:24: pp_doc_layoutv3 contains ['abstract', 'algorithm', 'aside_text', 'chart', 'content', 'display_formula', 'doc_title', 'figure_title', 'footer', 'footer_image', 'footnote', 'formula_number', 'header', 'header_image', 'image', 'inline_formula', 'number', 'paragraph_title', 'reference', 'reference_content', 'seal', 'table', 'text', 'vertical_text', 'vision_footnote']
+[INFO] 2026-12-26 22:25:07,552 [RapidTable] base.py:53: Using engine_name: onnxruntime
+[INFO] 2026-12-26 22:25:07,553 [RapidTable] main.py:35: Using /home/<USER>/strata-data/models/doc-router/table/slanet-plus.onnx
+
+BatchRec:   0%|          | 0/1 [00:00<?, ?it/s]
+BatchRec: 100%|██████████| 1/1 [00:00<00:00, 34.68it/s]
+ok
+test_03_degraded_noisy_skewed_photo_dual_channel_clean_color_crop (test_doc_router.TestAirgappedDocRouter.test_03_degraded_noisy_skewed_photo_dual_channel_clean_color_crop) ... ok
+test_04_dark_ui_and_ide_screenshots_go_direct_vlm (test_doc_router.TestAirgappedDocRouter.test_04_dark_ui_and_ide_screenshots_go_direct_vlm) ... ok
+test_05_small_800x480_tier1_zero_model_fastpath (test_doc_router.TestAirgappedDocRouter.test_05_small_800x480_tier1_zero_model_fastpath) ... ok
+test_06_pure_diagrams_and_charts_go_direct_vlm (test_doc_router.TestAirgappedDocRouter.test_06_pure_diagrams_and_charts_go_direct_vlm) ... ok
+test_07_office_docx_xlsx_pptx_csv_html_json_and_cache_key_isolation (test_doc_router.TestAirgappedDocRouter.test_07_office_docx_xlsx_pptx_csv_html_json_and_cache_key_isolation) ... ok
+test_08_real_multi_crop_inversion_guard_and_tier3_empty_ocr_fallback (test_doc_router.TestAirgappedDocRouter.test_08_real_multi_crop_inversion_guard_and_tier3_empty_ocr_fallback) ... ok
+test_09_p0_header_safety_p1_proxy_rewrites_and_malformed_inputs (test_doc_router.TestAirgappedDocRouter.test_09_p0_header_safety_p1_proxy_rewrites_and_malformed_inputs) ... ok
+test_10_p1_3_p1_4_p1_9_p2_1_config_pool_and_cache_bounds (test_doc_router.TestAirgappedDocRouter.test_10_p1_3_p1_4_p1_9_p2_1_config_pool_and_cache_bounds) ... ok
+test_11_asgi_http_sse_413_502_504_content_encoding_and_dry_run_isolation (test_doc_router.TestAirgappedDocRouter.test_11_asgi_http_sse_413_502_504_content_encoding_and_dry_run_isolation) ... ok
+test_12_rss_within_plan_steady_state_budget (test_doc_router.TestAirgappedDocRouter.test_12_rss_within_plan_steady_state_budget) ... ok
+test_13_true_inline_text_image_interleaving_and_spatial_coordinates (test_doc_router.TestAirgappedDocRouter.test_13_true_inline_text_image_interleaving_and_spatial_coordinates) ... ok
+test_14_permissive_pypdfium2_booktabs_grid_tables_and_zero_agpl (test_doc_router.TestAirgappedDocRouter.test_14_permissive_pypdfium2_booktabs_grid_tables_and_zero_agpl) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 11.429s
+
+OK
