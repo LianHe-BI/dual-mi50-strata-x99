@@ -39,7 +39,7 @@ usage() {
 Usage: $0 [--preflight] [--host] [--container] [--build] [--services] [--route qwen4-35b|qfn|both] [--dry-run]
 
 Routes for --build:
-  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.3, Qwen4-35B-A3B UD-Q4_K_XL, default)
+  qwen4-35b  Build & package Route B (x99-p18-q4lite-v2.2.4, Qwen4-35B-A3B UD-Q4_K_XL, default)
   qfn        Build & package Route A (x99-p18-v1.0, Qwen3.8-Flash-Next IQ3_S)
   both       Build & package both isolated releases side-by-side for one-command switching
 EOF
@@ -139,26 +139,26 @@ build_route_qfn() {
 }
 
 build_route_q4lite() {
-  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2.3 ==="
+  echo "=== [Route B: Qwen4-35B-A3B] Checkout, patch, build & package x99-p18-q4lite-v2.2.4 ==="
   if [ ! -d "$REPO_DIR_Q4LITE/.git" ]; then
     run_cmd git clone "$REPO_URL" "$REPO_DIR_Q4LITE"
-    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2.3 6e38f588a
-    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.3.patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" checkout -b x99-p18-q4lite-v2.2.4 6e38f588a
+    run_cmd git -C "$REPO_DIR_Q4LITE" apply "$BUNDLE_DIR/strata/patches/x99-p18-q4lite-v2.2.4.patch"
     run_cmd git -C "$REPO_DIR_Q4LITE" add -A
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2.3 patch"
-    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.3 -m "x99 P18 Q4Lite v2.2.3"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost commit -m "Apply x99-p18-q4lite-v2.2.4 patch"
+    run_cmd git -C "$REPO_DIR_Q4LITE" -c user.name=repro -c user.email=repro@localhost tag -fa x99-p18-q4lite-v2.2.4 -m "x99 P18 Q4Lite v2.2.4"
   else
-    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.3 patch signature..."
-    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" 2>/dev/null || ! grep -q 'STRATA_SPILL_WRITE_MBS' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" 2>/dev/null || ! grep -q 'STRATA_PIPED_DECODE_REFILL' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp" 2>/dev/null || ! grep -q 'answer_repeat_period' "$REPO_DIR_Q4LITE/terminal/serve/server_parts/base.py" 2>/dev/null || ! grep -q 'max_output_tokens_cap' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q 'live_by_id' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null; }; then
-      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.3 applied (missing v2.2.3 concurrency, spill pacing, answer-guard, or slot-phase telemetry changes)." >&2
-      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, apply strata/patches/x99-p18-q4lite-v2.2.3-delta.patch on a v2.2.1 checkout, or pass ALLOW_EXISTING_REPO=1." >&2
+    echo "Qwen4-35B repo already exists at $REPO_DIR_Q4LITE; verifying x99-p18-q4lite-v2.2.4 patch signature..."
+    if [ "${ALLOW_EXISTING_REPO:-0}" != "1" ] && { ! grep -rq 'STRATA_V22_TOPK_R11' "$REPO_DIR_Q4LITE/engine" 2>/dev/null || ! grep -q 'STRATA_SPILL_WRITE_MBS' "$REPO_DIR_Q4LITE/engine/include/strata/core/conversation_spill.hpp" 2>/dev/null || ! grep -q 'STRATA_PIPED_DECODE_REFILL' "$REPO_DIR_Q4LITE/engine/src/program/generate.cpp" 2>/dev/null || ! grep -q 'answer_repeat_period' "$REPO_DIR_Q4LITE/terminal/serve/server_parts/base.py" 2>/dev/null || ! grep -q 'max_output_tokens_cap' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q 'live_by_id' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q '_vision_turn' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q 'runs_on_cpu' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || ! grep -q '_check_context_room' "$REPO_DIR_Q4LITE/terminal/serve/server.py" 2>/dev/null || [ ! -f "$REPO_DIR_Q4LITE/terminal/serve/test_vision_nonblocking_preflight.py" ]; }; then
+      echo "ERROR: existing repo $REPO_DIR_Q4LITE does not appear to have x99-p18-q4lite-v2.2.4 applied (missing v2.2.4 concurrency, spill pacing, answer-guard, slot-phase telemetry, or non-blocking vision / persistent cache changes)." >&2
+      echo "       Move or remove $REPO_DIR_Q4LITE for a clean build, apply strata/patches/x99-p18-q4lite-v2.2.4-delta.patch on a v2.2.3 checkout (or v2.2.3-delta + v2.2.4-delta on a v2.2.1 checkout), or pass ALLOW_EXISTING_REPO=1." >&2
       exit 1
     fi
   fi
   ensure_build_tools
   run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" JOBS="$JOBS" HIP_ARCH="$HIP_ARCH" CLEAN_BUILD=1 BUILD_TOOLS="$BUILD_TOOLS" BUILD_VISION="$BUILD_VISION" BUILD_TESTS="$BUILD_TESTS" \
     bash "$BUNDLE_DIR/strata/scripts/build-q4lite-v2.sh"
-  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2.3" BUILD_VISION="$BUILD_VISION" \
+  run_cmd env REPO_DIR="$REPO_DIR_Q4LITE" DATA_DIR="$DATA_DIR" VERSION="x99-p18-q4lite-v2.2.4" BUILD_VISION="$BUILD_VISION" \
     bash "$BUNDLE_DIR/strata/scripts/package-q4lite-v2.sh"
 }
 

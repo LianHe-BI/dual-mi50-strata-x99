@@ -1,0 +1,14 @@
+tree_v223: 79195a43af893b1b6c5a9e67fdfc72f8f6f2f998
+tree_v224: 11bb5850a8158274ba2b0d297c876b62154645fd (3-way git write-tree parity PASS: 6e38f588a+v2.2.4 == v2.2.3+v2.2.4-delta == v2.2.1+v2.2.3-delta+v2.2.4-delta)
+full_patch: x99-p18-q4lite-v2.2.4.patch (1957652 B, sha256=5fd5278324769c49203df044e4479e42ea03b3b1ebe351f810f0ba36b7b62026) — 106 files changed, 27725 insertions(+), 1583 deletions(-)
+delta_patch: x99-p18-q4lite-v2.2.4-delta.patch (41503 B, sha256=5ddd30ec63251530d6cb4fdd18f9400a6cfae8615a522dedd0ef2bd2eb6d3128) — 2 files changed, 573 insertions(+), 69 deletions(-)
+live_file_parity_9of9:
+  engine/include/strata/core/conversation_file.hpp: 51233e4697a6358cc2b9da30233ebfaa9400b90c3c8b8726db0a8dbfc0a74979
+  engine/include/strata/core/conversation_spill.hpp: 56ac0d6e6ed695fa6a29fde36082e558e822dfac1188d54181e97c7ba35d044e
+  engine/src/core/conversation_file.cpp: a53cdd6c4b85d60defd8ecb7628cf2f978a70fa189bf199abc8f49ab7a488cba
+  engine/src/core/conversation_file_test.cpp: dd01bea86963c0b443eae96720dee0d1865b17e5626d5674fe6a8591538c7ebb
+  engine/src/program/generate.cpp: f7f98fd61bbd51cf344c19ec6d446c6ec2999d1902096df484dea4acc07a0a02
+  terminal/serve/server.py: 122564c2a60b37edbd9f4c7043ba94198420870dc2c2962b87b9021353cfbdf3
+  terminal/serve/server_parts/base.py: cbee36c6fbbf0fd35e12cbc9afc08be030d3d42520de5a014e1cdf2939c4ee05
+  terminal/serve/test_answer_loop_and_cap.py: 1b3b2fa9f82d366222e7b759ed58a385c7a544799a6206b13c51086200533804
+  terminal/serve/test_vision_nonblocking_preflight.py: b3608c5b524ba9ee645318ad0f90f151e41c9d9319c6b8a7183c72b8146f8d4a

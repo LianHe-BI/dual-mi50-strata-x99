@@ -1,0 +1,283 @@
+=== Container Unit Tests (x99-p18-q4lite-v2.2.4/serve) ===
+[strata] images: persistent cache /tmp/tmpmqxpvhjm/vcache ready (0/3 cached)
+[strata] images: persistent cache /tmp/tmpmqxpvhjm/vcache ready (2/3 cached)
+[strata] images: cleared 2 stale cached .sve file(s) in /tmp/tmpmqxpvhjm/vcache (fingerprint changed)
+[strata] done: 2116 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] the answer repeated a 43-token block verbatim at 1326 tokens (1280 answer tokens): ended as "length" (answer_loop_stop in strata-<model>.json; false turns this off)
+[strata] done: 1326 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the answer repeated a 39-token block verbatim at 1024 tokens (1024 answer tokens): ended as "length" (answer_loop_stop in strata-<model>.json; false turns this off)
+[strata] done: 1024 tokens in 0 s (no speed) (length, cancel=False)
+[strata] max_tokens 128000 capped to 65536 (max_output_tokens_cap)
+[strata] max_tokens 128000 capped to 65536 (max_output_tokens_cap)
+[strata] max_tokens 65536 shortened to 8163: the prompt (21 tokens) leaves that much of the context (8192); "fit_max_tokens": false answers 400 instead
+[strata] max_tokens 128000 capped to 65536 (max_output_tokens_cap)
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: input length and `max_tokens` exceed context limit: 1024 + 131072 > 131064; request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: input length and `max_tokens` exceed context limit: 1024 + 131072 > 131064; request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] max_tokens 131072 shortened to 130040: the prompt (1024 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] 400 invalid request: request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] max_tokens 131072 shortened to 130040: the prompt (1024 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] 400 invalid request: prompt is too long: 131064 tokens > 131063 maximum; request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] 400 invalid request: prompt is too long: 131064 tokens > 131063 maximum; request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] max_tokens 131072 shortened to 130040: the prompt (1024 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] 400 invalid request: request exceeds the context window: the prompt (130843 tokens) leaves 221 of the 131072-token context, fewer than the 1024 an answer needs; Strata never truncates requests. Shorten the conversation, or send max_tokens 221 or less
+[strata] 400 invalid request: request exceeds the context window: the prompt (130843 tokens) leaves 221 of the 131072-token context, fewer than the 1024 an answer needs; Strata never truncates requests. Shorten the conversation, or send max_tokens 221 or less
+[strata] 400 invalid request: prompt is too long: 130843 tokens > 130040 maximum; request exceeds the context window: the prompt (130843 tokens) leaves 221 of the 131072-token context, fewer than the 1024 an answer needs; Strata never truncates requests. Shorten the conversation, or send max_tokens 221 or less
+[strata] 400 invalid request: prompt is too long: 130843 tokens > 130040 maximum; request exceeds the context window: the prompt (130843 tokens) leaves 221 of the 131072-token context, fewer than the 1024 an answer needs; Strata never truncates requests. Shorten the conversation, or send max_tokens 221 or less
+[strata] max_tokens 4096 shortened to 1024: the prompt (130040 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] thinking limited to 512 of max_tokens 1024 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] max_tokens 4096 shortened to 1024: the prompt (130040 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] thinking limited to 512 of max_tokens 1024 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] max_tokens 4096 shortened to 1024: the prompt (130040 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] thinking limited to 512 of max_tokens 1024 so the answer has room ("answer_room": false in the config turns this off)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] done: 3 tokens in 0 s (no speed) (stop, cancel=False)
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] 400 invalid request: request exceeds the context window: prompt (131064 tokens) + max tokens (1) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] 400 invalid request: request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] 400 invalid request: prompt is too long: 131064 tokens > 131063 maximum; request exceeds the context window: prompt (131064 tokens) + max tokens (1) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] 400 invalid request: prompt is too long: 131064 tokens > 131063 maximum; request exceeds the context window: prompt (131064 tokens) leaves no room to answer in the context (131072); requests are never truncated
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] done: 1 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the reply reached max tokens while still thinking, so it has no answer: a thinking budget (reasoning_budget_tokens, in the request or in strata-<model>.json for every request) leaves room to answer
+[strata] max_tokens 130041 shortened to 130040: the prompt (1024 tokens) leaves that much of the context (131072); "fit_max_tokens": false answers 400 instead
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: input length and `max_tokens` exceed context limit: 1024 + 131072 > 131064; request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: prompt is too long: 150722 tokens > 131063 maximum; request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: input length and `max_tokens` exceed context limit: 1024 + 131072 > 131064; request exceeds the context window: prompt (1024 tokens) + max tokens (131072) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 130040 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] 400 invalid request: request exceeds the context window: prompt (150722 tokens) + max tokens (16) exceeds the context (131072); requests are never truncated. Send a smaller max_tokens (at most 0 here), or add "fit_max_tokens": true to the model's strata-<model>.json to shorten it to the room left (#545)
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] a picture a tool returned was left out of the prompt: the image encoder failed to start: the vision encoder did not start: it ended without saying anything (exit code 1)
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] the image encoder printed on its output, not an answer: cudaMalloc failed: CUDA-capable device(s) is/are busy or unavailable
+[strata] VRAM: 4000 MiB free, expert cache 2000 of 6000 MiB (100 experts)
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (500 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] VRAM: 3048 MiB free, expert cache 2952 of 6000 MiB (952 experts)
+[strata] images: the image encoder stopped after 60 s without a picture; the expert cache took its VRAM back (5000 of 6000 MiB)
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder stopped after 60 s without a picture; the expert cache took its VRAM back (6000 of 6000 MiB)
+[strata] images: the expert cache did not make room for the image encoder (VRAM needs an engine started with --vram-elastic (one NVIDIA GPU, --serve)); starting it anyway
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the image encoder stopped after 60 s without a picture
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the image encoder stopped after 60 s without a picture; the expert cache took its VRAM back (6000 of 6000 MiB)
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] model unloaded; the next request loads it again
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the expert cache did not make room for the image encoder (VRAM needs an engine started with --vram-elastic (one NVIDIA GPU, --serve)); starting it anyway
+[strata] images: the image encoder started in 0.0 s
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] the GPU picture reader did not start (cudaMalloc failed: out of memory); pictures are read on the CPU until it is idle
+[strata] images: the image encoder started in 0.0 s, on the CPU
+[strata] images: the image encoder stopped after 120 s without a picture
+[strata] images: the expert cache keeps 2048 MiB free for the image encoder (3952 of 6000 MiB left)
+[strata] images: the image encoder started in 0.0 s
+[strata] the GPU picture reader did not start (no kernel image); pictures are read on the CPU
+[strata] images: the expert cache did not make room for the image encoder (VRAM needs an engine started with --vram-elastic (one NVIDIA GPU, --serve)); starting it anyway
+[strata] images: the image encoder started in 0.0 s, 0 MiB of VRAM
+[strata] images: the expert cache did not make room for the image encoder (VRAM needs an engine started with --vram-elastic (one NVIDIA GPU, --serve)); starting it anyway
+[strata] images: the image encoder started in 0.0 s
+[strata] a picture a tool returned was left out of the prompt: this server has no image encoder
+[strata] a picture a tool returned was left out of the prompt: this server has no image encoder
+[strata] a picture a tool returned was left out of the prompt: this image format needs Pillow
+[strata] a picture a tool returned was left out of the prompt: the image URL could not be read
+[strata] refused an API request from the web page 'https://evil.example' (no API key; add its host to "allowed_hosts" or its origin to "cors_origins" in the config)
+[strata] 400 invalid request: a web page of another origin cannot have a file on this computer read as an image: send it as a data: URL (or add the page's origin to the config's trusted_origins)
+[strata] 400 invalid request: a web page of another origin cannot have a file on this computer read as an image: send it as a data: URL (or add the page's origin to the config's trusted_origins)
+[strata] 400 invalid request: a web page of another origin cannot have a file on this computer read as an image: send it as a data: URL (or add the page's origin to the config's trusted_origins)
+[strata] 400 invalid request: a web page of another origin cannot have a file on this computer read as an image: send it as a data: URL (or add the page's origin to the config's trusted_origins)
+[strata] done: 8 tokens in 0 s (no speed) (length, cancel=False)
+[strata] done: 8 tokens in 0 s (no speed) (length, cancel=False)
+[strata] done: 8 tokens in 0 s (no speed) (length, cancel=False)
+[strata] done: 8 tokens in 0 s (no speed) (length, cancel=False)
+[strata] the image encoder printed on its output, not an answer: oops
+test_mid_loop_abort_stops_encoding_remaining_images (serve.test_vision_nonblocking_preflight.TestContextOverflowPreflight.test_mid_loop_abort_stops_encoding_remaining_images) ... ok
+test_text_overflow_skips_all_user_images (serve.test_vision_nonblocking_preflight.TestContextOverflowPreflight.test_text_overflow_skips_all_user_images) ... ok
+test_text_overflow_skips_tool_images (serve.test_vision_nonblocking_preflight.TestContextOverflowPreflight.test_text_overflow_skips_tool_images) ... ok
+test_cached_image_hits_while_uncached_encode_is_in_flight (serve.test_vision_nonblocking_preflight.TestCpuVisionNonBlocking.test_cached_image_hits_while_uncached_encode_is_in_flight) ... ok
+test_cpu_vision_does_not_wait_for_fifo (serve.test_vision_nonblocking_preflight.TestCpuVisionNonBlocking.test_cpu_vision_does_not_wait_for_fifo) ... ok
+test_runs_on_cpu_matrix (serve.test_vision_nonblocking_preflight.TestCpuVisionNonBlocking.test_runs_on_cpu_matrix) ... ok
+test_persists_across_restart_and_invalidates_on_meta_change (serve.test_vision_nonblocking_preflight.TestPersistentVisionCache.test_persists_across_restart_and_invalidates_on_meta_change) ... ok
+test_answering_loop_can_be_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_can_be_disabled) ... ok
+test_answering_loop_stops_after_normal_thinking (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_after_normal_thinking) ... ok
+test_answering_loop_stops_early_when_thinking_disabled (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_answering_loop_stops_early_when_thinking_disabled) ... ok
+test_max_output_tokens_cap_in_prepare (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_max_output_tokens_cap_in_prepare) ... ok
+test_period_detects_cjk_and_code_verbatim_loops (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_detects_cjk_and_code_verbatim_loops) ... ok
+test_period_zero_false_positive_on_incrementing_code_and_tables (serve.test_answer_loop_and_cap.AnswerLoopAndCapTests.test_period_zero_false_positive_on_incrementing_code_and_tables) ... ok
+test_both_overflow_errors_are_recognizable_before_streaming (serve.test_context_overflow.ContextOverflow.test_both_overflow_errors_are_recognizable_before_streaming) ... ok
+test_default_service_shortens_an_overshooting_budget_in_every_dialect (serve.test_context_overflow.ContextOverflow.test_default_service_shortens_an_overshooting_budget_in_every_dialect) ... ok
+test_fit_never_shortens_below_room_for_an_answer (serve.test_context_overflow.ContextOverflow.test_fit_never_shortens_below_room_for_an_answer) ... ok
+test_one_token_of_room_still_answers_but_zero_is_rejected (serve.test_context_overflow.ContextOverflow.test_one_token_of_room_still_answers_but_zero_is_rejected) ... ok
+test_prepare_preserves_prompt_and_budget_limits (serve.test_context_overflow.ContextOverflow.test_prepare_preserves_prompt_and_budget_limits) ... ok
+test_the_anthropic_route_says_it_the_way_anthropic_does_and_keeps_strata_s_sentence (serve.test_context_overflow.ContextOverflow.test_the_anthropic_route_says_it_the_way_anthropic_does_and_keeps_strata_s_sentence) ... ok
+test_an_elastic_encoder_is_started_for_a_tool_picture (serve.test_vision_tool_image.ToolImage.test_an_elastic_encoder_is_started_for_a_tool_picture) ... ok
+test_an_encoder_that_cannot_start_leaves_a_note_not_a_400 (serve.test_vision_tool_image.ToolImage.test_an_encoder_that_cannot_start_leaves_a_note_not_a_400) ... ok
+test_encode_without_a_running_reader_is_a_clear_value_error (serve.test_vision_tool_image.ToolImage.test_encode_without_a_running_reader_is_a_clear_value_error) ... ok
+test_prepare_survives_a_tool_picture_with_an_elastic_encoder (serve.test_vision_tool_image.ToolImage.test_prepare_survives_a_tool_picture_with_an_elastic_encoder) ... ok
+test_message_names_the_cause_from_the_line (serve.test_vision_busy.Busy.test_message_names_the_cause_from_the_line) ... ok
+test_message_names_the_cause_from_the_log_tail (serve.test_vision_busy.Busy.test_message_names_the_cause_from_the_log_tail) ... ok
+test_other_failures_are_unchanged (serve.test_vision_busy.Busy.test_other_failures_are_unchanged) ... ok
+test_start_raises_it (serve.test_vision_busy.Busy.test_start_raises_it) ... ok
+test_a_vram_reserve_stacks_on_the_encoders_share (serve.test_vision_elastic.Elastic.test_a_vram_reserve_stacks_on_the_encoders_share) ... ok
+test_an_encoder_that_fails_to_start_is_a_503_not_a_dropped_connection (serve.test_vision_elastic.Elastic.test_an_encoder_that_fails_to_start_is_a_503_not_a_dropped_connection) ... ok
+test_an_engine_that_cannot_shrink_still_gets_its_encoder (serve.test_vision_elastic.Elastic.test_an_engine_that_cannot_shrink_still_gets_its_encoder) ... ok
+test_an_idle_encoder_stops_and_the_cache_grows_back_whole (serve.test_vision_elastic.Elastic.test_an_idle_encoder_stops_and_the_cache_grows_back_whole) ... ok
+test_an_unload_lets_go_of_the_share (serve.test_vision_elastic.Elastic.test_an_unload_lets_go_of_the_share) ... ok
+test_the_ask_follows_the_image_limit (serve.test_vision_elastic.Elastic.test_the_ask_follows_the_image_limit)
+Without the person's own elastic_mib the cache keeps the reader's need at its image limit free, never less than 2,048 MiB. ... ok
+test_the_config_keys (serve.test_vision_elastic.Elastic.test_the_config_keys) ... ok
+test_the_first_picture_makes_room_then_starts_the_encoder (serve.test_vision_elastic.Elastic.test_the_first_picture_makes_room_then_starts_the_encoder) ... ok
+test_the_load_never_starts_an_elastic_encoder (serve.test_vision_elastic.Elastic.test_the_load_never_starts_an_elastic_encoder) ... ok
+test_the_qwen36_engine_is_not_sent_a_command_it_does_not_have (serve.test_vision_elastic.Elastic.test_the_qwen36_engine_is_not_sent_a_command_it_does_not_have) ... ok
+test_the_stop_is_logged_when_the_cache_never_made_room (serve.test_vision_elastic.Elastic.test_the_stop_is_logged_when_the_cache_never_made_room) ... ok
+test_other_hosts_keep_the_on_demand_default (serve.test_vision_elastic.OnDemandByDefault.test_other_hosts_keep_the_on_demand_default) ... ok
+test_the_amd_reader_with_its_cpu_reader_is_on_demand_when_asked (serve.test_vision_elastic.OnDemandByDefault.test_the_amd_reader_with_its_cpu_reader_is_on_demand_when_asked) ... ok
+test_the_plain_nvidia_config_is_on_demand (serve.test_vision_elastic.OnDemandByDefault.test_the_plain_nvidia_config_is_on_demand) ... ok
+test_the_spark_class_does_not_change_the_amd_rule (serve.test_vision_elastic.OnDemandByDefault.test_the_spark_class_does_not_change_the_amd_rule) ... ok
+test_the_spark_class_keeps_the_reader_loaded_by_default (serve.test_vision_elastic.OnDemandByDefault.test_the_spark_class_keeps_the_reader_loaded_by_default)
+Linux on Arm with an NVIDIA GPU reader on one GPU (a DGX Spark): resident, as the AMD reader and the Mac's are (owner 2026-11-11). ... ok
+test_the_spark_class_still_takes_an_explicit_elastic_key_either_way (serve.test_vision_elastic.OnDemandByDefault.test_the_spark_class_still_takes_an_explicit_elastic_key_either_way) ... ok
+test_what_stays_as_it_was (serve.test_vision_elastic.OnDemandByDefault.test_what_stays_as_it_was) ... ok
+test_a_gpu_reader_that_does_not_start_is_the_cpu_reader_for_this_start_only (serve.test_vision_elastic.OnDemandReader.test_a_gpu_reader_that_does_not_start_is_the_cpu_reader_for_this_start_only) ... ok
+test_a_non_elastic_gpu_reader_keeps_the_cpu_reader_for_good (serve.test_vision_elastic.OnDemandReader.test_a_non_elastic_gpu_reader_keeps_the_cpu_reader_for_good) ... ok
+test_no_room_and_a_cache_that_cannot_shrink_goes_straight_to_the_cpu_reader (serve.test_vision_elastic.OnDemandReader.test_no_room_and_a_cache_that_cannot_shrink_goes_straight_to_the_cpu_reader) ... ok
+test_pictures_already_encoded_start_no_reader (serve.test_vision_elastic.OnDemandReader.test_pictures_already_encoded_start_no_reader) ... ok
+test_room_enough_and_a_cache_that_cannot_shrink_still_tries_the_card (serve.test_vision_elastic.OnDemandReader.test_room_enough_and_a_cache_that_cannot_shrink_still_tries_the_card) ... ok
+test_a_cpu_reader_has_nothing_to_fall_back_to (serve.test_vision_cpu_fallback.Construction.test_a_cpu_reader_has_nothing_to_fall_back_to) ... ok
+test_amd_readers_keep_their_own_cpu_reader (serve.test_vision_cpu_fallback.Construction.test_amd_readers_keep_their_own_cpu_reader) ... ok
+test_the_nvidia_reader_has_the_cpu_reader_in_every_mode (serve.test_vision_cpu_fallback.Construction.test_the_nvidia_reader_has_the_cpu_reader_in_every_mode) ... ok
+test_the_persons_image_limit_goes_with_it (serve.test_vision_cpu_fallback.Construction.test_the_persons_image_limit_goes_with_it) ... ok
+test_a_full_card_reads_on_the_processor_and_says_so (serve.test_vision_cpu_fallback.Fallback.test_a_full_card_reads_on_the_processor_and_says_so) ... ok
+test_a_reader_that_starts_changes_nothing (serve.test_vision_cpu_fallback.Fallback.test_a_reader_that_starts_changes_nothing) ... ok
+test_an_on_demand_reader_that_goes_up_again_loses_the_note (serve.test_vision_cpu_fallback.Fallback.test_an_on_demand_reader_that_goes_up_again_loses_the_note) ... ok
+test_another_cause_falls_back_too_without_the_full_card_words (serve.test_vision_cpu_fallback.Fallback.test_another_cause_falls_back_too_without_the_full_card_words) ... ok
+test_on_a_mac_there_is_no_card_number (serve.test_vision_cpu_fallback.Fallback.test_on_a_mac_there_is_no_card_number) ... ok
+test_the_card_in_that_sentence_is_the_first_one_the_reader_is_shown (serve.test_vision_cpu_fallback.Fallback.test_the_card_in_that_sentence_is_the_first_one_the_reader_is_shown) ... ok
+test_the_card_is_unknown_when_the_reader_saw_no_such_card (serve.test_vision_cpu_fallback.Fallback.test_the_card_is_unknown_when_the_reader_saw_no_such_card) ... ok
+test_the_cpu_reader_failing_too_ends_it_with_its_own_error (serve.test_vision_cpu_fallback.Fallback.test_the_cpu_reader_failing_too_ends_it_with_its_own_error) ... ok
+test_the_need_in_the_note_follows_the_image_limit (serve.test_vision_cpu_fallback.Fallback.test_the_need_in_the_note_follows_the_image_limit) ... ok
+test_it_is_said_once (serve.test_vision_cpu_fallback.ShownInTheSummary.test_it_is_said_once) ... ok
+test_no_note_no_line (serve.test_vision_cpu_fallback.ShownInTheSummary.test_no_note_no_line) ... ok
+test_the_note_from_the_server_is_a_notice_and_an_event (serve.test_vision_cpu_fallback.ShownInTheSummary.test_the_note_from_the_server_is_a_notice_and_an_event) ... ok
+test_a_config_without_max_tokens_gets_the_default_of_its_kind (serve.test_vision_token_limit.TokenLimit.test_a_config_without_max_tokens_gets_the_default_of_its_kind) ... ok
+test_a_limit_the_person_set_is_kept_not_capped (serve.test_vision_token_limit.TokenLimit.test_a_limit_the_person_set_is_kept_not_capped) ... ok
+test_an_unreadable_value_falls_back_to_the_default (serve.test_vision_token_limit.TokenLimit.test_an_unreadable_value_falls_back_to_the_default) ... ok
+test_min_tokens_is_unchanged (serve.test_vision_token_limit.TokenLimit.test_min_tokens_is_unchanged) ... ok
+test_zero_still_means_no_limit (serve.test_vision_token_limit.TokenLimit.test_zero_still_means_no_limit) ... ok
+test_93700_tokens_under_a_1024_limit_is_logged_with_the_numbers (serve.test_vision_token_limit.Warn.test_93700_tokens_under_a_1024_limit_is_logged_with_the_numbers) ... ok
+test_a_picture_within_four_times_the_limit_is_quiet (serve.test_vision_token_limit.Warn.test_a_picture_within_four_times_the_limit_is_quiet) ... ok
+test_no_limit_no_warning (serve.test_vision_token_limit.Warn.test_no_limit_no_warning) ... ok
+test_a_picture_is_read_after_the_folder_of_a_running_reader_returns (serve.test_vision_workdir.RunningReader.test_a_picture_is_read_after_the_folder_of_a_running_reader_returns) ... ok
+/usr/lib/python3.12/unittest/suite.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name=6 encoding='utf-8'>
+  for index, test in enumerate(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/suite.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name=7 encoding='utf-8'>
+  for index, test in enumerate(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/suite.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name=4 encoding='utf-8'>
+  for index, test in enumerate(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/suite.py:107: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  for index, test in enumerate(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_a_reader_whose_folder_is_intact_is_not_started_again (serve.test_vision_workdir.RunningReader.test_a_reader_whose_folder_is_intact_is_not_started_again) ... ok
+test_the_read_only_all_cached_does_not_restart_a_reader (serve.test_vision_workdir.RunningReader.test_the_read_only_all_cached_does_not_restart_a_reader) ... ok
+/usr/lib/python3.12/unittest/suite.py:84: ResourceWarning: unclosed file <_io.TextIOWrapper name=4 encoding='utf-8'>
+  return self.run(*args, **kwds)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.12/unittest/suite.py:84: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return self.run(*args, **kwds)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_an_existing_folder_and_its_cache_are_left_alone (serve.test_vision_workdir.WorkDir.test_an_existing_folder_and_its_cache_are_left_alone) ... ok
+test_start_makes_a_removed_work_folder_again (serve.test_vision_workdir.WorkDir.test_start_makes_a_removed_work_folder_again) ... ok
+test_combined_file_is_written_whole_and_removable (serve.test_server.VisionTempFiles.test_combined_file_is_written_whole_and_removable) ... ok
+test_combined_file_stays_off_a_small_shm (serve.test_server.VisionTempFiles.test_combined_file_stays_off_a_small_shm) ... ok
+test_enc_line_names_files_relative_to_the_encoder_dir (serve.test_server.VisionTempFiles.test_enc_line_names_files_relative_to_the_encoder_dir) ... ok
+test_no_console_window_on_windows (serve.test_server.VisionTempFiles.test_no_console_window_on_windows) ... ok
+test_smart_app_control_is_said_in_words (serve.test_server.VisionTempFiles.test_smart_app_control_is_said_in_words) ... ok
+test_work_dir_has_no_space_when_temp_has_one (serve.test_server.VisionTempFiles.test_work_dir_has_no_space_when_temp_has_one) ... ok
+test_anthropic_tool_result_image (serve.test_server.ImageMarkers.test_anthropic_tool_result_image)
+Claude Code's Read of a picture returns it inside a tool_result: it reaches the encoder, in place. ... ok
+test_literal_marker_with_an_image (serve.test_server.ImageMarkers.test_literal_marker_with_an_image) ... ok
+test_pictures_are_keyed_by_their_bytes_for_the_engine (serve.test_server.ImageMarkers.test_pictures_are_keyed_by_their_bytes_for_the_engine)
+#2228: each picture's key (its normalized bytes' hash: the encoder's file name) goes to the engine as ... ok
+test_the_whole_marker_in_text_before_images (serve.test_server.ImageMarkers.test_the_whole_marker_in_text_before_images) ... ok
+test_a_page_of_another_site_cannot_name_a_file (serve.test_server.ImageSources.test_a_page_of_another_site_cannot_name_a_file) ... ok
+test_a_url_is_downloaded_outside_the_fifo (serve.test_server.ImageSources.test_a_url_is_downloaded_outside_the_fifo) ... ok
+test_a_url_is_read_up_to_the_cap (serve.test_server.ImageSources.test_a_url_is_read_up_to_the_cap) ... ok
+test_network_paths_are_refused_before_any_look (serve.test_server.ImageSources.test_network_paths_are_refused_before_any_look) ... ok
+test_unreadable_sources_are_a_value_error (serve.test_server.ImageSources.test_unreadable_sources_are_a_value_error)
+From #582: a bad data: URL or an unreadable file is a 400, not a dropped connection. ... ok
+test_min_tokens_is_passed_only_when_set (serve.test_server.VisionArgs.test_min_tokens_is_passed_only_when_set) ... ok
+test_one_request_with_more_than_64_images_keeps_all_its_files (serve.test_server.VisionCacheEviction.test_one_request_with_more_than_64_images_keeps_all_its_files) ... ok
+test_plain_encode_still_evicts_the_oldest (serve.test_server.VisionCacheEviction.test_plain_encode_still_evicts_the_oldest) ... ok
+test_a_failed_start_kills_the_process_and_raises (serve.test_server.LazyVision.test_a_failed_start_kills_the_process_and_raises) ... ok
+test_lazy_starts_nothing_and_alive_says_so (serve.test_server.LazyVision.test_lazy_starts_nothing_and_alive_says_so) ... ok
+test_restart_starts_it_and_close_ends_it (serve.test_server.LazyVision.test_restart_starts_it_and_close_ends_it) ... ok
+test_shutdown_removes_the_work_dir_but_close_keeps_it (serve.test_server.VisionShutdown.test_shutdown_removes_the_work_dir_but_close_keeps_it) ... ok
+test_cancel_before_the_encode_runs_none (serve.test_server.PrepareCancelled.test_cancel_before_the_encode_runs_none) ... ok
+test_cancel_between_pictures_stops_the_next_encode (serve.test_server.PrepareCancelled.test_cancel_between_pictures_stops_the_next_encode) ... ok
+test_cancel_while_waiting_for_the_turn (serve.test_server.PrepareCancelled.test_cancel_while_waiting_for_the_turn) ... ok
+test_without_cancel_nothing_changes (serve.test_server.PrepareCancelled.test_without_cancel_nothing_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 105 tests in 6.554s
+
+OK
+
+=== Host Verifier Script Tests (test_verify_q4lite_scripts.py) ===
+test_check_qfn_rollback_entry_label (__main__.TestVerifyQ4LiteProd.test_check_qfn_rollback_entry_label) ... ok
+test_count_kv_overflow_clean_log (__main__.TestVerifyQ4LiteProd.test_count_kv_overflow_clean_log) ... ok
+test_count_kv_overflow_legacy_format (__main__.TestVerifyQ4LiteProd.test_count_kv_overflow_legacy_format) ... ok
+test_count_kv_overflow_mixed_lines (__main__.TestVerifyQ4LiteProd.test_count_kv_overflow_mixed_lines) ... ok
+test_count_kv_overflow_real_historical_format (__main__.TestVerifyQ4LiteProd.test_count_kv_overflow_real_historical_format) ... ok
+test_slice_latest_boot_log_non_mtp_after_mtp (__main__.TestVerifyQ4LiteProd.test_slice_latest_boot_log_non_mtp_after_mtp) ... ok
+test_detect_spill_started_real_log_lines (__main__.TestVerifyQ4LiteSpill.test_detect_spill_started_real_log_lines) ... ok
+test_dynamic_wait_deadline_paced_150_mbs (__main__.TestVerifyQ4LiteSpill.test_dynamic_wait_deadline_paced_150_mbs) ... ok
+test_dynamic_wait_deadline_uncapped_and_caps (__main__.TestVerifyQ4LiteSpill.test_dynamic_wait_deadline_uncapped_and_caps) ... ok
+test_resolve_spill_write_mbs_precedence (__main__.TestVerifyQ4LiteSpill.test_resolve_spill_write_mbs_precedence) ... ok
+test_resolve_spill_write_mbs_shell_default_syntax (__main__.TestVerifyQ4LiteSpill.test_resolve_spill_write_mbs_shell_default_syntax) ... ok
+test_wait_for_spill_completion_waits_past_25s_for_paced_write (__main__.TestVerifyQ4LiteSpill.test_wait_for_spill_completion_waits_past_25s_for_paced_write) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

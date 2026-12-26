@@ -55,7 +55,7 @@ def resolve_spill_write_mbs(
     else:
         candidates.append(Path(__file__).resolve().parent.parent / "profiles/q4lite-par4-512k.env")
         droot = DATA if data_dir is None else data_dir
-        for rel_name in ("x99-p18-q4lite-v2.2.3",):
+        for rel_name in ("x99-p18-q4lite-v2.2.4",):
             candidates.append(droot / "releases" / rel_name / "profiles/q4lite-par4-512k.env")
 
     for p in candidates:

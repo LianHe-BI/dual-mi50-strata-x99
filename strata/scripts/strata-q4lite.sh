@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.2.3
+# Operations entrypoint for Qwen4-35B-A3B (UD-Q4_K_XL, q4_lite) release: x99-p18-q4lite-v2.2.4
 # Coexists cleanly with Qwen3.8-Flash-Next (x99-p18-v1.0) without modifying $DATA_DIR/current.
 # Usage:
 #   strata-q4lite.sh start [q4lite-par4-512k]
@@ -244,7 +244,11 @@ start_engine() {
   fi
   local VISION_ARG=""
   local VISION_JSON=""
+  local VISION_CACHE_JSON=""
   if [ "${VISION_ENABLE:-1}" -gt 0 ]; then
+    if [ -n "${VISION_CACHE_DIR:-}" ]; then
+      VISION_CACHE_JSON=$(printf ',\n        "cache_dir": "%s",\n        "cache_limit": %s' "$VISION_CACHE_DIR" "${VISION_CACHE_LIMIT:-256}")
+    fi
     VISION_ARG='        "--vision",'
     VISION_JSON='    "vision": {
         "exe": "'"$VISION_EXE"'",
@@ -252,7 +256,7 @@ start_engine() {
         "model": "'"$MODEL_DIR"'/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf",
         "threads": '"$VISION_THREADS"',
         "max_tokens": '"${VISION_MAX_TOKENS:-1024}"',
-        "gpu": '"${VISION_GPU:-false}"'
+        "gpu": '"${VISION_GPU:-false}"''"$VISION_CACHE_JSON"'
     },'
   fi
   local LOOP_REC_JSON=""
@@ -272,6 +276,9 @@ start_engine() {
   fi
 
   docker exec "$C" mkdir -p /data/config
+  if [ "${VISION_ENABLE:-1}" -gt 0 ] && [ -n "${VISION_CACHE_DIR:-}" ]; then
+    docker exec "$C" mkdir -p "$VISION_CACHE_DIR"
+  fi
   docker exec -i "$C" bash -c "cat > '$CFG'" <<JSON
 {
     "exe": "$ENGINE_BIN",

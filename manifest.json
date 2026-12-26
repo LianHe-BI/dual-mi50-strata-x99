@@ -1,7 +1,7 @@
 {
-  "bundle_version": "2.2.3",
+  "bundle_version": "2.2.4",
   "release_status": "verified",
-  "validation_report": "docs/v2.2.3.md",
+  "validation_report": "docs/v2.2.4.md",
   "evidence_v223": "docs/evidence-v2.2.3/README.md",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
@@ -30,24 +30,26 @@
       ]
     },
     "qwen4-35b": {
-      "release_id": "x99-p18-q4lite-v2.2.3",
-      "previous_release_id": "x99-p18-q4lite-v2.2.1",
+      "release_id": "x99-p18-q4lite-v2.2.4",
+      "previous_release_id": "x99-p18-q4lite-v2.2.3",
       "baseline_release_id": "x99-p18-q4lite-v2.0",
       "model": "Qwen4-35B-A3B UD-Q4_K_XL",
-      "patch": "strata/patches/x99-p18-q4lite-v2.2.3.patch",
-      "patch_sha256": "98caeb75d5b4f8a47a3888b9dff99010a971348a34bdc0efe35a0ef55a5cefdf",
+      "patch": "strata/patches/x99-p18-q4lite-v2.2.4.patch",
+      "patch_sha256": "5fd5278324769c49203df044e4479e42ea03b3b1ebe351f810f0ba36b7b62026",
       "incremental_patches": [
-        "strata/patches/x99-p18-q4lite-v2.2.3-delta.patch"
+        "strata/patches/x99-p18-q4lite-v2.2.4-delta.patch"
       ],
-      "incremental_patch_sha256": "5ad721498827a13d25860fe9220a128694ce61344aa39e5dcd6ca51eebfad3cf",
-      "git_tree_sha1": "79195a43af893b1b6c5a9e67fdfc72f8f6f2f998",
+      "incremental_patch_sha256": "5ddd30ec63251530d6cb4fdd18f9400a6cfae8615a522dedd0ef2bd2eb6d3128",
+      "git_tree_sha1": "11bb5850a8158274ba2b0d297c876b62154645fd",
       "legacy_patches": [
         "strata/patches/x99-p18-q4lite-v2.0.patch",
         "strata/patches/x99-p18-q4lite-v2.1-concurrency.patch",
         "strata/patches/x99-p18-q4lite-v2.2.patch",
         "strata/patches/x99-p18-q4lite-v2.2-delta.patch",
         "strata/patches/x99-p18-q4lite-v2.2.1.patch",
-        "strata/patches/x99-p18-q4lite-v2.2.1-delta.patch"
+        "strata/patches/x99-p18-q4lite-v2.2.1-delta.patch",
+        "strata/patches/x99-p18-q4lite-v2.2.3.patch",
+        "strata/patches/x99-p18-q4lite-v2.2.3-delta.patch"
       ],
       "prep_tools": "strata/tools/qwen4/",
       "profiles": [
@@ -60,8 +62,8 @@
       "kv_format": "int8",
       "kv_resident": 9216,
       "ple_io": "direct",
-      "vision": "AVX2 CPU auto threads (0 MiB VRAM; resolves to 28 on 32T host; >4T -> nproc-4, 2-4T -> nproc-1, 1T -> 1)",
-      "conversation_cache": "v2.2.3: PROMPT_CACHE=4 (D4 eviction fix) + PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite) + Root Cause B1/B2 (STRATA_SKIP_SUPERSEDED_SLOT_PARK=1, --conversation-cache-park-gain 4096, PARALLEL_STICKY_S=10) + PM961 spill write pacing (256 KiB @ 150 MiB/s); v2.1: PROMPT_CACHE=2; v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
+      "vision": "Non-blocking AVX2 CPU auto threads (0 MiB VRAM; resolves to 28 on 32T host; skips Service.fifo via _vision_turn + lock-free _cache_lock hit; 256-slot persistent NVMe .sve cache at /data/vision-cache-q4lite; ContextOverflow preflight)",
+      "conversation_cache": "v2.2.3+: PROMPT_CACHE=4 (D4 eviction fix) + PLE NVMe direct I/O (Mlocked=0) + 14 GiB RAM (16 slots / 8 short) + 32 GiB SSD spill (/data/conversation-spill-q4lite) + Root Cause B1/B2 (STRATA_SKIP_SUPERSEDED_SLOT_PARK=1, --conversation-cache-park-gain 4096, PARALLEL_STICKY_S=10) + PM961 spill write pacing (256 KiB @ 150 MiB/s); v2.1: PROMPT_CACHE=2; v2.0 baseline: 6 GiB RAM + 32 GiB SSD spill",
       "spill_pacing": {
         "max_write_mbs": 150,
         "write_chunk_kib": 256,
@@ -85,7 +87,8 @@
         "v2.2.3 (Pillar A, consolidated from internal v2.2.2 A/B): STRATA_PIPED_DECODE_REFILL=1 (min 500 ms, subtract budget) refills borrowed CUDA1 experts before piped_decode (doorbell fallback 2->0, 126.5->240.9 rows/s, +70% e2e); STRATA_EFFECTIVE_NEW_SCHED=1 with finally: GeneratorExit accounting (52K cached +410 new tok TTFT 25.09s->2.79s, 9.0x); STRATA_SKIP_SUPERSEDED_SLOT_PARK=1 + --conversation-cache-park-gain 4096 + PARALLEL_STICKY_S=10",
         "v2.2.3 (Pillar B): daily NVMe fstrim.timer override (host/fstrim-daily.conf) + background O_DIRECT spill write pacing (STRATA_SPILL_WRITE_MBS=150, STRATA_SPILL_WRITE_CHUNK_KIB=256) + configurable KV_FORMAT (default int8)",
         "v2.2.3 (Pillar C): answering-phase verbatim multi-token periodic loop circuit-breaker (answer_loop_stop=true, >=3 repeats / >=1024 tok, period 1..640) + server-side hard output cap (max_output_tokens_cap=65536)",
-        "v2.2.3 (Pillar D — telemetry, read-only monitor & audit hardening): per-slot phase/tool/thinking_budget/reasoning_recoveries exposure folded into serve/serve/server.py; strictly read-only x99-monitor with per-slot phase UI, pill alignment CSS, WCAG AA contrast, full mobile responsive layout (<=640px & <=390px) & GitHub footer link; verify_q4lite_v2_prod.py count_kv_overflow + slice_latest_boot_log + QFN_rollback_entry presence scope; verify_q4lite_spill.py STRATA_SPILL_WRITE_MBS dynamic wait deadline & in-flight detection + 12/12 unit tests (test_verify_q4lite_scripts.py); hardened package-q4lite-v2.sh SHA256SUMS exclusions; verbatim raw evidence under docs/evidence-v2.2.3/; UTF-8 ZIP (flag 0x800)"
+        "v2.2.3 (Pillar D — telemetry, read-only monitor & audit hardening): per-slot phase/tool/thinking_budget/reasoning_recoveries exposure folded into terminal/serve/server.py; strictly read-only x99-monitor with per-slot phase UI, pill alignment CSS, WCAG AA contrast, full mobile responsive layout (<=640px & <=390px) & GitHub footer link; verify_q4lite_v2_prod.py count_kv_overflow + slice_latest_boot_log + QFN_rollback_entry presence scope; verify_q4lite_spill.py STRATA_SPILL_WRITE_MBS dynamic wait deadline & in-flight detection + 12/12 unit tests (test_verify_q4lite_scripts.py); hardened package-q4lite-v2.sh SHA256SUMS exclusions; verbatim raw evidence under docs/evidence-v2.2.3/; UTF-8 ZIP (flag 0x800)",
+        "v2.2.4 (Non-blocking CPU vision, overflow preflight & persistent disk .sve cache): Vision.runs_on_cpu() + Service._vision_turn() bypasses global self.fifo for non-elastic CPU vision + microsecond _cache_lock fast-path (concurrent 2x1280x960 17.633s CPU encode: text 0.203s, cached image 0.992s); Service._check_context_room() preflight before tool/user image encoding + Vision.encode_all(max_extra_tokens) mid-loop abort (607,527 tok + new image -> HTTP 400 in 0.400s, 0 new .sve); persistent fingerprint-verified NVMe .sve cache (VISION_CACHE_DIR=/data/vision-cache-q4lite, VISION_CACHE_LIMIT=256: 800x480 cold 3.037s -> 0.072s 42.4x; survives engine restart with 9/256 reloaded & 0.815s warm hit); 105/105 container unit tests + 12/12 host script tests + 7/7 ALL_CHECKS_PASSED + SHA256SUMS 522/522 OK"
       ],
       "v22_kernel_highlights": [
         "Wave 1 (A1/A2+A3/D4): CTA-uniform LPT Q8_0 pair/triple fusion, double-buffered GDN split QFUSE (5->2 barriers) + batched gdn_commit_layers, SLOT_READ sl.hold fix",
@@ -94,17 +97,37 @@
         "Wave 4 (WP-C5/C1-C3): strided AoS persistent Q6_K LM Head (NCOLS=2..8) + HC Mixer v2 & bit-exact KS=8 fused norm+down (T=1 -19.0%)",
         "Wave 5 (D3.A/B/C & D2): overlapped prefill host grouping on m.copy, dense MMQ R=5120 + q8_bytes fix + !HAS_IDS dispatch, Wave64 3-pass 11+11+10 radix + __ballot QSA Top-K (2.55x-4.17x standalone, 0 spills)"
       ],
-      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity under STRATA_SPEC_FIXED=1 is inherited GPU-kernel parity evidence from v2.2.0 <-> v2.2.1 (docs/evidence-v2.2.1/spec-fixed-20of20.log), NOT a newly executed v2.2.1 <-> v2.2.3 swap (v2.2.3 does not alter GPU compute kernels; default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md and docs/v2.2.3.md)",
+      "v22_defaults": "All winning Wave 1-5 kernels default ON with zero extra STRATA_V22_* launch env flags required; 0 HSACO spills; 20/20 cross-version bit-exact greedy parity under STRATA_SPEC_FIXED=1 is inherited GPU-kernel parity evidence from v2.2.0 <-> v2.2.1 (docs/evidence-v2.2.1/spec-fixed-20of20.log), NOT a newly executed v2.2.1 <-> v2.2.3 swap (v2.2.3/v2.2.4 do not alter GPU compute kernels; default live DraftPolicy kProbes=3 causes harmless early-round chat_zh tie flips; see docs/v2.2.1.md and docs/v2.2.3.md)",
       "docs": [
         "docs/qwen4-35b/01-部署手册.md",
         "docs/qwen4-35b/02-优化与实测基准线.md",
-        "docs/v2.2.3.md"
-      ]
+        "docs/v2.2.3.md",
+        "docs/v2.2.4.md"
+      ],
+      "vision_hotfix_v224": {
+        "cache_dir": "/data/vision-cache-q4lite",
+        "cache_limit": 256,
+        "fingerprint_fields": [
+          "mmproj_stat",
+          "model_stat",
+          "max_tokens",
+          "min_tokens"
+        ],
+        "nonblocking_cpu_vision": true,
+        "overflow_preflight_and_midloop_abort": true,
+        "live_verified_metrics": {
+          "800x480_cold_to_warm_s": "3.037 -> 0.072 (42.4x)",
+          "cross_restart_reload": "9/256 cached; 0.815s hit, 0 new .sve",
+          "overflow_607k_with_new_img": "HTTP 400 in 0.400s, 0 new .sve",
+          "concurrent_2x1280x960_17.63s": "text 0.203s, cached_img 0.992s"
+        }
+      }
     }
   },
   "shared_docs": [
     "README.md",
     "docs/00-公共宿主机与网关底座.md",
     "docs/01-多流并发实现完整手册.md"
-  ]
+  ],
+  "evidence_v224": "docs/evidence-v2.2.4/README.md"
 }

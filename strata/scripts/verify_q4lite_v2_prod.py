@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end production acceptance verifier for Qwen4-35B-A3B (x99-p18-q4lite-v2.2.3 + CPU AVX2 Vision).
+"""End-to-end production acceptance verifier for Qwen4-35B-A3B (x99-p18-q4lite-v2.2.4 + CPU AVX2 Vision).
 Verifies :8080 (Strata), :3000 (x99-api-tap -> new-api :3001), :8090 (x99-monitor),
 end-to-end multimodal vision (64x64 red PNG + 800x480 real photo), hardware guardrails,
 and QFN rollback entry presence (symlink + executable + profile + rocBLAS table).

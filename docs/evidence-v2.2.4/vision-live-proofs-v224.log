@@ -1,0 +1,32 @@
+[STEP 1] SHA256SUMS rebuilt & verified: 522/522 OK (0 FAILED)
+[STEP 2] Pre-gate :3009/health HTTP=200 active=0 dispatched=0
+[STEP 2] :3009 Debug gate ENABLED: {'ok': True, 'aborted_others': [], 'enabled': True, 'mode': 'debug', 'reason': 'v2.2.3 hotfix: CPU vision non-blocking, overflow preflight & persistent .sve cache', 'since': 1798264088.985, 'allow_count': 2, 'blocked_count': 0, 'last_blocked_at': None, 'allow_ips': ['127.0.0.1', '::1'], 'last_blocked_ip': None, 'last_blocked_path': None, 'state_file': '/home/<USER>/services/x99-api-tap/maintenance.json'}
+[STEP 2] In-flight drained (active=0, dispatched=0) in 0.0s
+[STEP 3] strata-q4lite.sh restart rc=0 elapsed=101.8s
+engine up -> stopping ...
+engine stopped, port 8080 free
+starting q4lite release=/home/<USER>/strata-data/releases/x99-p18-q4lite-v2.2.3 profile=q4lite-par4-512k (parallel=4, ctx=524288, split=21, kv_res=9216, reserve=448/64MiB, pw=2, spec=3@0.85, mtp_q4=all, hc_q8=2, q6_down=4, aux_cpus=2-15,17-31, vision=1@gpu=false/th=28, v22_overrides=none)
+engine up: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+
+[STEP 3] Generated vision config: {"exe": "/data/releases/x99-p18-q4lite-v2.2.3/bin/strata-vision-x99-hip", "mmproj": "/data/models/qwen4-35b-a3b/mmproj-BF16.gguf", "model": "/data/models/qwen4-35b-a3b/qwen4-35b-a3b-ud-q4_k_xl-trunk40.gguf", "threads": 28, "max_tokens": 1024, "gpu": false, "cache_dir": "/data/vision-cache-q4lite", "cache_limit": 256}
+[STEP 3] Startup cache log lines: ['[strata] images: persistent cache /data/vision-cache-q4lite ready (0/256 cached)']
+[STEP 4] verify_q4lite_v2_prod.py rc=0 elapsed=4.9s
+[1/7] :8080/health OK: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+[2/7] Direct :8080 chat OK (0.52s): 'OK'
+[3/7] Direct :8080 vision 64x64 OK (0.89s, vram_delta={'card0': 9, 'card1': 9}): 'red'
+[4/7] Direct :8080 vision 800x480 OK (3.30s, vram_delta={'card0': 15, 'card1': 27}, step_delta={'card0': 6, 'card1': 18}): '这是一张从深蓝色渐变到浅蓝色（接近白色）的纯色背景图，没有具体的主体内容或场景。'
+[5/7] Gateway :3000 OK: {'api_status_ok': True, 'url': 'http://127.0.0.1:3000'}
+[6/7] Monitor :8090 (http://<TAILSCALE_IP>:8090/api/snapshot) OK: model=qwen4-35b-a3b max_context=524288
+[7/7] Guardrails OK: MemAvail=22145MiB vision_vram_delta={'card0': 15, 'card1': 27} Log={'resident_10240': True, 'no_loan': True, 'trained_ctx_262144_warnings': 0, 'kv_overflow': 0, 'nonfinite': 0} QFN_rollback_entry=PRESENT (x99-p18-v1.0) (symlink+bin+profile+table only; full SHA256SUMS not run)
+
+ALL_CHECKS_PASSED
+
+[PROOF A] Post-verify cache entries=2 sve_files=2
+[PROOF A] 800x480 cold=3.037s -> warm_cache_hit=0.072s (entries=3, speedup=42.4x)
+[PROOF B] Overflow preflight HTTP=400 elapsed=0.400s new_sve=0 body={"error": {"type": "invalid_request_error", "message": "request exceeds the context window: prompt (607527 tokens) leaves no room to answer in the context (524288); requests are never truncated"}}
+[PROOF C] 2x1280x960 img_req HTTP=200 dt=17.633s | concurrent text_req HTTP=200 dt=0.203s (margin=16.629s) | concurrent cached_img_req HTTP=200 dt=0.992s (margin=15.839s)
+[CACHE] /home/<USER>/strata-data/vision-cache-q4lite: 5 entries, 21.12 MiB total
+[EDAC] {"mc0": {"mc_ce_ue": "0/0", "dimms": {"dimm0": "0/0", "dimm3": "0/0"}}, "mc1": {"mc_ce_ue": "3/0", "dimms": {"dimm0": "0/0", "dimm3": "0/0"}}}
+[POST-CHECK] :8080/health=200 & SHA256SUMS=0 FAILED
+[CLOSE-GATE] Pre-close GET /maintenance HTTP=200 blocked_count=0 last_blocked_ip=None last_blocked_path=None
+[CLOSE-GATE] Post-close POST /maintenance HTTP=200 enabled=False mode=off

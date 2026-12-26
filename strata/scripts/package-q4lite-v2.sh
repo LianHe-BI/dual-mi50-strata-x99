@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2.3/ without touching QFN $DATA_DIR/current.
+# Assemble versioned release directory $DATA_DIR/releases/x99-p18-q4lite-v2.2.4/ without touching QFN $DATA_DIR/current.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +7,7 @@ BUNDLE_STRATA="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$HOME/strata-0218-q4lite}"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/.x99-q4lite-out}"
 DATA_DIR="${DATA_DIR:-$HOME/strata-data}"
-VERSION="${VERSION:-x99-p18-q4lite-v2.2.3}"
+VERSION="${VERSION:-x99-p18-q4lite-v2.2.4}"
 BUILD_VISION="${BUILD_VISION:-1}"
 REL_DIR="$DATA_DIR/releases/$VERSION"
 
