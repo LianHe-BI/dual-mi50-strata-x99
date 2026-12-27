@@ -1,0 +1,370 @@
+# 3-Way Permissive PDF Backend Head-to-Head Ablation on x99-ts (2026-12-26)
+# Backends compared: pymupdf (AGPL-3.0, uninstalled post-ablation) vs pdfplumber (MIT) vs pypdfium2 (Apache-2.0/BSD, selected default)
+# Note: Private 13-page blinded academic PDF answers & filename redacted; all quantitative metrics & synthetic spatial QA verbatim.
+
+{
+  "benchmark_note": "13-page blinded academic PDF (3 booktabs tables on pages 8/11/12, 3 embedded plots on pages 6/7) is a private manuscript; filename redacted as academic_13p_bench.pdf and raw answer prose redacted. All quantitative metrics, timings, RSS deltas, table row counts, QA pass flags, CJK 2-col, broken-CMap fallback, 4-page scan parity, and synthetic spatial 3-page QA are verbatim from x99-ts.",
+  "isolated_cpu_parse_13p_academic_pdf": {
+    "pymupdf": {
+      "rss_before_mib": 156.5,
+      "rss_after_mib": 447.8,
+      "rss_delta_mib": 291.3,
+      "cold_parse_ms": 2572.1,
+      "warm_parse_median_ms": 2170.4,
+      "warm_parse_runs_ms": [
+        2144.1,
+        2170.4,
+        2172.0
+      ],
+      "markdown_chars": 44738,
+      "tables_reported": 3,
+      "table_rows_p08_p11_p12": [
+        8,
+        11,
+        10
+      ],
+      "signed_negatives_intact": {
+        "p12_neg_col1": true,
+        "p12_neg_col2": true,
+        "p12_pos_col": true
+      },
+      "embedded_images_count": 3,
+      "embedded_images_bbox_norm": [
+        [
+          0.13,
+          0.106,
+          0.882,
+          0.336
+        ],
+        [
+          0.13,
+          0.465,
+          0.882,
+          0.688
+        ],
+        [
+          0.13,
+          0.076,
+          0.882,
+          0.484
+        ]
+      ]
+    },
+    "pdfplumber": {
+      "rss_before_mib": 156.5,
+      "rss_after_mib": 277.4,
+      "rss_delta_mib": 120.9,
+      "cold_parse_ms": 2356.3,
+      "warm_parse_median_ms": 2321.0,
+      "warm_parse_runs_ms": [
+        2312.1,
+        2321.0,
+        2331.2
+      ],
+      "markdown_chars": 41824,
+      "tables_reported": 3,
+      "table_rows_p08_p11_p12": [
+        2,
+        2,
+        2
+      ],
+      "signed_negatives_intact": {
+        "p12_neg_col1": false,
+        "p12_neg_col2": false,
+        "p12_pos_col": true
+      },
+      "embedded_images_count": 3,
+      "embedded_images_bbox_norm": [
+        [
+          0.13,
+          0.106,
+          0.882,
+          0.336
+        ],
+        [
+          0.13,
+          0.465,
+          0.882,
+          0.688
+        ],
+        [
+          0.13,
+          0.076,
+          0.882,
+          0.484
+        ]
+      ]
+    },
+    "pypdfium2": {
+      "rss_before_mib": 156.4,
+      "rss_after_mib": 167.3,
+      "rss_delta_mib": 10.9,
+      "cold_parse_ms": 660.9,
+      "warm_parse_median_ms": 654.9,
+      "warm_parse_runs_ms": [
+        652.4,
+        654.9,
+        659.5
+      ],
+      "markdown_chars": 40967,
+      "tables_reported": 3,
+      "table_rows_p08_p11_p12": [
+        8,
+        11,
+        10
+      ],
+      "signed_negatives_intact": {
+        "p12_neg_col1": true,
+        "p12_neg_col2": true,
+        "p12_pos_col": true
+      },
+      "embedded_images_count": 3,
+      "embedded_images_bbox_norm": [
+        [
+          0.13,
+          0.106,
+          0.882,
+          0.336
+        ],
+        [
+          0.13,
+          0.465,
+          0.882,
+          0.688
+        ],
+        [
+          0.13,
+          0.076,
+          0.882,
+          0.484
+        ]
+      ]
+    }
+  },
+  "uncut_14check_live_qa_T0_max4096": {
+    "pymupdf": {
+      "warm_router_ms": 4574.0,
+      "llm_s": 71.3,
+      "total_s": 75.87,
+      "prompt_tokens": 18691,
+      "completion_tokens": 3491,
+      "finish_reason": "stop",
+      "score_12": "12/12",
+      "score_14": "14/14",
+      "q9_signed_table_pass": true,
+      "q10_table_pass": true
+    },
+    "pdfplumber": {
+      "warm_router_ms": 4743.6,
+      "llm_s": 47.39,
+      "total_s": 52.13,
+      "prompt_tokens": 17485,
+      "completion_tokens": 3536,
+      "finish_reason": "stop",
+      "score_12": "12/12",
+      "score_14": "13/14",
+      "q9_signed_table_pass": false,
+      "q10_table_pass": true
+    },
+    "pypdfium2": {
+      "warm_router_ms": 2969.9,
+      "llm_s": 44.36,
+      "total_s": 47.33,
+      "prompt_tokens": 16952,
+      "completion_tokens": 3121,
+      "finish_reason": "stop",
+      "score_12": "12/12",
+      "score_14": "14/14",
+      "q9_signed_table_pass": true,
+      "q10_table_pass": true
+    }
+  },
+  "cjk_2col_gridded_table_stsong": {
+    "pymupdf": {
+      "parse_ms": 525.8,
+      "route": "native_pdf",
+      "gibberish_ratio": 0.0,
+      "two_col_order_ok": true,
+      "cjk_ascii_intact": true,
+      "grid_table_rows": 4,
+      "grid_row_pipeline_ok": true,
+      "embedded_imgs": 1,
+      "img_bbox_norm": [
+        0.524,
+        0.315,
+        0.911,
+        0.499
+      ]
+    },
+    "pdfplumber": {
+      "parse_ms": 163.4,
+      "route": "native_pdf",
+      "gibberish_ratio": 0.0,
+      "two_col_order_ok": true,
+      "cjk_ascii_intact": true,
+      "grid_table_rows": 4,
+      "grid_row_pipeline_ok": true,
+      "embedded_imgs": 1,
+      "img_bbox_norm": [
+        0.524,
+        0.315,
+        0.911,
+        0.499
+      ]
+    },
+    "pypdfium2": {
+      "parse_ms": 21.0,
+      "route": "native_pdf",
+      "gibberish_ratio": 0.0,
+      "two_col_order_ok": true,
+      "cjk_ascii_intact": true,
+      "grid_table_rows": 4,
+      "grid_row_pipeline_ok": true,
+      "embedded_imgs": 1,
+      "img_bbox_norm": [
+        0.524,
+        0.315,
+        0.911,
+        0.499
+      ]
+    }
+  },
+  "broken_cmap_fallback": {
+    "pymupdf": {
+      "route": "rendered_scan_page",
+      "gibberish_ratio": 0.3547
+    },
+    "pdfplumber": {
+      "route": "rendered_scan_page",
+      "gibberish_ratio": 0.3547
+    },
+    "pypdfium2": {
+      "route": "rendered_scan_page",
+      "gibberish_ratio": 0.3547
+    }
+  },
+  "scanned_4p_render_and_ocr_parity": {
+    "render_only_ms": {
+      "pymupdf": 1024.9,
+      "pdfplumber": 716.5,
+      "pypdfium2": 711.6
+    },
+    "full_pipeline_parity": {
+      "pymupdf": {
+        "total_router_ms": 14493.0,
+        "primary_route": "mixed(direct_vlm,pipeline_ocr)",
+        "md_chars": 8646,
+        "vlm_crops": 3,
+        "items": [
+          {
+            "label": "scanned_4p_bench.pdf#p1",
+            "route": "pipeline_ocr",
+            "reason": "multi_figure_academic_page",
+            "crops": 2,
+            "ocr_mean_conf": 0.979,
+            "ocr_chars": 1619
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p2",
+            "route": "direct_vlm",
+            "reason": "default_direct_safe",
+            "crops": 0,
+            "ocr_mean_conf": null,
+            "ocr_chars": null
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p3",
+            "route": "pipeline_ocr",
+            "reason": "dense_document_or_table",
+            "crops": 0,
+            "ocr_mean_conf": 0.966,
+            "ocr_chars": 2389
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p4",
+            "route": "pipeline_ocr",
+            "reason": "dense_document_or_table",
+            "crops": 0,
+            "ocr_mean_conf": 0.985,
+            "ocr_chars": 2980
+          }
+        ]
+      },
+      "pypdfium2": {
+        "total_router_ms": 12275.1,
+        "primary_route": "mixed(direct_vlm,pipeline_ocr)",
+        "md_chars": 8647,
+        "vlm_crops": 3,
+        "items": [
+          {
+            "label": "scanned_4p_bench.pdf#p1",
+            "route": "pipeline_ocr",
+            "reason": "multi_figure_academic_page",
+            "crops": 2,
+            "ocr_mean_conf": 0.979,
+            "ocr_chars": 1619
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p2",
+            "route": "direct_vlm",
+            "reason": "default_direct_safe",
+            "crops": 0,
+            "ocr_mean_conf": null,
+            "ocr_chars": null
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p3",
+            "route": "pipeline_ocr",
+            "reason": "dense_document_or_table",
+            "crops": 0,
+            "ocr_mean_conf": 0.966,
+            "ocr_chars": 2389
+          },
+          {
+            "label": "scanned_4p_bench.pdf#p4",
+            "route": "pipeline_ocr",
+            "reason": "dense_document_or_table",
+            "crops": 0,
+            "ocr_mean_conf": 0.985,
+            "ocr_chars": 2980
+          }
+        ]
+      }
+    },
+    "render_pixel_mae_per_page_255": [
+      0.065,
+      0.037,
+      0.003,
+      0.005
+    ]
+  },
+  "synthetic_spatial_3p_live_qa": {
+    "pymupdf": {
+      "router_ms": 20.4,
+      "llm_s": 3.74,
+      "total_s": 3.76,
+      "prompt_tokens": 783,
+      "ok_alpha": true,
+      "ok_gamma": true,
+      "content": "1. **Section Alpha（第 1 页）**：图像为**红色圆形**，位于页面**左上部**（左侧上部区域，x=8%–44%，y=15%–34%）。\n\n2. **Section Gamma（第 3 页）**：图像为**绿色三角形**，位于页面**右下部**（右侧下部区域，x=56%–92%，y=66%–87%）。\n\n（注：正文文本确实未提及任何颜色或形状信息，以上结论直接来自原位插图 `p1_img1` 与 `p3_img1` 的视觉内容。）"
+    },
+    "pdfplumber": {
+      "router_ms": 70.2,
+      "llm_s": 75.44,
+      "total_s": 75.51,
+      "prompt_tokens": 824,
+      "ok_alpha": true,
+      "ok_gamma": true,
+      "content": "1. **Section Alpha (Page 1):** A solid **red circle**, positioned in the **upper-left region** of Page 1 (left side, upper portion).\n\n2. **Section Gamma (Page 3):** A solid **green triangle**, positioned in the **lower-right region** of Page 3 (right side, bottom portion)."
+    },
+    "pypdfium2": {
+      "router_ms": 19.0,
+      "llm_s": 4.62,
+      "total_s": 4.64,
+      "prompt_tokens": 825,
+      "ok_alpha": true,
+      "ok_gamma": true,
+      "content": "1. **Section Alpha (Page 1):** The image is a **red circle**, positioned in the **upper-left region** of Page 1 (left side, upper portion).\n\n2. **Section Gamma (Page 3):** The image is a **green triangle**, positioned in the **lower-right region** of Page 3 (right side, bottom portion)."
+    }
+  }
+}

@@ -1,7 +1,9 @@
 {
-  "bundle_version": "2.2.4",
+  "bundle_version": "2.2.5",
   "release_status": "verified",
-  "validation_report": "docs/v2.2.4.md",
+  "validation_report": "docs/v2.2.5.md",
+  "evidence_v225": "docs/evidence-v2.2.5/README.md",
+  "evidence_v224": "docs/evidence-v2.2.4/README.md",
   "evidence_v223": "docs/evidence-v2.2.3/README.md",
   "architecture": "unified-dual-route",
   "upstream_strata_version": "v0.2.18",
@@ -102,7 +104,8 @@
         "docs/qwen4-35b/01-部署手册.md",
         "docs/qwen4-35b/02-优化与实测基准线.md",
         "docs/v2.2.3.md",
-        "docs/v2.2.4.md"
+        "docs/v2.2.4.md",
+        "docs/v2.2.5.md"
       ],
       "vision_hotfix_v224": {
         "cache_dir": "/data/vision-cache-q4lite",
@@ -124,10 +127,77 @@
       }
     }
   },
+  "sidecars": {
+    "x99-doc-router": {
+      "introduced_in": "2.2.5",
+      "optional": true,
+      "bind": "127.0.0.1:8095",
+      "upstream": "http://127.0.0.1:8080",
+      "exposed_model": "qwen4-35b-a3b-doc",
+      "new_api_channel": "Channel 2 (isolated from Channel 1 qwen4-35b-a3b)",
+      "vram_overhead_mib": 0,
+      "offline_airgapped": true,
+      "license_profile": "0 AGPL / 0 GPL / 0 LGPL / 0 Artifex / 0 Qt5 / 0 PyTorch (49 .venv packages: MIT/BSD/Apache-2.0/PSF-2.0 + file-level MPL-2.0 via certifi/tqdm; 7 Apache-2.0 ONNX models: 7/7 verified on install/verify-only, 4 default active models verified on startup [5 when ocr_use_cls=true])",
+      "engine_backend": "onnxruntime (8T, enable_cpu_mem_arena=False)",
+      "pdf_backend_default": "pypdfium2 (Apache-2.0/BSD-3-Clause; optional pdfplumber MIT)",
+      "neural_models": [
+        "PP-DocLayoutV3 (Apache-2.0)",
+        "PP-OCRv5 mobile det/rec (Apache-2.0, use_cls=False)",
+        "SLANetPlus (Apache-2.0)"
+      ],
+      "disk_footprint_mib": {
+        "venv_no_pyc": 455,
+        "onnx_models_7": 183,
+        "total": 638
+      },
+      "rss_mib": {
+        "idle": 113.4,
+        "all_3_engines_hot_fresh": "590.7-597.1",
+        "sustained_stress_rss": 906.9,
+        "cgroup_peak": 1281.0,
+        "systemd_memory_high": "1600M",
+        "systemd_memory_max": "2G"
+      },
+      "budgets": {
+        "pdf_hard_max_pages": 500,
+        "pdf_max_pages": null,
+        "pdf_max_text_chars": 120000,
+        "pdf_max_render_pages": 24,
+        "pdf_max_vlm_images": 16,
+        "pdf_max_candidate_images": 64,
+        "pdf_max_parse_s": 20.0,
+        "doc_max_wall_s": 60.0,
+        "request_max_vlm_images": 24,
+        "pdf_lock_chunk_pages": 8,
+        "router_thresholds_parity": "69/69"
+      },
+      "source_dir": "services/x99-doc-router/",
+      "setup_script": "services/x99-doc-router/setup-doc-router.sh",
+      "manifest": "services/x99-doc-router/MANIFEST.json",
+      "live_verified_metrics": {
+        "airgapped_4api_tests": "20/20 PASS default & 20/20 PASS forced self-contained (0 foreign PdfBitmap warnings, 0 outbound sockets)",
+        "concurrent_fairness_4thread": "3x1p small PDFs finished first (max 55.6 ms) before concurrent 200p sparse PDF (316.7 ms, 0 scan renders)",
+        "truncation_505p_live_chat": "non-stream 12.23 s (28,985 ptok) & SSE cache hit 0.84 s, X-Doc-Router-Warnings: 1, Qwen4 accurately reported pages 501-505 missing",
+        "visual_budget_25_to_16": "16/25 kept across 10/10 pages in original order, 9 in-place placeholders, 0 dangling anchors",
+        "academic_13p_hardened_nonregression": "7-block strict interleaving, p6 0.341 & p7 0.307 native_pdf, 3 tables, 3 images, 0 warnings, warm 2,940.1 ms / cache 2.8 ms",
+        "academic_13p_pdf_parse_ms": "654.9 ms (3.31x faster than pymupdf 2170.4 ms, 3.54x faster than pdfplumber 2321.0 ms)",
+        "academic_13p_isolated_rss_delta_mib": "+10.9 MiB (vs +291.3 MiB pymupdf / +120.9 MiB pdfplumber)",
+        "academic_13p_uncut_qa_14": "14/14 (16,952 ptok, -9.3% vs pymupdf; pdfplumber 13/14)",
+        "cjk_2col_grid_pdf_ms": "21.0 ms (25.0x faster than pymupdf 525.8 ms)",
+        "landscape_highres_zero_misrouting": "10/10 direct_vlm (warm 721.1-827.6 ms, 0% false OCR)",
+        "spatial_3p_sse_2turn_s": "Turn 1 1.93 s (TTFT 0.98 s) -> Turn 2 0.81 s (TTFT 0.48 s)",
+        "academic_13p_sse_2turn_s": "Turn 1 37.50 s (TTFT 24.87 s) -> Turn 2 5.96 s (TTFT 1.15 s)",
+        "edac_and_service_parity": "EDAC 4/4 DIMMs 0/0, ce_noinfo=0, UE=0; 14/14 service files bit-identical across 3 trees"
+      },
+      "docs": [
+        "docs/v2.2.5.md",
+        "docs/evidence-v2.2.5/README.md"
+      ]
+    }
+  },
   "shared_docs": [
     "README.md",
     "docs/00-公共宿主机与网关底座.md",
     "docs/01-多流并发实现完整手册.md"
-  ],
-  "evidence_v224": "docs/evidence-v2.2.4/README.md"
+  ]
 }

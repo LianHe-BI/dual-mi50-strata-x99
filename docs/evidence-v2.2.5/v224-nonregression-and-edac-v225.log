@@ -1,0 +1,63 @@
+# v2.2.4 Engine Non-Regression, New API Channel 1/2 Isolation, EDAC & Source Parity Proof (Post-Hardening Re-Verification, 2026-12-27 13:54:58 CST)
+# Context: x99-ts recovered from a sudden power loss on 2026-12-27 (09:58:57 -> 12:59:45 CST); :8080 restored under :3009 Debug
+#          maintenance gate (verify_q4lite_v2_prod.py 7/7 ALL_CHECKS_PASSED, blocked_count=0), then maintenance disabled.
+
+=== 1. x99-p18-q4lite-v2.2.4 Release Integrity ===
+v2.2.4 SHA256SUMS: 522/522 OK (sha256sum -c rc=0)
+bin/strata-x99-q4lite sha256: 7ef580af5b1cde888a06c7def28523eb0e17c70c023b7acfb186cb0602de7ba1
+
+=== 2. Live :8080 Strata Health & :3009 Maintenance Gate ===
+:8080/health: {"status": "ok", "max_context": 524288, "model": "qwen4-35b-a3b", "images": true, "api_key": false, "image_generation": false, "loaded": true, "service": "strata"}
+:3009/maintenance: {"ok":true,"enabled":false,"mode":"off","reason":"","since":null,"allow_count":2,"blocked_count":0,"last_blocked_at":null,"allow_ips":["127.0.0.1","::1"],"last_blocked_ip":null,"last_blocked_path":null,"state_file":"/home/<USER>/services/x99-api-tap/maintenance.json"}
+
+=== 3. Active Systemd Services (5/5) ===
+{
+  "x99-doc-router": "active",
+  "x99-api-tap": "active",
+  "new-api": "active",
+  "x99-monitor": "active",
+  "x99-monitor-rapl": "active"
+}
+
+=== 4. New API Channel 1 / Channel 2 Isolation (Metadata Only, Zero Keys) ===
+channels (id, name, type, status, models, base_url): [[1, "x99-Strata-Qwen4-35B-A3B", 1, 1, "qwen4-35b-a3b", "http://127.0.0.1:8080"], [2, "x99-DocRouter-Qwen4-35B-A3B", 1, 1, "qwen4-35b-a3b-doc", "http://127.0.0.1:8095"]]
+abilities (channel_id, model, enabled): [[1, "qwen4-35b-a3b", 1], [2, "qwen4-35b-a3b-doc", 1]]
+
+=== 5. Host Hardware EDAC Exact Counters (current boot, counters reset at 12:59:45 CST) ===
+  /sys/devices/system/edac/mc/mc0/ce_count:0
+  /sys/devices/system/edac/mc/mc0/ce_noinfo_count:0
+  /sys/devices/system/edac/mc/mc0/ue_count:0
+  /sys/devices/system/edac/mc/mc0/ue_noinfo_count:0
+  /sys/devices/system/edac/mc/mc0/dimm0 (CPU_SrcID#0_Ha#0_Chan#0_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc0/dimm3 (CPU_SrcID#0_Ha#0_Chan#1_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc1/ce_count:0
+  /sys/devices/system/edac/mc/mc1/ce_noinfo_count:0
+  /sys/devices/system/edac/mc/mc1/ue_count:0
+  /sys/devices/system/edac/mc/mc1/ue_noinfo_count:0
+  /sys/devices/system/edac/mc/mc1/dimm0 (CPU_SrcID#0_Ha#1_Chan#0_DIMM#0): ce=0 ue=0
+  /sys/devices/system/edac/mc/mc1/dimm3 (CPU_SrcID#0_Ha#1_Chan#1_DIMM#0): ce=0 ue=0
+
+=== 6. Byte-for-Byte Service Parity (x99-ts <-> Public Bundle services/x99-doc-router/, 14/14 files) ===
+  MATCH  MANIFEST.json                 sha256=7b8cbcef85d2ebd1c515f0bdf098ff43d9cfaa4fe9da608c8f1e9a112a8b202f  mode=0o644
+  MATCH  app.py                        sha256=186a5cd97e34e949e0ab67be305cbc663979754e656dab1d27c9ac39a58085f0  mode=0o644
+  MATCH  config.json.tmpl              sha256=4172d084e9444ce22b6e74b9570a2d45aa4bb2584f2fb98f797e48de277c0b2f  mode=0o644
+  MATCH  config.py                     sha256=f7cfd7c43d874c3436d148147327062958723273fe9c9da15aada632ff5f5b7f  mode=0o644
+  MATCH  download_models.py            sha256=a36013d357668e92e5f88986e19d87673226cf4a2b48e70170ff4be71f28415e  mode=0o755
+  MATCH  engines.py                    sha256=dc50975e7b6401dfe21c54bc90d536e72fc1ca5a273f96248bd8746c22dfbdd2  mode=0o644
+  MATCH  image_preprocess.py           sha256=82a3b386011f88f9cdcf5e5f9f0d7402f95214bc61b3000a060d7c1df8a3d703  mode=0o644
+  MATCH  native_parsers.py             sha256=406c3d6dab6d50438e6898290f60078461b27eb298f508e93aa1367a7b3a099e  mode=0o644
+  MATCH  openai_proxy.py               sha256=e38ff5cb456a36b7d97eb337c3d4718d74e1ae4c1e0f4af0732415c56abcf60f  mode=0o644
+  MATCH  requirements.txt              sha256=200979b4067353903e219936f5fe9d53128208f3f829e634a5182b9af1485fd4  mode=0o644
+  MATCH  router.py                     sha256=1be857a11ebbbef36d9a6ad3be1a462c73dd3de3fba2062f106e63ddf42597e0  mode=0o644
+  MATCH  setup-doc-router.sh           sha256=eb19e8849950a2ce79320002d39594f5f9e632c7355f5990e6cbab62ab0f6ede  mode=0o755
+  MATCH  tests/test_doc_router.py      sha256=c425294ef8668f5f1e5d0d81a2a5d238455062fdfcf2c89ad0b0ee90ff980e64  mode=0o644
+  MATCH  x99-doc-router.service.tmpl   sha256=a91a1122472cc3783b3562d18aeee2fe79d62e9a1d6a2311dd55d43a3a7cfbca  mode=0o644
+  remote __pycache__/.pyc entries: 0
+
+=== 7. Persistent Ops Hardening State (2026-12-27) ===
+  strata-q4lite.service (guarded boot auto-start, ConditionPathExists=!.../.no-autostart): enabled=enabled active=inactive  (enabled for next boot; current :8080 was started manually and left untouched)
+  x99-tailscale-watchdog.timer: enabled=enabled active=active | last state: {"internet_204_ok": true, "tailscale_ok": true, "action": "healthy", "restart_count": 0}
+  mi50-guard.timer: enabled=enabled active=active
+  kernel.printk: 3 4 1 7  (/etc/sysctl.d/99-x99-console-quiet.conf)
+  enp10s0 EEE: EEE status: disabled | Tx LPI: disabled  (NetworkManager dispatcher 99-x99-disable-eee)
+  journald effective: SystemMaxUse=200M | MaxRetentionSec=14day  (/etc/systemd/journald.conf.d/99-x99-retention.conf)
